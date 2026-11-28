@@ -133,10 +133,12 @@ class CustomerCartScreen extends StatefulWidget {
     required this.home,
     required this.onContinue,
     required this.onCheckout,
+    this.onBack,
   });
   final CustomerHomeController home;
   final VoidCallback onContinue;
   final ValueChanged<List<int>> onCheckout;
+  final VoidCallback? onBack;
   @override
   State<CustomerCartScreen> createState() => _CustomerCartScreenState();
 }
@@ -202,8 +204,9 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
       appBar: AppBar(
         backgroundColor: CustomerCartColors.headerBackground,
         leading: IconButton(
-          tooltip: 'Tiếp tục mua sắm',
-          onPressed: widget.onContinue,
+          key: const ValueKey('cart-back'),
+          tooltip: 'Quay lại',
+          onPressed: widget.onBack ?? () => Navigator.of(context).maybePop(),
           icon: const Icon(
             Icons.arrow_back,
             color: CustomerCartColors.backIcon,

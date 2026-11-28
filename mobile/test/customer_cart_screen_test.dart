@@ -37,6 +37,107 @@ class _HomeOwnerState extends State<_HomeOwner> {
 }
 
 void main() {
+  for (final fromAccount in [false, true]) {
+    testWidgets(
+      'Quay lại giỏ từ thanh điều hướng về ${fromAccount ? 'tài khoản' : 'trang chủ'}',
+      (tester) async {
+        final auth = testController(catalogFixture());
+        addTearDown(auth.dispose);
+        if (fromAccount) {
+          await loginFixture(auth);
+        } else {
+          await auth.restoreSession();
+        }
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light,
+            home: AppRouter(controller: auth),
+          ),
+        );
+        await tester.pumpAndSettle();
+        if (fromAccount) {
+          await tester.tap(find.byKey(const ValueKey('customer-tab-4')));
+          await tester.pumpAndSettle();
+        }
+        final previous = find.byKey(
+          ValueKey(fromAccount ? 'customer-account' : 'customer-home-content'),
+        );
+        expect(previous, findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('customer-tab-3')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('cart-back')));
+        await tester.pumpAndSettle();
+        expect(previous, findsOneWidget);
+        expect(find.byKey(const ValueKey('products-search')), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('customer-tab-3')));
+        await tester.pumpAndSettle();
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(previous, findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
+
+  for (final fromDetail in [false, true]) {
+    testWidgets(
+      'Giỏ quay lại ${fromDetail ? 'chi tiết' : 'kết quả tìm kiếm'} và giữ trang nguồn',
+      (tester) async {
+        final transport = catalogFixture();
+        final auth = testController(transport);
+        addTearDown(auth.dispose);
+        await auth.restoreSession();
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light,
+            home: AppRouter(controller: auth),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const ValueKey('home-search')),
+          'vitamin',
+        );
+        await tester.testTextInput.receiveAction(TextInputAction.search);
+        await tester.pumpAndSettle();
+        final search = find.byKey(const ValueKey('products-search'));
+        final sourceElement = tester.element(search);
+        if (fromDetail) {
+          await tester.ensureVisible(find.text('Sản phẩm kiểm thử 3'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Sản phẩm kiểm thử 3'));
+          await tester.pumpAndSettle();
+        }
+        final reads = transport.requests
+            .where((r) => r.uri.path == '/api/mobile/catalog/products')
+            .length;
+        await tester.tap(
+          find.byKey(ValueKey(fromDetail ? 'detail-cart' : 'products-cart')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('cart-back')), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('cart-back')));
+        await tester.pumpAndSettle();
+        if (fromDetail) {
+          expect(find.text('Chi tiết sản phẩm'), findsOneWidget);
+          await tester.pageBack();
+          await tester.pumpAndSettle();
+        }
+        expect(tester.element(search), same(sourceElement));
+        expect(tester.widget<TextField>(search).controller!.text, 'vitamin');
+        expect(
+          transport.requests
+              .where((r) => r.uri.path == '/api/mobile/catalog/products')
+              .length,
+          reads,
+        );
+        expect(find.byKey(const ValueKey('cart-back')), findsNothing);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
+
   test(
     'Mức giảm % theo chương trình; giảm tiền mặt không tự đổi thành phần trăm',
     () {

@@ -47,6 +47,7 @@ class _CustomerShellState extends State<CustomerShell>
     with WidgetsBindingObserver {
   late final CustomerHomeController home;
   int tab = 0;
+  int _tabBeforeCart = 0;
   Future<void>? cartSessionUpdate;
   bool get authenticated =>
       widget.controller.stage == AuthStage.authenticated &&
@@ -69,6 +70,7 @@ class _CustomerShellState extends State<CustomerShell>
   void authChanged() {
     if (home.customerId != customerId) {
       tab = 0;
+      _tabBeforeCart = 0;
       cartSessionUpdate = home.changeCustomer(customerId);
     }
   }
@@ -128,7 +130,10 @@ class _CustomerShellState extends State<CustomerShell>
       return;
     }
     FocusScope.of(context).unfocus();
-    setState(() => tab = value);
+    setState(() {
+      if (value == 3 && tab != 3) _tabBeforeCart = tab;
+      tab = value;
+    });
     if (value == 3) home.loadCart();
   }
 
@@ -156,8 +161,16 @@ class _CustomerShellState extends State<CustomerShell>
   }
 
   void showCart() {
-    selectTab(3);
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    // Mở giỏ trên trang hiện tại, giữ nguyên danh sách/bộ lọc/chi tiết phía dưới.
+    if (tab == 3 && ModalRoute.of(context)?.isCurrent == true) return;
+    home.loadCart();
+    openPage(
+      CustomerCartScreen(
+        home: home,
+        onContinue: () => openProducts('', null),
+        onCheckout: checkout,
+      ),
+    );
   }
 
   Future<void> openDetail(CatalogProduct product, {int? promotionId}) =>
@@ -203,7 +216,7 @@ class _CustomerShellState extends State<CustomerShell>
     builder: (context, _) => PopScope(
       canPop: tab == 0,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) selectTab(0);
+        if (!didPop) selectTab(tab == 3 ? _tabBeforeCart : 0);
       },
       child: Scaffold(
         key: const ValueKey('shell-customer'),
@@ -217,6 +230,7 @@ class _CustomerShellState extends State<CustomerShell>
               home: home,
               onContinue: () => openProducts('', null),
               onCheckout: checkout,
+              onBack: () => selectTab(_tabBeforeCart),
             ),
             4 => CustomerAccountScreen(controller: widget.controller),
             _ => CustomerHomeScreen(
