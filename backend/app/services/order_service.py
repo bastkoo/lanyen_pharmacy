@@ -74,7 +74,8 @@ def create(user, data, reorder_id=None, *, counter=None, entries=None, offer_id=
         from app.services.chat_service import quote_offer
         quote = quote_offer(user, offer_id, lock_promotions=True)
     else:
-        quote = (reorder_quote(user.MaNguoiDung, reorder_id, data['MaChiTiet'], lock=True)
+        quote = (reorder_quote(user.MaNguoiDung, reorder_id, data['MaChiTiet'], lock=True,
+                              **({'mobile': True} if mobile_request is not None else {}))
                  if reorder_id is not None else get_cart(set(data['MaDonGia']), lock_promotions=True,
                      **({'entries': entries} if counter is not None else {}),
                      **({'owner_id': user.MaNguoiDung} if mobile_request is not None else {})))
@@ -309,23 +310,23 @@ def list_owned(user_id, status, page, per_page):
             'page': page, 'per_page': per_page, 'status': status}
 
 
-def reorder_lines(user_id, order_id, lock=False):
+def reorder_lines(user_id, order_id, lock=False, *, mobile=False):
     if not 0 < order_id <= 9223372036854775807:
         raise AuthError('ORDER_NOT_FOUND', 404)
     order = orders.find(order_id, lock=True) if lock else orders.find(order_id)
     if order is None or order.MaNguoiMua != user_id:
         raise AuthError('ORDER_NOT_FOUND', 404)
-    if order.TrangThaiDonHang not in (3, 4):
+    if order.TrangThaiDonHang not in ((3, 4, 5) if mobile else (3, 4)):
         raise AuthError('ORDER_NOT_REORDERABLE', 409)
     lines = orders.detail_items(order_id)
-    if any(getattr(product, 'PhanLoai', False) is True for _, product, _ in lines):
+    if not mobile and any(getattr(product, 'PhanLoai', False) is True for _, product, _ in lines):
         raise AuthError('CONSULTATION_REQUIRED', 409)
     return lines
 
 
 @operation
-def reorder_quote(user_id, order_id, selected_ids, lock=False):
-    lines = reorder_lines(user_id, order_id, lock=lock)
+def reorder_quote(user_id, order_id, selected_ids, lock=False, *, mobile=False):
+    lines = reorder_lines(user_id, order_id, lock=lock, **({'mobile': True} if mobile else {}))
     selected = set(selected_ids)
     if not selected or not selected.issubset({str(detail.MaChiTiet) for detail, _, _ in lines}):
         raise AuthError('INVALID_REQUEST', 400)
@@ -335,16 +336,29 @@ def reorder_quote(user_id, order_id, selected_ids, lock=False):
             continue
         if product is None or unit is None:
             raise AuthError('UNIT_NOT_FOUND', 404)
+        if mobile and getattr(product, 'PhanLoai', False):
+            raise AuthError('CONSULTATION_REQUIRED', 409)
         key = (detail.MaThuoc, detail.MaDonGia)
         quantities[key] = quantities.get(key, 0) + detail.SoLuong
         check_quantity(quantities[key])
     entries = [(product, unit, quantity) for (product, unit), quantity in sorted(quantities.items())]
-    return get_cart(entries=entries, lock_promotions=lock)
+    if mobile:
+        required = {}
+        for detail, product, unit in lines:
+            if str(detail.MaChiTiet) in selected:
+                if unit.SoLuongQuyDoi <= 0:
+                    raise AuthError('OUT_OF_STOCK', 409)
+                required[detail.MaThuoc] = required.get(detail.MaThuoc, 0) + detail.SoLuong * unit.SoLuongQuyDoi
+        stock = usable_stock(list(required))
+        if any(quantity > stock.get(product, 0) for product, quantity in required.items()):
+            raise AuthError('OUT_OF_STOCK', 409)
+    return get_cart(entries=entries, lock_promotions=lock,
+                    **({'owner_id': user_id} if mobile else {}))
 
 
 @operation
-def reorder_options(user_id, order_id):
-    lines = reorder_lines(user_id, order_id)
+def reorder_options(user_id, order_id, *, mobile=False):
+    lines = reorder_lines(user_id, order_id, **({'mobile': True} if mobile else {}))
     stock = usable_stock(list({detail.MaThuoc for detail, _, _ in lines})) if lines else {}
     result = []
     for detail, product, unit in lines:
@@ -352,17 +366,21 @@ def reorder_options(user_id, order_id):
         available = bool(product and unit and unit.GiaBan >= 0 and unit.SoLuongQuyDoi > 0
                          and detail.SoLuong * unit.SoLuongQuyDoi <= stock.get(detail.MaThuoc, 0))
         item.update(GiaBan=str(unit.GiaBan) if unit and unit.GiaBan >= 0 else None, ConHang=available)
+        if mobile:
+            item['QuyCachDongGoi'] = getattr(product, 'QuyCachDongGoi', '') or ''
+            if item['PhanLoai']:
+                item.update(GiaBan=None, DonGia=None, ThanhTien=None)
         result.append(item)
     return {'MaDonHang': str(order_id), 'items': result}
 
 
 @operation
-def reorder(user_id, order_id, selected_ids):
+def reorder(user_id, order_id, selected_ids, *, mobile=False):
     # One transaction for all selected lines, using saved quantities, never
     # accepting client prices/quantities or granting access to another owner.
     if carts.lock_user(user_id) is None:
         raise AuthError('UNAUTHENTICATED', 401)
-    lines = reorder_lines(user_id, order_id, lock=True)
+    lines = reorder_lines(user_id, order_id, lock=True, **({'mobile': True} if mobile else {}))
     selected = set(selected_ids)
     if not selected or not selected.issubset({str(detail.MaChiTiet) for detail, _, _ in lines}):
         raise AuthError('INVALID_REQUEST', 400)
@@ -372,6 +390,8 @@ def reorder(user_id, order_id, selected_ids):
             continue
         if product is None or unit is None:
             raise AuthError('UNIT_NOT_FOUND', 404)
+        if mobile and getattr(product, 'PhanLoai', False):
+            raise AuthError('CONSULTATION_REQUIRED', 409)
         key = (detail.MaThuoc, detail.MaDonGia)
         additions[key] = additions.get(key, 0) + detail.SoLuong
     products = {product_id for product_id, _ in additions}

@@ -326,12 +326,23 @@ class CheckoutApi {
     }
   }
 
-  Future<CheckoutQuote> quote(List<int> units, bool usePoints) async {
+  Future<CheckoutQuote> quote(
+    List<int> units,
+    bool usePoints, {
+    ReorderSelection? reorder,
+  }) async {
     final data = await _authorized(
-      () => auth.client.post('mobile/checkout/quote', {
-        'MaDonGia': units,
-        'DoiDiem': usePoints,
-      }, authorized: true),
+      () => auth.client.post(
+        reorder == null
+            ? 'mobile/checkout/quote'
+            : 'mobile/checkout/orders/${reorder.orderId}/reorder/quote',
+        {
+          if (reorder == null) 'MaDonGia': units,
+          if (reorder != null) 'MaChiTiet': reorder.lineIds,
+          'DoiDiem': usePoints,
+        },
+        authorized: true,
+      ),
     );
     try {
       return CheckoutQuote.fromJson(data);
@@ -340,10 +351,18 @@ class CheckoutApi {
     }
   }
 
-  Future<PlacedOrder> create(Map<String, dynamic> values) async {
+  Future<PlacedOrder> create(
+    Map<String, dynamic> values, {
+    ReorderSelection? reorder,
+  }) async {
     final data = await _authorized(
-      () =>
-          auth.client.post('mobile/checkout/orders', values, authorized: true),
+      () => auth.client.post(
+        reorder == null
+            ? 'mobile/checkout/orders'
+            : 'mobile/checkout/orders/${reorder.orderId}/reorder/checkout',
+        values,
+        authorized: true,
+      ),
     );
     try {
       return PlacedOrder.fromJson(_record(data['order']));
@@ -388,6 +407,78 @@ class CheckoutApi {
     try {
       return checkoutOrders(data['items']);
     } on FormatException {
+      throw const ApiException(ApiFailure.response);
+    }
+  }
+
+  Future<OrderPage> orderPage({int page = 1, String status = 'all'}) async {
+    final data = await _authorized(
+      () => auth.client.get(
+        'mobile/checkout/orders',
+        authorized: true,
+        queryParameters: {'page': '$page', 'status': status},
+      ),
+    );
+    try {
+      return OrderPage.fromJson(data);
+    } on FormatException {
+      throw const ApiException(ApiFailure.response);
+    }
+  }
+
+  Future<PlacedOrder> cancelOrder(String id) async {
+    final data = await _authorized(
+      () => auth.client.post(
+        'mobile/checkout/orders/$id/cancel',
+        {},
+        authorized: true,
+      ),
+    );
+    try {
+      final value = PlacedOrder.fromJson(_record(data['order']));
+      if (data['code'] != 'ORDER_CANCELLED' ||
+          value.id != id ||
+          value.status != 4) {
+        throw const FormatException();
+      }
+      return value;
+    } on FormatException {
+      throw const ApiException(ApiFailure.response);
+    }
+  }
+
+  Future<List<OrderLine>> reorderOptions(String id) async {
+    final data = await _authorized(
+      () => auth.client.get(
+        'mobile/checkout/orders/$id/reorder',
+        authorized: true,
+      ),
+    );
+    try {
+      if (data['code'] != 'REORDER_OPTIONS' ||
+          '${data['MaDonHang']}' != id ||
+          data['items'] is! List) {
+        throw const FormatException();
+      }
+      return List.unmodifiable(
+        (data['items'] as List).map((i) => OrderLine.fromJson(_record(i))),
+      );
+    } on FormatException {
+      throw const ApiException(ApiFailure.response);
+    }
+  }
+
+  Future<void> reorderToCart(ReorderSelection selection) async {
+    final data = await _authorized(
+      () => auth.client.post(
+        'mobile/checkout/orders/${selection.orderId}/reorder',
+        {'MaChiTiet': selection.lineIds},
+        authorized: true,
+      ),
+    );
+    if (data['code'] != 'ORDER_REORDERED' ||
+        data['unit_ids'] is! List ||
+        (data['unit_ids'] as List).isEmpty) {
       throw const ApiException(ApiFailure.response);
     }
   }

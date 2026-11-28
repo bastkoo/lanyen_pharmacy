@@ -127,6 +127,10 @@ class CheckoutStub extends AuthStubTransport {
         return result({
           'code': 'ORDERS_LISTED',
           'items': saved.values.toList(),
+          'total': saved.length,
+          'processing_count': saved.values
+              .where((i) => [0, 1].contains(i['TrangThaiDonHang']))
+              .length,
         });
       }
       posts++;

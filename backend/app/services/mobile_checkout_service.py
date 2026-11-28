@@ -14,11 +14,14 @@ from app.services.otp_service import AuthError
 
 
 @cart_service.operation
-def quote(user_id, data):
-    selected = set(data['MaDonGia'])
-    value = cart_service.get_cart(selected_ids=selected, owner_id=user_id)
-    if {line['MaDonGia'] for line in value['items']} != selected:
-        raise AuthError('CART_CHANGED', 409)
+def quote(user_id, data, *, reorder_id=None):
+    if reorder_id is not None:
+        value = order_service.reorder_quote(user_id, reorder_id, data['MaChiTiet'], mobile=True)
+    else:
+        selected = set(data['MaDonGia'])
+        value = cart_service.get_cart(selected_ids=selected, owner_id=user_id)
+        if {line['MaDonGia'] for line in value['items']} != selected:
+            raise AuthError('CART_CHANGED', 409)
     from app.services.consultation_service import require_authorization
     require_authorization(user_id, [(i['MaThuoc'], i['MaDonGia']) for i in value['items']])
     if any(not i['ConHang'] or i['ThanhTien'] is None for i in value['items']):
@@ -37,12 +40,15 @@ def quote(user_id, data):
                 estimated_points=str(earned_points(total)))
 
 
-def create(user, data):
+def create(user, data, *, reorder_id=None):
     values = dict(data)
     request_id = str(values.pop('request_id'))
-    values['MaDonGia'] = sorted(values['MaDonGia'])
-    digest = hashlib.sha256(json.dumps(values, sort_keys=True).encode()).hexdigest()
-    return order_service.create(user, values, mobile_request={'id': request_id, 'hash': digest})
+    selection = 'MaChiTiet' if reorder_id is not None else 'MaDonGia'
+    values[selection] = sorted(values[selection])
+    fingerprint = {'order': reorder_id, 'values': values} if reorder_id is not None else values
+    digest = hashlib.sha256(json.dumps(fingerprint, sort_keys=True).encode()).hexdigest()
+    return order_service.create(user, values, **({'reorder_id': reorder_id} if reorder_id is not None else {}),
+                                mobile_request={'id': request_id, 'hash': digest})
 
 
 @cart_service.operation

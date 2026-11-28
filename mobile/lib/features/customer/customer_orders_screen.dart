@@ -1,0 +1,889 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:url_launcher/link.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../core/network/api.dart';
+import '../../core/theme/app_colors.dart';
+import '../../models/catalog.dart';
+import '../../models/checkout.dart';
+import 'customer_orders_controller.dart';
+
+class CustomerOrdersColors {
+  CustomerOrdersColors._();
+  // Nền giữa các đơn hàng.
+  static const background = AppColors.background;
+  // Bề mặt từng đơn và bảng mua lại.
+  static const surface = AppColors.surface;
+  // Thanh tiêu đề trang Đơn của tôi.
+  static const header = AppColors.appBarBackground;
+  // Chữ và nút quay lại của thanh tiêu đề.
+  static const headerText = AppColors.appBarForeground;
+  // Tiêu đề, tên thuốc và nội dung chính.
+  static const text = AppColors.textPrimary;
+  // Ngày đặt, số lượng, hình thức nhận và mô tả phụ.
+  static const secondary = AppColors.textSecondary;
+  // Tiền hàng, liên kết và lựa chọn đang chọn.
+  static const primary = AppColors.primaryDark;
+  // Nền lựa chọn sản phẩm mua lại đang chọn.
+  static const selected = AppColors.primaryLight;
+  // Đường phân cách nội dung.
+  static const border = AppColors.border;
+  // Huy hiệu đếm đơn đang xử lý và nội dung lỗi.
+  static const error = AppColors.error;
+  // Chữ trên huy hiệu đỏ và nút chính.
+  static const onAccent = AppColors.surface;
+  // Trạng thái đang xử lý và lời nhắc tư vấn.
+  static const warning = AppColors.warning;
+  // Nền lời nhắc tư vấn.
+  static const warningBackground = AppColors.warningBackground;
+  // Ảnh sản phẩm chưa tải được.
+  static const imageBackground = AppColors.background;
+}
+
+// Danh sách đơn JWT; các hành động giữ nguyên trang/bộ lọc sau khi quay lại.
+class CustomerOrdersScreen extends StatefulWidget {
+  const CustomerOrdersScreen({
+    super.key,
+    required this.api,
+    required this.onOrder,
+    required this.onConsult,
+    required this.onBuy,
+    required this.onCartChanged,
+    required this.onCart,
+    this.openPayment,
+  });
+  final CheckoutApi api;
+  final Future<void> Function(PlacedOrder) onOrder;
+  final Future<void> Function(ReorderSelection) onBuy;
+  final VoidCallback onConsult, onCartChanged, onCart;
+  final Future<bool> Function(Uri)? openPayment;
+  @override
+  State<CustomerOrdersScreen> createState() => _CustomerOrdersScreenState();
+}
+
+class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
+    with WidgetsBindingObserver {
+  late final CustomerOrdersController controller;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    controller = CustomerOrdersController(widget.api)..load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) controller.load(reset: true);
+  }
+
+  Future<void> cancel(PlacedOrder order) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const ValueKey('orders-cancel-dialog'),
+        backgroundColor: CustomerOrdersColors.surface,
+        title: const Text(
+          'Hủy đơn hàng?',
+          style: TextStyle(color: CustomerOrdersColors.text),
+        ),
+        content: Text(
+          'Bạn có muốn hủy đơn #${order.id} không?'
+          '${order.paymentStatus == 1 ? '\n\nLưu ý: Vui lòng liên hệ nhà thuốc để được hỗ trợ hoàn tiền.' : ''}',
+          style: const TextStyle(color: CustomerOrdersColors.secondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Giữ đơn hàng'),
+          ),
+          FilledButton(
+            key: const ValueKey('orders-confirm-cancel'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Xác nhận hủy'),
+          ),
+        ],
+      ),
+    );
+    if (mounted && confirmed == true) await controller.cancel(order);
+  }
+
+  Future<void> reorder(PlacedOrder order) async {
+    final result = await showModalBottomSheet<_ReorderResult>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: CustomerOrdersColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => _ReorderSheet(api: widget.api, order: order),
+    );
+    if (!mounted || result == null) return;
+    if (result.action == 'consult') {
+      widget.onConsult();
+    } else if (result.action == 'cart') {
+      widget.onCart();
+    } else if (result.action == 'buy') {
+      await widget.onBuy(result.selection!);
+    } else if (result.action == 'added') {
+      widget.onCartChanged();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Đã thêm sản phẩm đã chọn vào giỏ hàng.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) => Scaffold(
+      key: const ValueKey('customer-orders'),
+      backgroundColor: CustomerOrdersColors.background,
+      appBar: AppBar(
+        backgroundColor: CustomerOrdersColors.header,
+        foregroundColor: CustomerOrdersColors.headerText,
+        title: const Text('Đơn của tôi'),
+      ),
+      body: Column(
+        children: [
+          Material(
+            color: CustomerOrdersColors.surface,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final filter in [
+                    ('all', 'Tất cả'),
+                    ('processing', 'Đang xử lý'),
+                    ('shipping', 'Đang giao'),
+                    ('delivered', 'Đã giao'),
+                    ('cancelled', 'Đã hủy'),
+                    ('returns', 'Đổi trả'),
+                  ])
+                    Semantics(
+                      selected: controller.status == filter.$1,
+                      child: InkWell(
+                        key: ValueKey('orders-filter-${filter.$1}'),
+                        onTap: () => controller.filter(filter.$1),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 16,
+                          ),
+                          decoration: BoxDecoration(
+                            border: Border(
+                              bottom: BorderSide(
+                                width: 3,
+                                color: controller.status == filter.$1
+                                    ? CustomerOrdersColors.primary
+                                    : CustomerOrdersColors.surface,
+                              ),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                filter.$2,
+                                style: TextStyle(
+                                  color: controller.status == filter.$1
+                                      ? CustomerOrdersColors.primary
+                                      : CustomerOrdersColors.secondary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              if (filter.$1 == 'processing' &&
+                                  controller.processing > 0) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  key: const ValueKey(
+                                    'orders-processing-badge',
+                                  ),
+                                  constraints: const BoxConstraints(
+                                    minWidth: 24,
+                                    minHeight: 24,
+                                  ),
+                                  padding: const EdgeInsets.all(5),
+                                  decoration: const BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: CustomerOrdersColors.error,
+                                  ),
+                                  child: Text(
+                                    '${controller.processing}',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: CustomerOrdersColors.onAccent,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () => controller.load(reset: true),
+              color: CustomerOrdersColors.primary,
+              child: ListView(
+                key: const ValueKey('orders-list'),
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                children: [
+                  if (controller.error != null)
+                    Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        children: [
+                          Text(
+                            controller.error!,
+                            style: const TextStyle(
+                              color: CustomerOrdersColors.error,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: controller.loading
+                                ? null
+                                : () => controller.load(reset: true),
+                            child: const Text('Tải lại đơn hàng'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  for (final order in controller.items)
+                    _OrderCard(
+                      key: ValueKey('order-${order.id}'),
+                      order: order,
+                      api: widget.api,
+                      openPayment: widget.openPayment,
+                      cancelling: controller.cancelling.contains(order.id),
+                      blocked: controller.uncertain.contains(order.id),
+                      onDetail: () async {
+                        await widget.onOrder(order);
+                        if (mounted) await controller.load(reset: true);
+                      },
+                      onCancel: () => cancel(order),
+                      onReorder: () => reorder(order),
+                    ),
+                  if (controller.loading)
+                    const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          color: CustomerOrdersColors.primary,
+                        ),
+                      ),
+                    ),
+                  if (!controller.loading &&
+                      controller.items.isEmpty &&
+                      controller.error == null)
+                    const Padding(
+                      padding: EdgeInsets.all(32),
+                      child: Text(
+                        'Chưa có đơn hàng trong mục này.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: CustomerOrdersColors.secondary),
+                      ),
+                    ),
+                  if (!controller.loading &&
+                      controller.more &&
+                      controller.error == null)
+                    TextButton(
+                      onPressed: controller.load,
+                      child: const Text('Xem thêm'),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _OrderCard extends StatelessWidget {
+  const _OrderCard({
+    super.key,
+    required this.order,
+    required this.api,
+    required this.cancelling,
+    required this.blocked,
+    required this.onDetail,
+    required this.onCancel,
+    required this.onReorder,
+    this.openPayment,
+  });
+  final PlacedOrder order;
+  final CheckoutApi api;
+  final bool cancelling, blocked;
+  final VoidCallback onDetail, onCancel, onReorder;
+  final Future<bool> Function(Uri)? openPayment;
+  @override
+  Widget build(BuildContext context) {
+    final date = order.placedAt;
+    final dateLabel = date == null
+        ? '#${order.id}'
+        : '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+    final statusColor = order.status <= 1
+        ? CustomerOrdersColors.warning
+        : order.status == 4
+        ? CustomerOrdersColors.error
+        : CustomerOrdersColors.primary;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(20),
+      color: CustomerOrdersColors.surface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              Text(
+                'Đơn hàng $dateLabel',
+                style: const TextStyle(
+                  color: CustomerOrdersColors.text,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.circle, size: 9, color: statusColor),
+                  const SizedBox(width: 6),
+                  Text(
+                    order.status <= 1 ? 'Đang xử lý' : order.statusLabel,
+                    style: TextStyle(
+                      color: statusColor,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${order.receipt == 'delivery'
+                ? 'Giao hàng tận nơi · '
+                : order.receipt == 'pickup'
+                ? 'Nhận tại nhà thuốc · '
+                : ''}#${order.id}',
+            style: const TextStyle(
+              color: CustomerOrdersColors.secondary,
+              fontSize: 12,
+            ),
+          ),
+          const SizedBox(height: 16),
+          for (final item in order.items)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _OrderImage(item: item),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.title,
+                          style: const TextStyle(
+                            color: CustomerOrdersColors.text,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                            height: 1.5,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${item.quantity} ${item.unit}',
+                          style: const TextStyle(
+                            color: CustomerOrdersColors.secondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              TextButton(
+                onPressed: onDetail,
+                child: const Text('Xem chi tiết ›'),
+              ),
+              Text.rich(
+                TextSpan(
+                  text: 'Thành tiền: ',
+                  style: const TextStyle(
+                    color: CustomerOrdersColors.secondary,
+                    fontSize: 13,
+                  ),
+                  children: [
+                    TextSpan(
+                      text: formatVnd(order.total),
+                      style: const TextStyle(
+                        color: CustomerOrdersColors.primary,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (order.pendingPayment || order.canCancel || order.canReorder) ...[
+            const Divider(color: CustomerOrdersColors.border, height: 24),
+            Align(
+              alignment: Alignment.centerRight,
+              child: order.pendingPayment
+                  ? _OrderPayButton(
+                      key: ValueKey('pay-${order.id}'),
+                      api: api,
+                      orderId: order.id,
+                      openPayment: openPayment,
+                    )
+                  : order.canCancel
+                  ? OutlinedButton(
+                      key: ValueKey('cancel-${order.id}'),
+                      onPressed: cancelling || blocked ? null : onCancel,
+                      child: Text(cancelling ? 'Đang hủy…' : 'Hủy đơn'),
+                    )
+                  : FilledButton(
+                      key: ValueKey('reorder-${order.id}'),
+                      onPressed: onReorder,
+                      child: const Text('Mua lại'),
+                    ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// Chuẩn bị vé trước cú nhấn để trình duyệt mở SePay trực tiếp, không bị chặn popup.
+class _OrderPayButton extends StatefulWidget {
+  const _OrderPayButton({
+    super.key,
+    required this.api,
+    required this.orderId,
+    this.openPayment,
+  });
+  final CheckoutApi api;
+  final String orderId;
+  final Future<bool> Function(Uri)? openPayment;
+  @override
+  State<_OrderPayButton> createState() => _OrderPayButtonState();
+}
+
+class _OrderPayButtonState extends State<_OrderPayButton> {
+  late Future<Uri> request;
+  DateTime prepared = DateTime.now();
+  @override
+  void initState() {
+    super.initState();
+    request = widget.api.payment(widget.orderId);
+  }
+
+  Future<void> open(Uri uri) async {
+    try {
+      final ok =
+          await (widget.openPayment?.call(uri) ??
+              launchUrl(
+                uri,
+                mode: LaunchMode.externalApplication,
+                webOnlyWindowName: '_blank',
+              ));
+      if (!ok && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Chưa mở được trang thanh toán. Vui lòng thử lại.'),
+          ),
+        );
+      }
+    } on Exception {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Chưa mở được trang thanh toán. Vui lòng thử lại.'),
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Uri>(
+    future: request,
+    builder: (context, snapshot) {
+      if (snapshot.hasError ||
+          DateTime.now().difference(prepared) > const Duration(minutes: 4)) {
+        return TextButton(
+          onPressed: () => setState(() {
+            prepared = DateTime.now();
+            request = widget.api.payment(widget.orderId);
+          }),
+          child: const Text('Tải lại liên kết thanh toán'),
+        );
+      }
+      Widget button(VoidCallback? action) => FilledButton.icon(
+        key: ValueKey('orders-pay-${widget.orderId}'),
+        onPressed: snapshot.hasData ? action : null,
+        icon: const Icon(Icons.qr_code_scanner_outlined),
+        label: Text(snapshot.hasData ? 'Thanh toán' : 'Đang chuẩn bị…'),
+      );
+      if (kIsWeb && widget.openPayment == null) {
+        return Link(
+          uri: snapshot.data,
+          target: LinkTarget.blank,
+          builder: (_, follow) => button(follow),
+        );
+      }
+      return button(snapshot.data == null ? null : () => open(snapshot.data!));
+    },
+  );
+}
+
+class _OrderImage extends StatelessWidget {
+  const _OrderImage({required this.item});
+  final OrderLine item;
+  @override
+  Widget build(BuildContext context) {
+    const fallback = Icon(
+      Icons.medication_outlined,
+      color: CustomerOrdersColors.secondary,
+    );
+    final uri = Uri.tryParse(item.image);
+    return Container(
+      width: 56,
+      height: 64,
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: CustomerOrdersColors.imageBackground,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: CustomerOrdersColors.border),
+      ),
+      child: uri?.scheme == 'https' && uri!.host.isNotEmpty
+          ? Image.network(
+              item.image,
+              fit: BoxFit.contain,
+              semanticLabel: item.name,
+              errorBuilder: (_, _, _) => fallback,
+            )
+          : fallback,
+    );
+  }
+}
+
+class _ReorderResult {
+  const _ReorderResult(this.action, [this.selection]);
+  final String action;
+  final ReorderSelection? selection;
+}
+
+class _ReorderSheet extends StatefulWidget {
+  const _ReorderSheet({required this.api, required this.order});
+  final CheckoutApi api;
+  final PlacedOrder order;
+  @override
+  State<_ReorderSheet> createState() => _ReorderSheetState();
+}
+
+class _ReorderSheetState extends State<_ReorderSheet> {
+  late final CustomerReorderController controller;
+  @override
+  void initState() {
+    super.initState();
+    controller = CustomerReorderController(widget.api, widget.order.id)..load();
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> submit(bool immediate) async {
+    final result = await controller.submit(immediate: immediate);
+    if (mounted && result != null) {
+      Navigator.pop(
+        context,
+        _ReorderResult(immediate ? 'buy' : 'added', result),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) => PopScope(
+      canPop: !controller.busy,
+      child: SizedBox(
+        height:
+            MediaQuery.sizeOf(context).height *
+            (MediaQuery.textScalerOf(context).scale(14) > 21 ? .95 : .9),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            key: const ValueKey('orders-reorder-sheet'),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 8, 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Mua lại đơn #${widget.order.id}',
+                        style: const TextStyle(
+                          color: CustomerOrdersColors.text,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Đóng',
+                      onPressed: controller.busy
+                          ? null
+                          : () => Navigator.pop(context),
+                      icon: const Icon(
+                        Icons.close,
+                        color: CustomerOrdersColors.secondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1, color: CustomerOrdersColors.border),
+              Expanded(
+                child: controller.loading
+                    ? const Center(
+                        child: CircularProgressIndicator(
+                          color: CustomerOrdersColors.primary,
+                        ),
+                      )
+                    : ListView(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        children: [
+                          if (controller.items.isEmpty)
+                            const Padding(
+                              padding: EdgeInsets.all(20),
+                              child: Text(
+                                'Chưa có sản phẩm có thể mua lại.',
+                                style: TextStyle(
+                                  color: CustomerOrdersColors.secondary,
+                                ),
+                              ),
+                            ),
+                          for (final item in controller.items)
+                            Semantics(
+                              checked: controller.selected.contains(item.id),
+                              child: Material(
+                                color: controller.selected.contains(item.id)
+                                    ? CustomerOrdersColors.selected
+                                    : CustomerOrdersColors.surface,
+                                child: InkWell(
+                                  key: ValueKey('reorder-line-${item.id}'),
+                                  onTap: controller.busy || controller.uncertain
+                                      ? null
+                                      : () => controller.toggle(item.id),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 14,
+                                    ),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            top: 2,
+                                          ),
+                                          child: Icon(
+                                            controller.selected.contains(
+                                                  item.id,
+                                                )
+                                                ? Icons.check_circle
+                                                : Icons.radio_button_unchecked,
+                                            color:
+                                                controller.selected.contains(
+                                                  item.id,
+                                                )
+                                                ? CustomerOrdersColors.primary
+                                                : CustomerOrdersColors
+                                                      .secondary,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                item.title,
+                                                style: const TextStyle(
+                                                  color:
+                                                      CustomerOrdersColors.text,
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w600,
+                                                  height: 1.5,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 6),
+                                              if (!item.consultation)
+                                                Text(
+                                                  '${item.price == null ? 'Chưa có giá' : formatVnd(item.price!)} × ${item.quantity} ${item.unit}',
+                                                  style: const TextStyle(
+                                                    color: CustomerOrdersColors
+                                                        .primary,
+                                                    fontSize: 13,
+                                                  ),
+                                                ),
+                                              if (item.consultation ||
+                                                  !item.available)
+                                                Text(
+                                                  item.consultation
+                                                      ? 'Cần dược sĩ tư vấn'
+                                                      : 'Không đủ tồn kho còn hạn sử dụng',
+                                                  style: const TextStyle(
+                                                    color: CustomerOrdersColors
+                                                        .warning,
+                                                    fontSize: 12,
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          if (controller.error != null)
+                            Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: Text(
+                                controller.error!,
+                                style: const TextStyle(
+                                  color: CustomerOrdersColors.error,
+                                ),
+                              ),
+                            ),
+                          if (controller.items.isEmpty &&
+                              controller.error != null &&
+                              !controller.uncertain)
+                            TextButton(
+                              onPressed: controller.load,
+                              child: const Text('Thử lại'),
+                            ),
+                        ],
+                      ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (controller.needsAdvice) ...[
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: MediaQuery.sizeOf(context).height * .2,
+                        ),
+                        child: SingleChildScrollView(
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: CustomerOrdersColors.warningBackground,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Text(
+                              'Đơn hàng cần dược sĩ tư vấn vì có sản phẩm hết hàng hoặc chỉ bán khi có chỉ định.',
+                              style: TextStyle(
+                                color: CustomerOrdersColors.warning,
+                                fontSize: 13,
+                                height: 1.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton(
+                        key: const ValueKey('reorder-consult'),
+                        onPressed: controller.busy
+                            ? null
+                            : () => Navigator.pop(
+                                context,
+                                const _ReorderResult('consult'),
+                              ),
+                        child: const Text('Yêu cầu tư vấn'),
+                      ),
+                    ] else if (controller.uncertain)
+                      OutlinedButton(
+                        onPressed: () => Navigator.pop(
+                          context,
+                          const _ReorderResult('cart'),
+                        ),
+                        child: const Text('Kiểm tra giỏ hàng'),
+                      )
+                    else ...[
+                      FilledButton(
+                        key: const ValueKey('reorder-buy'),
+                        onPressed: controller.canSubmit
+                            ? () => submit(true)
+                            : null,
+                        child: Text(
+                          controller.busy ? 'Đang kiểm tra…' : 'Mua ngay',
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton(
+                        key: const ValueKey('reorder-add'),
+                        onPressed: controller.canSubmit
+                            ? () => submit(false)
+                            : null,
+                        child: const Text('Thêm vào giỏ hàng'),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}

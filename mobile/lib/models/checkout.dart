@@ -45,14 +45,22 @@ class CheckoutQuote {
 
 class PlacedOrder {
   PlacedOrder.fromJson(Map<String, dynamic> data)
-    : id = '${data['MaDonHang']}',
+    : _source = Map.unmodifiable(data),
+      id = '${data['MaDonHang']}',
       original = _money(data['TongTien']),
       discount = _money(data['TienGiamGia']),
       total = _money(data['TongThanhToan']),
       status = _integer(data['TrangThaiDonHang']),
       paymentStatus = _integer(data['TrangThaiThanhToan']),
       paymentMethod = _integer(data['PhuongThucThanhToan']),
-      environment = _environment(data['payment_environment']) {
+      environment = _environment(data['payment_environment']),
+      placedAt = data['NgayDat'] is String
+          ? DateTime.tryParse(data['NgayDat'])
+          : null,
+      receipt = data['HinhThucNhanHang'] as String?,
+      items = data['items'] == null
+          ? const <OrderLine>[]
+          : _records(data['items'], OrderLine.fromJson) {
     if (!RegExp(r'^[1-9]\d{0,18}$').hasMatch(id) ||
         !{0, 1, 2, 3, 4, 5}.contains(status) ||
         !{0, 1}.contains(paymentMethod) ||
@@ -61,19 +69,74 @@ class PlacedOrder {
     }
   }
   final String id;
+  final Map<String, dynamic> _source;
+  final DateTime? placedAt;
+  final String? receipt;
+  final List<OrderLine> items;
   final BigInt original, discount, total;
   final int status, paymentStatus, paymentMethod;
   final String? environment;
+  PlacedOrder updated(PlacedOrder state) =>
+      PlacedOrder.fromJson({..._source, ...state._source});
+  bool get canReorder => const [3, 4, 5].contains(status);
+  bool get canCancel => status == 1 || status == 2;
   bool get pendingPayment =>
       paymentMethod == 1 && paymentStatus == 0 && status == 0;
   String get statusLabel => const [
     'Chờ thanh toán / duyệt',
     'Đang xử lý',
     'Đang giao',
-    'Đã hoàn thành',
+    'Đã giao',
     'Đã hủy',
-    'Đã trả',
+    'Đổi trả',
   ][status];
+}
+
+class OrderLine {
+  OrderLine.fromJson(Map<String, dynamic> data)
+    : id = '${data['MaChiTiet']}',
+      name = catalogText(data['TenThuoc']),
+      packaging = data['QuyCachDongGoi'] is String
+          ? data['QuyCachDongGoi'] as String
+          : '',
+      image = data['HinhAnh'] is String ? data['HinhAnh'] as String : '',
+      unit = data['DonViTinh'] is String ? data['DonViTinh'] as String : '',
+      quantity = catalogId(data['SoLuong']),
+      consultation = data['PhanLoai'] == true,
+      available = data['ConHang'] == true,
+      price = data['PhanLoai'] == true
+          ? null
+          : cartMoney(
+              data.containsKey('GiaBan') ? data['GiaBan'] : data['DonGia'],
+            ) {
+    if (!RegExp(r'^[1-9]\d{0,18}$').hasMatch(id)) throw const FormatException();
+  }
+  final String id, name, packaging, image, unit;
+  final int quantity;
+  final bool consultation, available;
+  final BigInt? price;
+  bool get needsAdvice => consultation || !available || price == null;
+  String get title => packaging.isEmpty ? name : '$name ($packaging)';
+}
+
+class OrderPage {
+  OrderPage.fromJson(Map<String, dynamic> data)
+    : items = checkoutOrders(data['items']),
+      processing = _integer(data['processing_count']),
+      total = _integer(data['total']) {
+    if (data['code'] != 'ORDERS_LISTED' || processing < 0 || total < 0) {
+      throw const FormatException();
+    }
+  }
+  final List<PlacedOrder> items;
+  final int processing, total;
+}
+
+class ReorderSelection {
+  ReorderSelection(this.orderId, List<String> ids)
+    : lineIds = List.unmodifiable(ids);
+  final String orderId;
+  final List<String> lineIds;
 }
 
 BigInt _money(dynamic value) =>

@@ -87,12 +87,14 @@ class CustomerCheckoutScreen extends StatefulWidget {
     required this.user,
     required this.storage,
     required this.onCreated,
+    this.reorder,
   });
   final CheckoutApi api;
   final List<int> units;
   final SessionUser user;
   final CheckoutStorage storage;
   final VoidCallback onCreated;
+  final ReorderSelection? reorder;
   @override
   State<CustomerCheckoutScreen> createState() => _CustomerCheckoutScreenState();
 }
@@ -109,6 +111,7 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
       widget.api,
       widget.units,
       widget.storage,
+      reorder: widget.reorder,
     )..addListener(changed);
     controller.initialize();
   }

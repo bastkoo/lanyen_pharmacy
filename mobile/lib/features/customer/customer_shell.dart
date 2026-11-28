@@ -5,6 +5,7 @@ import '../../core/network/api.dart';
 import '../../core/storage/checkout_storage.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/catalog.dart';
+import '../../models/checkout.dart';
 import '../auth/auth_controller.dart';
 import '../auth/login_screen.dart';
 import '../auth/login_required_dialog.dart';
@@ -19,6 +20,7 @@ import 'customer_products_screen.dart';
 import 'customer_product_detail_screen.dart';
 import 'customer_checkout_screen.dart';
 import 'customer_order_screen.dart';
+import 'customer_orders_screen.dart';
 
 class CustomerShellColors {
   CustomerShellColors._();
@@ -204,6 +206,25 @@ class _CustomerShellState extends State<CustomerShell>
     openPage(
       CustomerOrdersScreen(
         api: api,
+        onConsult: openMessages,
+        onCart: showCart,
+        onCartChanged: home.loadCart,
+        onBuy: (ReorderSelection selection) async {
+          if (!mounted || !authenticated) return;
+          await openPage(
+            CustomerCheckoutScreen(
+              api: api,
+              units: const [],
+              user: widget.controller.user!,
+              storage: CheckoutStorage(
+                widget.controller.checkoutStore,
+                customerId!,
+              ),
+              reorder: selection,
+              onCreated: home.loadCart,
+            ),
+          );
+        },
         onOrder: (order) =>
             openPage(CustomerOrderScreen(api: api, initial: order)),
       ),

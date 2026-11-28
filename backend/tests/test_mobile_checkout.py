@@ -11,6 +11,101 @@ from app.services.auth_service import AuthError
 
 
 class MobileCheckoutTests(unittest.TestCase):
+    def test_mobile_order_filter_uses_global_processing_count_and_rejects_unknown_query(self):
+        listing = self.mock('app.services.order_service.list_owned', return_value={
+            'items': [], 'total': 0, 'processing_count': 7, 'page': 1, 'per_page': 10})
+        response = self.client.get('/api/mobile/checkout/orders?status=processing&page=2', headers=self.headers)
+        self.assertEqual(response.json['processing_count'], 7)
+        listing.assert_called_once_with(12, 'processing', 2, 10)
+        for query in ('status=invalid', 'status=all&status=processing', 'page=0', 'owner=9'):
+            self.assertEqual(self.client.get('/api/mobile/checkout/orders?' + query, headers=self.headers).status_code, 400)
+
+    def test_mobile_cancels_paid_shipping_without_marking_refunded_or_changing_web_rules(self):
+        order, batch, quota = self.fx.cancellation_fixture(status=2)
+        order.TrangThaiThanhToan = 1
+        web = self.client.post('/api/orders/45/cancel', json={}, headers={'X-CSRF-Token': 'test-csrf'})
+        self.assertEqual(web.json['code'], 'ORDER_NOT_CANCELLABLE')
+        result = self.client.post('/api/mobile/checkout/orders/45/cancel', headers=self.headers, json={})
+        self.assertEqual(result.json['code'], 'ORDER_CANCELLED')
+        self.assertEqual(order.TrangThaiDonHang, 4)
+        self.assertEqual(order.TrangThaiThanhToan, 1)
+        self.assertEqual(batch.SoLuongTon, 100)
+        self.assertEqual(quota.SoLuong, 60)
+        self.fx.refund.assert_called_once()
+        self.assertEqual(self.client.post('/api/mobile/checkout/orders/45/cancel', headers=self.headers,
+                                          json={}).json['code'], 'ORDER_NOT_CANCELLABLE')
+
+    def mixed_reorder(self, status=5):
+        detail, unit = self.fx.reorder_fixture(status=status)
+        normal = NS(TenThuoc='Vitamin', HinhAnh=None, PhanLoai=False, QuyCachDongGoi='Hộp 3 vỉ')
+        restricted = NS(TenThuoc='Thuốc cần tư vấn', HinhAnh=None, PhanLoai=True, QuyCachDongGoi='Hộp')
+        other = NS(MaChiTiet=9007199254741002, MaThuoc=9, MaDonGia=10, SoLuong=1, DonGia=90000)
+        self.mock('app.services.order_service.orders.detail_items', return_value=[
+            (detail, normal, unit), (other, restricted, unit)])
+        self.fx.stock.return_value = {7: 100, 9: 100}
+        self.fx.quote.return_value['items'][0]['GiaGoc'] = 12000
+        return str(detail.MaChiTiet), str(other.MaChiTiet)
+
+    def test_returned_order_options_hide_restricted_prices_but_allow_selecting_only_normal_lines(self):
+        normal, restricted = self.mixed_reorder()
+        response = self.client.get('/api/mobile/checkout/orders/45/reorder', headers=self.headers)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json['items'][0]['QuyCachDongGoi'], 'Hộp 3 vỉ')
+        for key in ('GiaBan', 'DonGia', 'ThanhTien'):
+            self.assertIsNone(response.json['items'][1][key])
+        quote = self.client.post('/api/mobile/checkout/orders/45/reorder/quote', headers=self.headers,
+                                 json={'MaChiTiet': [normal], 'DoiDiem': True})
+        self.assertEqual(quote.status_code, 200, quote.json)
+        self.assertEqual(quote.json['total'], '31750')
+        self.fx.remove.assert_not_called()
+        blocked = self.client.post('/api/mobile/checkout/orders/45/reorder/quote', headers=self.headers,
+                                   json={'MaChiTiet': [normal, restricted]})
+        self.assertEqual(blocked.json['code'], 'CONSULTATION_REQUIRED')
+        self.assertEqual(self.client.get('/api/orders/45/reorder').json['code'], 'ORDER_NOT_REORDERABLE')
+
+    def test_direct_mobile_reorder_never_reads_or_removes_cart_and_replay_does_not_create_twice(self):
+        normal, _ = self.mixed_reorder()
+        values = {k: v for k, v in self.values.items() if k != 'MaDonGia'}
+        values['MaChiTiet'] = [normal]
+        self.fx.records.reset_mock()
+        response = self.client.post('/api/mobile/checkout/orders/45/reorder/checkout', headers=self.headers, json=values)
+        self.assertEqual(response.status_code, 201, response.json)
+        self.fx.records.assert_not_called()
+        self.fx.remove.assert_not_called()
+        self.fx.create.assert_called_once()
+        persisted, _ = self.fx.create.call_args.args
+        self.previous.return_value = NS(MaDonHang=45, **persisted)
+        again = self.client.post('/api/mobile/checkout/orders/45/reorder/checkout', headers=self.headers, json=values)
+        self.assertEqual(again.status_code, 201)
+        self.fx.create.assert_called_once()
+        self.fx.deduct.assert_called_once()
+
+    def test_mobile_reorder_unusable_stock_and_foreign_owner_cannot_buy(self):
+        normal, _ = self.mixed_reorder()
+        self.fx.stock.return_value = {7: 0, 9: 0}
+        response = self.client.post('/api/mobile/checkout/orders/45/reorder/quote', headers=self.headers,
+                                   json={'MaChiTiet': [normal]})
+        self.assertEqual(response.json['code'], 'OUT_OF_STOCK')
+        self.fx.find.return_value.MaNguoiMua = 999
+        self.assertEqual(self.client.get('/api/mobile/checkout/orders/45/reorder', headers=self.headers).status_code, 404)
+        self.fx.create.assert_not_called()
+
+    def test_mobile_reorder_add_only_selected_owned_lines_and_whitelisted_fields(self):
+        normal, restricted = self.mixed_reorder()
+        add = self.mock('app.services.order_service.add_database')
+        url = '/api/mobile/checkout/orders/45/reorder'
+        self.assertEqual(self.client.get(url).status_code, 401)
+        for data in ({'MaChiTiet': [normal], 'owner': 999}, {'MaChiTiet': [normal, normal]},
+                     {'MaChiTiet': ['999']}, {'MaChiTiet': []}):
+            self.assertEqual(self.client.post(url, headers=self.headers, json=data).status_code, 400)
+        add.assert_not_called()
+        response = self.client.post(url, headers=self.headers, json={'MaChiTiet': [normal]})
+        self.assertEqual(response.json['code'], 'ORDER_REORDERED')
+        add.assert_called_once_with(12, [(7, 8, 3)], check_stock=True)
+        blocked = self.client.post(url, headers=self.headers, json={'MaChiTiet': [restricted]})
+        self.assertEqual(blocked.json['code'], 'CONSULTATION_REQUIRED')
+        add.assert_called_once()
+
     def setUp(self):
         self.fx = fixtures.OrderTests()
         self.fx.setUp()

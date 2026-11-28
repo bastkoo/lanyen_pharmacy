@@ -5,7 +5,8 @@ import secrets
 from flask import Blueprint, Response, current_app, g, jsonify, request
 from marshmallow import Schema, fields, validate, validates_schema, ValidationError
 
-from app.schemas.order_schema import OrderCreateSchema
+from app.schemas.order_schema import (OrderCreateSchema, OrderReorderSchema,
+                                     ReorderCheckoutSchema, OrderListQuerySchema)
 from app.schemas.address_schema import AddressSchema
 from app.services import mobile_auth_service, mobile_checkout_service as checkout
 from app.services import address_service, order_service
@@ -26,6 +27,19 @@ class QuoteSchema(Schema):
 
 class CreateSchema(OrderCreateSchema):
     request_id = fields.UUID(required=True)
+
+
+class ReorderCreateSchema(ReorderCheckoutSchema):
+    request_id = fields.UUID(required=True)
+
+
+class ReorderQuoteSchema(OrderReorderSchema):
+    DoiDiem = fields.Boolean(load_default=False)
+
+    @validates_schema(pass_original=True)
+    def strict_points(self, data, original_data, **kwargs):
+        if type(original_data.get('DoiDiem', False)) is not bool:
+            raise ValidationError('Invalid points')
 
 
 def body(schema):
@@ -94,14 +108,50 @@ def read_order(order_id):
 @mobile_checkout_bp.get('/orders')
 def orders():
     try:
-        if set(request.args) - {'page'} or len(request.args.getlist('page')) > 1:
+        if set(request.args) - {'page', 'status'} or any(len(request.args.getlist(k)) > 1 for k in request.args):
             raise ValueError()
         page = int(request.args.get('page', '1'))
         if not 1 <= page <= 2147483647:
             raise ValueError()
     except ValueError:
         raise AuthError('INVALID_REQUEST', 400) from None
-    return jsonify(code='ORDERS_LISTED', **order_service.list_owned(g.mobile_checkout_user.MaNguoiDung, 'all', page, 10))
+    try:
+        values = OrderListQuerySchema().load(dict(page=page, status=request.args.get('status', 'all')))
+    except ValidationError:
+        raise AuthError('INVALID_REQUEST', 400) from None
+    return jsonify(code='ORDERS_LISTED', **order_service.list_owned(g.mobile_checkout_user.MaNguoiDung,
+                    values['status'], page, 10))
+
+
+@mobile_checkout_bp.post('/orders/<int:order_id>/cancel')
+def cancel_order(order_id):
+    body(Schema)
+    return jsonify(code='ORDER_CANCELLED', order=order_service.cancel(
+        g.mobile_checkout_user.MaNguoiDung, order_id, allowed_states=(1, 2)))
+
+
+@mobile_checkout_bp.get('/orders/<int:order_id>/reorder')
+def reorder_options(order_id):
+    return jsonify(code='REORDER_OPTIONS', **order_service.reorder_options(
+        g.mobile_checkout_user.MaNguoiDung, order_id, mobile=True))
+
+
+@mobile_checkout_bp.post('/orders/<int:order_id>/reorder')
+def reorder_items(order_id):
+    data = body(OrderReorderSchema)
+    return jsonify(code='ORDER_REORDERED', **order_service.reorder(
+        g.mobile_checkout_user.MaNguoiDung, order_id, data['MaChiTiet'], mobile=True))
+
+
+@mobile_checkout_bp.post('/orders/<int:order_id>/reorder/quote')
+def reorder_quote(order_id):
+    return jsonify(checkout.quote(g.mobile_checkout_user.MaNguoiDung, body(ReorderQuoteSchema), reorder_id=order_id))
+
+
+@mobile_checkout_bp.post('/orders/<int:order_id>/reorder/checkout')
+def reorder_checkout(order_id):
+    return jsonify(code='ORDER_CREATED', order=checkout.create(
+        g.mobile_checkout_user, body(ReorderCreateSchema), reorder_id=order_id)), 201
 
 
 @mobile_checkout_bp.post('/orders/<int:order_id>/payment')

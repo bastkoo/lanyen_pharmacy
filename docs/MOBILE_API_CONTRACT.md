@@ -339,3 +339,28 @@ riêng biệt đã lưu qua JWT, không cộng tổng số lượng hoặc đế
 - Lưu ý giao hàng giữ nội dung Web: miễn phí trung tâm Huế, dự kiến 2–3 giờ;
   ngoài trung tâm/tỉnh khác 3–4 ngày, phí do người đặt chi trả. Backend hiện không
   tính phí giao ngoài vùng trong tổng tiền hàng; màn hình nêu phí xác nhận riêng.
+
+### Đơn của tôi và mua lại trên Mobile — 29/11/2026
+
+- Bổ sung `status=all|processing|shipping|delivered|cancelled|returns` cho
+  `GET /api/mobile/checkout/orders?page=1`. Giữ phân trang 10 đơn và trả tổng
+  `processing_count` toàn tài khoản (trạng thái 0–1), các dòng sản phẩm, ngày đặt
+  và hình thức nhận. Badge chỉ hiển thị khi số này lớn hơn 0.
+- `POST /orders/<id>/cancel` với `{}`: chỉ Customer sở hữu đơn trạng thái 1 hoặc 2.
+  Tái sử dụng transaction hoàn kho/xu/hạn mức hiện có; không tự hoàn tiền QR và
+  không sửa trạng thái thanh toán. Giao diện xác nhận trước, đơn đã trả tiền có
+  lưu ý liên hệ nhà thuốc. Quy tắc hủy của Web giữ nguyên 0–1.
+- `GET /orders/<id>/reorder`: đơn sở hữu trạng thái 3/4/5, trả `REORDER_OPTIONS`
+  với mã dòng, tên/quy cách, đơn vị/lượng cũ, giá hiện tại và `ConHang` tính từ
+  tồn kho còn hạn sử dụng. `PhanLoai=true` không trả giá trong `GiaBan/DonGia/ThanhTien`.
+  Chỉ những dòng khách chọn mới quyết định yêu cầu tư vấn.
+- `POST /orders/<id>/reorder` với `{MaChiTiet: [chuỗi mã dòng]}`: thêm đúng các
+  dòng chọn vào giỏ sau khi kiểm tra tồn gộp với giỏ hiện tại; trả `ORDER_REORDERED`.
+- `POST /orders/<id>/reorder/quote` với `{MaChiTiet: [...], DoiDiem: boolean}`:
+  trả `CHECKOUT_QUOTED` cùng contract báo giá trên. `POST /orders/<id>/reorder/checkout`
+  dùng contract checkout mua lại của Web cộng `request_id` UUID, không có `MaDonGia`.
+  Giá/lượng/quyền mua lấy từ Backend và đơn cũ; không thêm, đọc hoặc xóa giỏ để mua ngay.
+  UUID và fingerprint bao gồm nguồn đơn để chống đặt trùng; phục hồi bằng `/requests/<uuid>`.
+- Chọn dòng tư vấn hoặc không đủ tồn hợp lệ: hiển thị thông báo tư vấn và mở màn
+  nhắn tin hiện có. Mất phản hồi thêm giỏ/hủy đơn không tự phát lại lệnh ghi.
+  Không đổi schema, nghiệp vụ mua lại Web hoặc cơ chế xác thực.

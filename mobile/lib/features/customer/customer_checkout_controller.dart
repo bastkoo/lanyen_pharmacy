@@ -9,7 +9,13 @@ import '../../models/checkout.dart';
 
 // State đặt hàng: quote do Backend quyết định; một mã yêu cầu được giữ qua mọi lần gửi lại.
 class CustomerCheckoutController extends ChangeNotifier {
-  CustomerCheckoutController(this.api, this.units, this.storage);
+  CustomerCheckoutController(
+    this.api,
+    this.units,
+    this.storage, {
+    this.reorder,
+  });
+  final ReorderSelection? reorder;
   final CheckoutApi api;
   final List<int> units;
   final CheckoutStorage storage;
@@ -85,7 +91,7 @@ class CustomerCheckoutController extends ChangeNotifier {
     quote = null;
     _emit();
     try {
-      final value = await api.quote(units, usePoints);
+      final value = await api.quote(units, usePoints, reorder: reorder);
       if (!_disposed && version == _version) quote = value;
     } on ApiException catch (failure) {
       if (version == _version) error = checkoutError(failure);
@@ -146,7 +152,8 @@ class CustomerCheckoutController extends ChangeNotifier {
     if (!canSubmit || _disposed) return;
     final values = <String, dynamic>{
       'request_id': requestId,
-      'MaDonGia': List<int>.of(units),
+      if (reorder == null) 'MaDonGia': List<int>.of(units),
+      if (reorder != null) 'MaChiTiet': reorder!.lineIds,
       'DoiDiem': usePoints,
       'PhuongThucThanhToan': paymentMethod,
       'HinhThucNhanHang': receipt,
@@ -160,7 +167,7 @@ class CustomerCheckoutController extends ChangeNotifier {
     try {
       await storage.save(requestId);
       if (_disposed) return;
-      final value = await api.create(values);
+      final value = await api.create(values, reorder: reorder);
       if (_disposed) return;
       order = value;
       await storage.save(null);
