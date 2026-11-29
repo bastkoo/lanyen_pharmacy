@@ -15,11 +15,11 @@ class CustomerRewardsColors {
   // Tên trang trên Appbar.
   static const headerTitle = AppColors.appBarForeground;
   // Nền thẻ tổng xu hiện có.
-  static const balanceBackground = AppColors.primaryDark;
+  static const balanceBackground = AppColors.warningBackground;
   // Nhãn Xu hiện có trên thẻ tổng xu.
-  static const balanceLabel = AppColors.surface;
+  static const balanceLabel = AppColors.textSecondary;
   // Số xu lớn trên thẻ tổng xu.
-  static const balanceAmount = AppColors.surface;
+  static const balanceAmount = AppColors.primaryDark;
   // Nền khối bảng điểm danh tuần.
   static const checkInBackground = AppColors.surface;
   // Chữ Điểm danh mỗi ngày.
@@ -82,8 +82,9 @@ class CustomerRewardsColors {
 
 // Trang Điểm thưởng: xu hiện có, điểm danh tuần rồi đến lịch sử xu.
 class CustomerRewardsScreen extends StatefulWidget {
-  const CustomerRewardsScreen({super.key, required this.api});
+  const CustomerRewardsScreen({super.key, required this.api, this.onBack});
   final RewardsApi api;
+  final VoidCallback? onBack;
   @override
   State<CustomerRewardsScreen> createState() => _CustomerRewardsScreenState();
 }
@@ -118,6 +119,10 @@ class _CustomerRewardsScreenState extends State<CustomerRewardsScreen>
       backgroundColor: CustomerRewardsColors.background,
       appBar: AppBar(
         backgroundColor: CustomerRewardsColors.headerBackground,
+        leading: BackButton(
+          color: CustomerRewardsColors.headerTitle,
+          onPressed: widget.onBack ?? () => Navigator.of(context).maybePop(),
+        ),
         title: const Text(
           'Điểm thưởng',
           style: TextStyle(color: CustomerRewardsColors.headerTitle),
@@ -275,14 +280,26 @@ class _WeeklyCheckIn extends StatelessWidget {
             minimumSize: const Size(0, 48),
             shape: const StadiumBorder(),
           ),
-          child: Text(
-            controller.claiming
-                ? 'Đang ghi nhận…'
-                : data.todayDay.claimed
-                ? 'Đã điểm danh hôm nay'
-                : 'Điểm danh nhận ${data.todayDay.reward} xu',
-            textAlign: TextAlign.center,
-          ),
+          child: controller.claiming || data.todayDay.claimed
+              ? Text(
+                  controller.claiming
+                      ? 'Đang ghi nhận…'
+                      : 'Đã điểm danh hôm nay',
+                  textAlign: TextAlign.center,
+                )
+              : Semantics(
+                  label: 'Điểm danh nhận ${data.todayDay.reward} xu',
+                  excludeSemantics: true,
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 6,
+                    children: [
+                      Text('Điểm danh nhận ${data.todayDay.reward}'),
+                      const _RewardCoin(size: 20),
+                    ],
+                  ),
+                ),
         ),
         if (controller.message != null)
           Padding(
@@ -386,16 +403,31 @@ class _CheckInDay extends StatelessWidget {
             else if (day.status == 'missed')
               Icon(Icons.remove_circle_outline, color: text, size: 20)
             else
-              const _RewardCoin(size: 20),
-            const SizedBox(height: 6),
-            Text(
-              '${day.reward} xu',
-              textAlign: TextAlign.center,
-              style: TextStyle(
+              Icon(
+                day.status == 'today'
+                    ? Icons.today_outlined
+                    : Icons.event_outlined,
                 color: text,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
+                size: 20,
               ),
+            const SizedBox(height: 6),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    '${day.reward}',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: text,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 3),
+                const _RewardCoin(size: 14),
+              ],
             ),
             const SizedBox(height: 4),
             Text(
@@ -477,13 +509,26 @@ class _RewardHistoryRow extends StatelessWidget {
     final vn = entry.timestamp.toUtc().add(const Duration(hours: 7));
     final time =
         '${vn.day.toString().padLeft(2, '0')}/${vn.month.toString().padLeft(2, '0')}/${vn.year} ${vn.hour.toString().padLeft(2, '0')}:${vn.minute.toString().padLeft(2, '0')}';
-    final delta = Text(
-      '${entry.credit ? '+' : '−'}${_coins(entry.amount)} xu',
-      style: TextStyle(
-        color: entry.credit
-            ? CustomerRewardsColors.historyCredit
-            : CustomerRewardsColors.historyDebit,
-        fontWeight: FontWeight.w600,
+    final delta = Semantics(
+      label: '${entry.credit ? '+' : '−'}${_coins(entry.amount)} xu',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              '${entry.credit ? '+' : '−'}${_coins(entry.amount)}',
+              style: TextStyle(
+                color: entry.credit
+                    ? CustomerRewardsColors.historyCredit
+                    : CustomerRewardsColors.historyDebit,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(width: 5),
+          const _RewardCoin(size: 18),
+        ],
       ),
     );
     final detail = Column(

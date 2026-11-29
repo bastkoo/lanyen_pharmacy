@@ -37,6 +37,27 @@ class _HomeOwnerState extends State<_HomeOwner> {
 }
 
 void main() {
+  testWidgets('Điểm thưởng quay lại đúng tab tài khoản', (tester) async {
+    final auth = testController(catalogFixture());
+    addTearDown(auth.dispose);
+    await loginFixture(auth);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: AppRouter(controller: auth),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('customer-tab-4')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('customer-tab-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('customer-account')), findsOneWidget);
+    expect(find.byKey(const ValueKey('customer-rewards')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
   for (final fromAccount in [false, true]) {
     testWidgets(
       'Quay lại giỏ từ thanh điều hướng về ${fromAccount ? 'tài khoản' : 'trang chủ'}',

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/network/api.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/checkout.dart';
+import '../../models/address_location.dart';
 import 'account_controller.dart';
 
 class AddressBookColors {
@@ -28,25 +29,31 @@ class AddressBookColors {
 }
 
 class AddressBookScreen extends StatefulWidget {
-  const AddressBookScreen({super.key, required this.api});
+  const AddressBookScreen({super.key, required this.api, this.locations});
   final AccountApi api;
+  final ProvinceApi? locations;
   @override
   State<AddressBookScreen> createState() => _AddressBookScreenState();
 }
 
 class _AddressBookScreenState extends State<AddressBookScreen> {
   late final controller = AddressBookController(widget.api)..load();
+  late final locations = widget.locations ?? ProvinceApi();
   @override
   void dispose() {
     controller.dispose();
+    if (widget.locations == null) locations.dispose();
     super.dispose();
   }
 
   Future<void> edit([DeliveryAddress? address]) =>
       Navigator.of(context).push<void>(
         MaterialPageRoute(
-          builder: (_) =>
-              _AddressEditor(controller: controller, address: address),
+          builder: (_) => _AddressEditor(
+            controller: controller,
+            address: address,
+            api: locations,
+          ),
         ),
       );
   Future<void> delete(DeliveryAddress address) async {
@@ -225,8 +232,13 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
 }
 
 class _AddressEditor extends StatefulWidget {
-  const _AddressEditor({required this.controller, this.address});
+  const _AddressEditor({
+    required this.controller,
+    required this.api,
+    this.address,
+  });
   final AddressBookController controller;
+  final ProvinceApi api;
   final DeliveryAddress? address;
   @override
   State<_AddressEditor> createState() => _AddressEditorState();
@@ -234,23 +246,26 @@ class _AddressEditor extends StatefulWidget {
 
 class _AddressEditorState extends State<_AddressEditor> {
   final form = GlobalKey<FormState>();
-  late final city = TextEditingController(text: widget.address?.city ?? '');
-  late final ward = TextEditingController(text: widget.address?.ward ?? '');
+  late final locations = AddressLocationController(
+    widget.api,
+    city: widget.address?.city ?? '',
+    ward: widget.address?.ward ?? '',
+  )..load();
   late final street = TextEditingController(text: widget.address?.street ?? '');
   @override
   void dispose() {
-    city.dispose();
-    ward.dispose();
+    locations.dispose();
     street.dispose();
     super.dispose();
   }
 
   Future<void> save() async {
     if (!form.currentState!.validate()) return;
+    if (!locations.canSave) return;
     final navigator = Navigator.of(context);
     final ok = await widget.controller.save({
-      'TinhThanh': city.text.trim(),
-      'PhuongXa': ward.text.trim(),
+      'TinhThanh': locations.city,
+      'PhuongXa': locations.ward,
       'DiaChiCuThe': street.text.trim(),
     }, id: widget.address?.id);
     if (mounted && ok) navigator.pop();
@@ -258,7 +273,7 @@ class _AddressEditorState extends State<_AddressEditor> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: widget.controller,
+    listenable: Listenable.merge([widget.controller, locations]),
     builder: (context, _) => PopScope(
       canPop: !widget.controller.busy,
       child: Scaffold(
@@ -273,11 +288,97 @@ class _AddressEditorState extends State<_AddressEditor> {
           child: ListView(
             padding: const EdgeInsets.all(24),
             children: [
-              for (final field in [
-                (city, 'Tỉnh / Thành phố', 'city'),
-                (ward, 'Phường / Xã', 'ward'),
-                (street, 'Số nhà, tên đường', 'street'),
-              ])
+              const Text(
+                'Địa chỉ nhận hàng',
+                style: TextStyle(
+                  color: AddressBookColors.text,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Chọn tỉnh/thành phố và phường/xã, sau đó nhập số nhà để nhà thuốc giao hàng chính xác.',
+                style: TextStyle(
+                  color: AddressBookColors.secondary,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 24),
+              _LocationField(
+                fieldKey: 'city',
+                label: 'Tỉnh / Thành phố',
+                value: locations.city,
+                loading: locations.loading,
+                enabled:
+                    !widget.controller.busy &&
+                    !widget.controller.uncertain &&
+                    !locations.loading &&
+                    locations.provinces.isNotEmpty,
+                onTap: () async {
+                  final result = await chooseLocation(
+                    context,
+                    'Chọn tỉnh / thành phố',
+                    locations.provinces,
+                    locations.city,
+                  );
+                  if (mounted && result != null) {
+                    await locations.selectProvince(result);
+                  }
+                },
+              ),
+              const SizedBox(height: 20),
+              _LocationField(
+                fieldKey: 'ward',
+                label: 'Phường / Xã',
+                value: locations.ward,
+                loading: locations.loadingWards,
+                enabled:
+                    !widget.controller.busy &&
+                    !widget.controller.uncertain &&
+                    !locations.loadingWards &&
+                    locations.wards.isNotEmpty,
+                onTap: () async {
+                  final result = await chooseLocation(
+                    context,
+                    'Chọn phường / xã',
+                    locations.wards,
+                    locations.ward,
+                  );
+                  if (mounted && result != null) locations.selectWard(result);
+                },
+              ),
+              if (locations.loading || locations.loadingWards)
+                const Padding(
+                  padding: EdgeInsets.only(top: 12),
+                  child: LinearProgressIndicator(),
+                ),
+              if (locations.error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  locations.error!,
+                  style: const TextStyle(color: AddressBookColors.error),
+                ),
+                TextButton(
+                  onPressed: locations.loading || locations.loadingWards
+                      ? null
+                      : locations.retry,
+                  child: const Text('Tải lại danh mục địa chỉ'),
+                ),
+              ],
+              if (widget.address != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    'Đã lưu: ${widget.address!.full}. Bạn có thể giữ địa chỉ này hoặc chọn lại theo danh mục hiện tại.',
+                    style: const TextStyle(
+                      color: AddressBookColors.secondary,
+                      height: 1.5,
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 20),
+              for (final field in [(street, 'Số nhà, tên đường', 'street')])
                 Padding(
                   padding: const EdgeInsets.only(bottom: 16),
                   child: TextFormField(
@@ -317,7 +418,9 @@ class _AddressEditorState extends State<_AddressEditor> {
               else
                 FilledButton(
                   key: const ValueKey('address-save'),
-                  onPressed: widget.controller.busy ? null : save,
+                  onPressed: widget.controller.busy || !locations.canSave
+                      ? null
+                      : save,
                   child: Text(
                     widget.controller.busy ? 'Đang lưu…' : 'Lưu địa chỉ',
                   ),
@@ -328,4 +431,173 @@ class _AddressEditorState extends State<_AddressEditor> {
       ),
     ),
   );
+}
+
+Future<AddressLocation?> chooseLocation(
+  BuildContext context,
+  String title,
+  List<AddressLocation> items,
+  String selected,
+) => showModalBottomSheet<AddressLocation>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  backgroundColor: AddressBookColors.surface,
+  showDragHandle: true,
+  builder: (_) =>
+      _LocationSheet(title: title, items: items, selected: selected),
+);
+
+class _LocationField extends StatelessWidget {
+  const _LocationField({
+    required this.fieldKey,
+    required this.label,
+    required this.value,
+    required this.enabled,
+    required this.loading,
+    required this.onTap,
+  });
+  final String fieldKey, label, value;
+  final bool enabled, loading;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => FormField<String>(
+    validator: (_) =>
+        value.isEmpty ? 'Vui lòng chọn ${label.toLowerCase()}.' : null,
+    builder: (state) => Semantics(
+      button: true,
+      enabled: enabled,
+      label: '$label: ${value.isEmpty ? 'Chưa chọn' : value}',
+      child: InkWell(
+        key: ValueKey('address-field-$fieldKey'),
+        onTap: enabled ? onTap : null,
+        borderRadius: BorderRadius.circular(8),
+        child: InputDecorator(
+          decoration: InputDecoration(
+            labelText: label,
+            enabled: enabled,
+            errorText: state.errorText,
+            suffixIcon: const Icon(
+              Icons.keyboard_arrow_down,
+              color: AddressBookColors.secondary,
+            ),
+          ),
+          child: Text(
+            value.isEmpty
+                ? (loading ? 'Đang tải…' : 'Chọn ${label.toLowerCase()}')
+                : value,
+            style: TextStyle(
+              color: value.isEmpty
+                  ? AddressBookColors.secondary
+                  : AddressBookColors.text,
+              height: 1.5,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _LocationSheet extends StatefulWidget {
+  const _LocationSheet({
+    required this.title,
+    required this.items,
+    required this.selected,
+  });
+  final String title, selected;
+  final List<AddressLocation> items;
+  @override
+  State<_LocationSheet> createState() => _LocationSheetState();
+}
+
+class _LocationSheetState extends State<_LocationSheet> {
+  String query = '';
+  @override
+  Widget build(BuildContext context) {
+    final items = widget.items
+        .where((item) => item.name.toLowerCase().contains(query.toLowerCase()))
+        .toList();
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.only(bottom: keyboard),
+      child: FractionallySizedBox(
+        heightFactor: keyboard > 0 ? 1 : .85,
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        widget.title,
+                        style: const TextStyle(
+                          color: AddressBookColors.text,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Đóng',
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(
+                        Icons.close,
+                        color: AddressBookColors.secondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: TextField(
+                  key: const ValueKey('address-location-search'),
+                  decoration: const InputDecoration(
+                    hintText: 'Tìm theo tên',
+                    prefixIcon: Icon(Icons.search),
+                  ),
+                  onChanged: (value) => setState(() => query = value),
+                ),
+              ),
+            ),
+            if (items.isEmpty)
+              const SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text(
+                    'Không tìm thấy địa chỉ phù hợp.',
+                    style: TextStyle(color: AddressBookColors.secondary),
+                  ),
+                ),
+              ),
+            SliverList.builder(
+              itemCount: items.length,
+              itemBuilder: (context, index) {
+                final item = items[index];
+                return ListTile(
+                  key: ValueKey('address-location-${item.code}'),
+                  title: Text(
+                    item.name,
+                    style: const TextStyle(color: AddressBookColors.text),
+                  ),
+                  trailing: Icon(
+                    item.name == widget.selected
+                        ? Icons.check_circle
+                        : Icons.radio_button_unchecked,
+                    color: AddressBookColors.primary,
+                  ),
+                  onTap: () => Navigator.pop(context, item),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

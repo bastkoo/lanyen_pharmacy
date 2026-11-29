@@ -275,8 +275,8 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('Đổi xu thanh toán đơn hàng #1'), findsOneWidget);
-        expect(find.text('+100 xu'), findsOneWidget);
-        expect(find.text('−5 xu'), findsOneWidget);
+        expect(find.text('+100'), findsOneWidget);
+        expect(find.text('−5'), findsOneWidget);
         expect(transport.checkInRequests, 1);
         expect(tester.takeException(), isNull);
       },

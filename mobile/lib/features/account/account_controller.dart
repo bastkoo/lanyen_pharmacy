@@ -4,6 +4,7 @@ import '../../core/network/api.dart';
 import '../../core/network/api_client.dart';
 import '../../core/network/api_exception.dart';
 import '../../models/checkout.dart';
+import '../../models/address_location.dart';
 import '../auth/auth_controller.dart';
 
 class AccountController extends ChangeNotifier {
@@ -135,6 +136,93 @@ class ProfileController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    super.dispose();
+  }
+}
+
+class AddressLocationController extends ChangeNotifier {
+  AddressLocationController(this.api, {this.city = '', this.ward = ''});
+  final ProvinceApi api;
+  List<AddressLocation> provinces = [], wards = [];
+  String city, ward;
+  bool loading = false, loadingWards = false, _disposed = false;
+  String? error;
+  int _version = 0;
+  bool get canSave =>
+      !loading && !loadingWards && city.isNotEmpty && ward.isNotEmpty;
+  void _emit() {
+    if (!_disposed) notifyListeners();
+  }
+
+  Future<void> load() async {
+    if (_disposed || loading) return;
+    loading = true;
+    error = null;
+    _emit();
+    try {
+      final result = await api.provinces();
+      if (_disposed) return;
+      provinces = result;
+      final current = provinces.where((p) => p.name == city).firstOrNull;
+      if (current != null) await selectProvince(current, keepWard: true);
+    } on ApiException {
+      if (!_disposed) {
+        error = 'Chưa tải được danh sách tỉnh/thành phố. Vui lòng thử lại.';
+      }
+    } finally {
+      loading = false;
+      _emit();
+    }
+  }
+
+  Future<void> selectProvince(
+    AddressLocation selected, {
+    bool keepWard = false,
+  }) async {
+    if (_disposed) return;
+    final version = ++_version;
+    city = selected.name;
+    if (!keepWard) ward = '';
+    wards = [];
+    loadingWards = true;
+    error = null;
+    _emit();
+    try {
+      final result = await api.wards(selected.code);
+      if (_disposed || version != _version) return;
+      wards = result;
+    } on ApiException {
+      if (!_disposed && version == _version) {
+        error = 'Chưa tải được phường/xã. Vui lòng thử lại.';
+      }
+    } finally {
+      if (version == _version) {
+        loadingWards = false;
+        _emit();
+      }
+    }
+  }
+
+  Future<void> retry() async {
+    final current = provinces.where((p) => p.name == city).firstOrNull;
+    if (current == null) {
+      await load();
+    } else {
+      await selectProvince(current, keepWard: true);
+    }
+  }
+
+  void selectWard(AddressLocation value) {
+    if (!_disposed && wards.any((w) => w.code == value.code)) {
+      ward = value.name;
+      _emit();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    ++_version;
     super.dispose();
   }
 }

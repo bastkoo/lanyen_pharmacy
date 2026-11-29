@@ -17,6 +17,9 @@ import 'package:lan_yen_pharmacy/features/account/profile_screen.dart';
 import 'package:lan_yen_pharmacy/features/account/address_book_screen.dart';
 
 import 'auth_test_support.dart';
+import 'province_test_support.dart';
+
+import 'package:lan_yen_pharmacy/features/account/pharmacy_information_screen.dart';
 
 class AccountStub extends AuthStubTransport implements ImageUploadTransport {
   AccountStub({super.role});
@@ -97,6 +100,147 @@ class AccountStub extends AuthStubTransport implements ImageUploadTransport {
 }
 
 void main() {
+  testWidgets(
+    'Hồ sơ nhận ảnh hợp lệ, báo lỗi nội dung hỏng và hiển thị ảnh đã chọn',
+    (tester) async {
+      final auth = testController(AccountStub());
+      addTearDown(auth.dispose);
+      await loginFixture(auth);
+      final bytes = await tester.runAsync(() async {
+        final recorder = ui.PictureRecorder();
+        Canvas(recorder).drawColor(const Color(0xFF16865B), BlendMode.src);
+        final picture = recorder.endRecording();
+        final image = await picture.toImage(48, 48);
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        image.dispose();
+        picture.dispose();
+        return data!.buffer.asUint8List();
+      });
+      var picks = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: ProfileScreen(
+            auth: auth,
+            pickImage: () async {
+              return UploadImage(
+                picks++ == 0 ? Uint8List.fromList([1, 2, 3]) : bytes!,
+                'test.png',
+                'image/png',
+              );
+            },
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('profile-choose-image')));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Không đọc được nội dung ảnh'),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('profile-selected-image')),
+        findsNothing,
+      );
+      await tester.tap(find.byKey(const ValueKey('profile-choose-image')));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Đã chọn: test.png'), findsOneWidget);
+      expect(find.byType(Image), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets('Chọn tỉnh xã có tìm kiếm ở 320px, chữ lớn và bàn phím', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 760);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+    final auth = testController(AccountStub());
+    addTearDown(auth.dispose);
+    await loginFixture(auth);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: AddressBookScreen(
+          api: AccountApi(auth.api),
+          locations: ProvinceApi(transport: ProvinceStub()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('address-add')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('address-field-city')),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byKey(const ValueKey('address-field-city')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('address-location-search')),
+      'Huế',
+    );
+    tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('address-location-1')), findsNothing);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('address-location-46')),
+    );
+    await tester.tap(find.byKey(const ValueKey('address-location-46')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('address-field-ward')),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byKey(const ValueKey('address-field-ward')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('address-location-19807')));
+    await tester.pumpAndSettle();
+    expect(find.text('Phường Vỹ Dạ'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+  for (final document in PharmacyDocument.values) {
+    testWidgets('Nội dung ${document.title} ở màn hẹp chữ lớn', (tester) async {
+      tester.view.physicalSize = const Size(320, 760);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: PharmacyInformationScreen(document: document),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(document.description), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text(document.sections.last.$1),
+        500,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
   testWidgets('account visual review', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -120,7 +264,10 @@ void main() {
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light,
-          home: AccountScreen(auth: auth),
+          home: AccountScreen(
+            auth: auth,
+            locations: ProvinceApi(transport: ProvinceStub()),
+          ),
         ),
       ),
     );
@@ -180,6 +327,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(transport.balance), findsOneWidget);
         expect(find.text('Nguyễn An'), findsOneWidget);
+        expect(find.text('0901234567'), findsOneWidget);
         for (final filter in [
           'processing',
           'shipping',
@@ -283,18 +431,27 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        home: AddressBookScreen(api: AccountApi(auth.api)),
+        home: AddressBookScreen(
+          api: AccountApi(auth.api),
+          locations: ProvinceApi(transport: ProvinceStub()),
+        ),
       ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('address-add')));
     await tester.pumpAndSettle();
-    for (final field in ['city', 'ward', 'street']) {
-      await tester.enterText(
-        find.byKey(ValueKey('address-field-$field')),
-        field,
-      );
-    }
+    await tester.tap(find.byKey(const ValueKey('address-field-city')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('address-location-46')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('address-field-ward')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('address-location-19807')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('address-field-street')),
+      '126 Văn An',
+    );
     await tester.ensureVisible(find.byKey(const ValueKey('address-save')));
     await tester.tap(find.byKey(const ValueKey('address-save')));
     await tester.pumpAndSettle();

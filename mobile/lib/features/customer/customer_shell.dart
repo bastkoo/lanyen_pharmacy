@@ -50,6 +50,7 @@ class _CustomerShellState extends State<CustomerShell>
   late final CustomerHomeController home;
   int tab = 0;
   int _tabBeforeCart = 0;
+  int _tabBeforeRewards = 0;
   Future<void>? cartSessionUpdate;
   bool get authenticated =>
       widget.controller.stage == AuthStage.authenticated &&
@@ -134,6 +135,7 @@ class _CustomerShellState extends State<CustomerShell>
     FocusScope.of(context).unfocus();
     setState(() {
       if (value == 3 && tab != 3) _tabBeforeCart = tab;
+      if (value == 1 && tab != 1) _tabBeforeRewards = tab;
       tab = value;
     });
     if (value == 3) home.loadCart();
@@ -238,7 +240,15 @@ class _CustomerShellState extends State<CustomerShell>
     builder: (context, _) => PopScope(
       canPop: tab == 0,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) selectTab(tab == 3 ? _tabBeforeCart : 0);
+        if (!didPop) {
+          selectTab(
+            tab == 3
+                ? _tabBeforeCart
+                : tab == 1
+                ? _tabBeforeRewards
+                : 0,
+          );
+        }
       },
       child: Scaffold(
         key: const ValueKey('shell-customer'),
@@ -246,7 +256,10 @@ class _CustomerShellState extends State<CustomerShell>
         body: SafeArea(
           bottom: false,
           child: switch (tab) {
-            1 => CustomerRewardsScreen(api: RewardsApi(widget.controller.api)),
+            1 => CustomerRewardsScreen(
+              api: RewardsApi(widget.controller.api),
+              onBack: () => selectTab(_tabBeforeRewards),
+            ),
             2 => const CustomerMessagesScreen(),
             3 => CustomerCartScreen(
               home: home,

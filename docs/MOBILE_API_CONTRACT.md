@@ -412,6 +412,34 @@ Trang Tài khoản ở tab khách hàng và nút Tài khoản trong shell nhân 
 Shortcut đơn truyền bộ lọc `processing/shipping/delivered/returns`, Xem tất cả
 truyền `all`. Sửa hồ sơ cập nhật AuthController từ phản hồi server đã xác nhận.
 Cài đặt cỡ chữ/sáng tối chưa triển khai. Hướng dẫn mua hàng, Chính sách bảo mật,
-Điều khoản sử dụng có trang chờ nội dung, đồng nhất trạng thái hiện có trên Web;
-không tự tạo chính sách. Ảnh dùng bộ chọn tệp file_selector, không đọc thư viện
-ảnh khi người dùng chưa chọn. Không thay schema, migration hay API Web.
+Điều khoản sử dụng có nội dung trong `pharmacy_information_screen.dart`, được
+bổ sung theo yêu cầu ngày 29/11/2026; không tự đặt mức phí/thời hạn đổi trả.
+Tham khảo quyền dữ liệu: https://vanban.chinhphu.vn/?docid=214590&pageid=27160.
+Không thay schema, migration hay API Web.
+
+### Tinh chỉnh Tài khoản / Điểm thưởng — 29/11/2026
+
+- Appbar Tài khoản gọn hơn; số điện thoại +84 hiển thị đầu 0, giữ nguyên số lưu/API.
+- Điểm thưởng dùng thẻ nền kem, số thưởng kèm biểu tượng xu và nút quay lại theo
+  stack Navigator hoặc tab trước khi mở Điểm thưởng.
+- Flutter Web chọn ảnh bằng HTML input trực tiếp trong platform view; hủy hộp
+  chọn không khóa nút, hỗ trợ focus bàn phím. Chỉ đọc tệp người dùng chọn, kiểm
+  tra JPEG/PNG/WebP tối đa 5 MB rồi giữ preview trong RAM đến khi Lưu. Native vẫn
+  dùng file_selector. URL ảnh vẫn được Backend kiểm tra/lưu qua Cloudinary.
+- `ProvinceApi` chỉ GET công khai tại https://provinces.open-api.vn/api/v2/p/ và
+  `/api/v2/p/<code>?depth=2`; dùng transport riêng, không JWT/cookie hoặc thông tin
+  cá nhân. Dùng v2 theo tài liệu https://provinces.open-api.vn/ và Web hiện có.
+- Danh mục cache RAM, kiểm tra code/tên và quan hệ tỉnh-xã, timeout 15 giây,
+  bỏ phản hồi xã cũ nếu đổi tỉnh. Form dùng bảng chọn có tìm kiếm, lỗi/thử lại,
+  không cho thêm mới khi chưa chọn đủ; giữ nguyên giá trị địa chỉ cũ khi danh mục
+  lỗi hoặc tên cũ không còn trong danh mục. API lưu địa chỉ giữ nguyên ba tên trường.
+- Browser regression: build `test/avatar_picker_browser.dart` vào
+  `build/avatar-picker-check` với `--no-web-resources-cdn --no-wasm-dry-run`, chạy
+  `node test/avatar_picker_browser.mjs`; Chrome test riêng, chỉ tệp fixture,
+  dùng ProfileScreen thật: mở/hủy/chọn lại, từ chối tệp sai, giải mã PNG để xem trước, rồi xác nhận đúng bytes và URL được gửi khi Lưu qua transport giả; không upload thật.
+#### Nhận ảnh trong trang hồ sơ
+
+ProfileScreen chờ bước đọc/giải mã ảnh kết thúc trước khi nhận và mở lại nút Lưu.
+Ảnh hỏng có thông báo rõ, ảnh hợp lệ có preview và tên tệp đã chọn; chỉ tải lên
+khi nhấn Lưu thay đổi. Trong lúc xử lý không cho xóa ảnh giữa chừng.
+Appbar Tài khoản cao 80px ở cỡ chữ thường, co giãn với cỡ chữ lớn.

@@ -14,6 +14,8 @@ class SessionUser {
   final AppRole role;
   final String phone;
   final String? avatar;
+  String get displayPhone =>
+      phone.startsWith('+84') ? '0${phone.substring(3)}' : phone;
 
   factory SessionUser.fromJson(Map<String, dynamic> json) {
     final role = AppRole.fromValue(json['VaiTro']);

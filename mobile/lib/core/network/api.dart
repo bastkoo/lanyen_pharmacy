@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import '../../models/address_location.dart';
 import '../../models/auth_session.dart';
 import '../../models/session_user.dart';
 import '../../models/catalog.dart';
@@ -260,6 +263,55 @@ class AccountApi {
 }
 
 // Danh mục dùng lại nghiệp vụ công khai của Website qua CORS riêng cho Mobile.
+class ProvinceApi {
+  ProvinceApi({ApiTransport? transport})
+    : _transport = transport ?? DioTransport(),
+      _ownsTransport = transport == null;
+  final ApiTransport _transport;
+  final bool _ownsTransport;
+  final _cache = <String, List<AddressLocation>>{};
+  Future<List<AddressLocation>> _read(String path, {int? province}) async {
+    if (_cache[path] case final cached?) return cached;
+    try {
+      // Origin cố định, không dùng ApiClient/phiên JWT và không gửi địa chỉ người dùng.
+      final uri = Uri.https(
+        'provinces.open-api.vn',
+        '/api/v2/$path',
+        province == null ? null : {'depth': '2'},
+      );
+      final response = await _transport
+          .send(uri, 'GET', {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 15));
+      if (response.status != 200) throw const FormatException();
+      final raw = jsonDecode(response.body);
+      if (province != null && (raw is! Map || raw['code'] != province)) {
+        throw const FormatException();
+      }
+      final result = AddressLocation.parse(
+        province == null ? raw : (raw as Map)['wards'],
+        province: province,
+      );
+      _cache[path] = result;
+      return result;
+    } on Exception {
+      throw const ApiException(
+        ApiFailure.connection,
+        code: 'PROVINCES_UNAVAILABLE',
+      );
+    }
+  }
+
+  Future<List<AddressLocation>> provinces() => _read('p/');
+  Future<List<AddressLocation>> wards(int province) {
+    if (province < 1) throw const ApiException(ApiFailure.response);
+    return _read('p/$province', province: province);
+  }
+
+  void dispose() {
+    if (_ownsTransport) _transport.close();
+  }
+}
+
 class CatalogApi {
   const CatalogApi(this.client);
   final ApiClient client;

@@ -1,3 +1,5 @@
+import 'pharmacy_information_screen.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -44,8 +46,14 @@ class AccountColors {
 
 // Trang cá nhân dùng chung, không chứa quyền quản trị hoặc dữ liệu người khác.
 class AccountScreen extends StatefulWidget {
-  const AccountScreen({super.key, required this.auth, this.onOrders});
+  const AccountScreen({
+    super.key,
+    required this.auth,
+    this.onOrders,
+    this.locations,
+  });
   final AuthController auth;
+  final ProvinceApi? locations;
   final ValueChanged<String>? onOrders;
   @override
   State<AccountScreen> createState() => _AccountScreenState();
@@ -168,7 +176,7 @@ class _AccountScreenState extends State<AccountScreen> {
       if (!active || user == null) return const SizedBox.shrink();
       final headerHeight = math.min(
         MediaQuery.sizeOf(context).height * .45,
-        math.max(132.0, MediaQuery.textScalerOf(context).scale(18) * 7),
+        math.max(80.0, MediaQuery.textScalerOf(context).scale(16) * 4.5),
       );
       return Scaffold(
         backgroundColor: AccountColors.background,
@@ -176,15 +184,15 @@ class _AccountScreenState extends State<AccountScreen> {
           backgroundColor: AccountColors.header,
           foregroundColor: AccountColors.headerText,
           toolbarHeight: headerHeight,
-          titleSpacing: 20,
+          titleSpacing: 16,
           title: SingleChildScrollView(
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
+              padding: const EdgeInsets.symmetric(vertical: 8),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  AccountAvatar(url: user.avatar, onHeader: true),
-                  const SizedBox(width: 16),
+                  AccountAvatar(url: user.avatar, onHeader: true, size: 44),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -193,12 +201,12 @@ class _AccountScreenState extends State<AccountScreen> {
                           user.name,
                           style: const TextStyle(
                             color: AccountColors.headerText,
-                            fontSize: 18,
+                            fontSize: 16,
                             fontWeight: FontWeight.w600,
                             height: 1.4,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 2),
                         Wrap(
                           alignment: WrapAlignment.spaceBetween,
                           crossAxisAlignment: WrapCrossAlignment.center,
@@ -206,7 +214,7 @@ class _AccountScreenState extends State<AccountScreen> {
                           runSpacing: 8,
                           children: [
                             Text(
-                              user.phone,
+                              user.displayPhone,
                               style: const TextStyle(
                                 color: AccountColors.headerText,
                                 fontSize: 14,
@@ -224,7 +232,7 @@ class _AccountScreenState extends State<AccountScreen> {
                               },
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(
-                                  vertical: 12,
+                                  vertical: 8,
                                 ),
                                 child: Semantics(
                                   label: 'Xem điểm thưởng',
@@ -363,7 +371,12 @@ class _AccountScreenState extends State<AccountScreen> {
                     key: const ValueKey('account-addresses-entry'),
                     icon: Icons.location_on_outlined,
                     title: 'Quản lý địa chỉ',
-                    onTap: () => push(AddressBookScreen(api: controller.api)),
+                    onTap: () => push(
+                      AddressBookScreen(
+                        api: controller.api,
+                        locations: widget.locations,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -387,27 +400,12 @@ class _AccountScreenState extends State<AccountScreen> {
               const SizedBox(height: 12),
               _AccountGroup(
                 children: [
-                  for (final item in [
-                    (
-                      'Hướng dẫn mua hàng',
-                      Icons.shopping_bag_outlined,
-                      'Hướng dẫn mua hàng đang được chuẩn bị để công bố.',
-                    ),
-                    (
-                      'Chính sách bảo mật',
-                      Icons.privacy_tip_outlined,
-                      'Nội dung chính sách bảo mật đang được chuẩn bị để công bố.',
-                    ),
-                    (
-                      'Điều khoản sử dụng',
-                      Icons.description_outlined,
-                      'Nội dung điều khoản sử dụng đang được chuẩn bị để công bố.',
-                    ),
-                  ])
+                  for (final document in PharmacyDocument.values)
                     _AccountMenu(
-                      icon: item.$2,
-                      title: item.$1,
-                      onTap: () => information(item.$1, item.$3),
+                      icon: document.icon,
+                      title: document.title,
+                      onTap: () =>
+                          push(PharmacyInformationScreen(document: document)),
                     ),
                 ],
               ),

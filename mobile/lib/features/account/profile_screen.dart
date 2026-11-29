@@ -1,11 +1,18 @@
 import 'package:file_selector/file_selector.dart';
+
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_colors.dart';
 import '../auth/auth_controller.dart';
 import 'account_controller.dart';
 import 'account_widgets.dart';
+import 'avatar_picker.dart';
+
+import 'package:flutter/foundation.dart';
 
 class ProfileColors {
   ProfileColors._();
@@ -86,9 +93,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
     try {
       final image = await (widget.pickImage ?? pickAccountImage)();
-      if (mounted && image != null) controller.selectImage(image);
+      if (mounted && image != null) await acceptImage(image);
     } on FormatException catch (failure) {
       if (mounted) setState(() => pickerError = failure.message);
+    } on MissingPluginException {
+      if (mounted) {
+        setState(
+          () => pickerError = 'Bộ chọn ảnh chưa được nạp. Hãy đóng và chạy lại ứng dụng; nếu dùng trình duyệt, hãy tải lại trang.',
+        );
+      }
+    } on UnimplementedError {
+      if (mounted) {
+        setState(
+          () => pickerError = 'Bộ chọn ảnh chưa được nạp. Hãy đóng và chạy lại ứng dụng; nếu dùng trình duyệt, hãy tải lại trang.',
+        );
+      }
+    } on UnsupportedError {
+      if (mounted) {
+        setState(
+          () => pickerError = 'Thiết bị chưa hỗ trợ bộ chọn ảnh. Hãy thử trên trình duyệt hoặc thiết bị khác.',
+        );
+      }
     } on Exception {
       if (mounted) {
         setState(
@@ -97,6 +122,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
     } finally {
       if (mounted) setState(() => choosing = false);
+    }
+  }
+
+  Future<void> acceptImage(UploadImage image) async {
+    try {
+      final codec = await ui.instantiateImageCodec(
+        image.bytes,
+        targetWidth: 512,
+      );
+      try {
+        final frame = await codec.getNextFrame();
+        frame.image.dispose();
+      } finally {
+        codec.dispose();
+      }
+      if (mounted) controller.selectImage(image);
+    } on Object {
+      if (mounted) {
+        setState(
+          () => pickerError = 'Không đọc được nội dung ảnh. Vui lòng chọn ảnh JPEG, PNG hoặc WebP khác.',
+        );
+      }
     }
   }
 
@@ -136,18 +183,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 alignment: WrapAlignment.center,
                 spacing: 12,
                 children: [
-                  TextButton.icon(
-                    key: const ValueKey('profile-choose-image'),
-                    onPressed:
-                        controller.busy || controller.uncertain || choosing
-                        ? null
-                        : choose,
-                    icon: const Icon(Icons.add_a_photo_outlined),
-                    label: Text(choosing ? 'Đang chọn ảnh…' : 'Chọn ảnh'),
-                  ),
+                  if (kIsWeb && widget.pickImage == null)
+                    BrowserAvatarPicker(
+                      key: const ValueKey('profile-browser-picker'),
+                      disabled:
+                          controller.busy || controller.uncertain || choosing,
+                      onSelected: acceptImage,
+                      onError: (error) {
+                        if (mounted) setState(() => pickerError = error);
+                      },
+                      onBusy: (value) {
+                        if (mounted) {
+                          setState(() {
+                            choosing = value;
+                            if (value) pickerError = null;
+                          });
+                        }
+                      },
+                    )
+                  else
+                    TextButton.icon(
+                      key: const ValueKey('profile-choose-image'),
+                      onPressed:
+                          controller.busy || controller.uncertain || choosing
+                          ? null
+                          : choose,
+                      icon: const Icon(Icons.add_a_photo_outlined),
+                      label: Text(choosing ? 'Đang chọn ảnh…' : 'Chọn ảnh'),
+                    ),
                   if (controller.avatar != null || controller.image != null)
                     TextButton(
-                      onPressed: controller.busy || controller.uncertain
+                      onPressed:
+                          controller.busy || controller.uncertain || choosing
                           ? null
                           : controller.removeImage,
                       child: const Text('Xóa ảnh'),
@@ -159,6 +226,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 textAlign: TextAlign.center,
                 style: TextStyle(color: ProfileColors.secondary, fontSize: 12),
               ),
+              if (controller.image case final selected?) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'Đã chọn: ${selected.filename}',
+                  key: const ValueKey('profile-selected-image'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: ProfileColors.primary,
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Nhấn “Lưu thay đổi” để cập nhật ảnh đại diện.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: ProfileColors.secondary,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
               const SizedBox(height: 28),
               TextFormField(
                 key: const ValueKey('profile-name'),
@@ -175,7 +263,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const SizedBox(height: 16),
               Text(
-                'Số điện thoại: ${widget.auth.user?.phone ?? ''}',
+                'Số điện thoại: ${widget.auth.user?.displayPhone ?? ''}',
                 style: const TextStyle(color: ProfileColors.secondary),
               ),
               const SizedBox(height: 20),
