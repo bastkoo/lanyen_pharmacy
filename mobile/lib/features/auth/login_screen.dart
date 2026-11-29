@@ -103,8 +103,12 @@ class _LoginScreenState extends State<LoginScreen> {
         child: Center(
           child: SingleChildScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
+            padding: EdgeInsets.symmetric(
+              horizontal:
+                  auth.stage == AuthStage.otp &&
+                      MediaQuery.sizeOf(context).width < 360
+                  ? AppSpacing.sm
+                  : AppSpacing.lg,
               vertical: AppSpacing.xl,
             ),
             child: ConstrainedBox(
@@ -505,21 +509,18 @@ class _OtpCodeInputState extends State<_OtpCodeInput> {
         const SizedBox(height: AppSpacing.md),
         LayoutBuilder(
           builder: (context, constraints) {
-            final largeText = MediaQuery.textScalerOf(context).scale(22) > 32;
-            final columns = constraints.maxWidth >= 328 && !largeText ? 6 : 3;
+            const columns = 6;
+            final gap = constraints.maxWidth < 328 ? 3.0 : AppSpacing.sm;
             final width =
-                ((constraints.maxWidth - (columns - 1) * AppSpacing.sm) /
-                        columns)
-                    .clamp(AppSpacing.touchTarget, columns == 6 ? 56.0 : 72.0)
+                ((constraints.maxWidth - (columns - 1) * gap) / columns)
+                    .clamp(0.0, 56.0)
                     .floorToDouble();
             return Center(
               child: SizedBox(
-                width: columns * width + (columns - 1) * AppSpacing.sm,
+                width: columns * width + (columns - 1) * gap,
                 child: FocusTraversalGroup(
-                  child: Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.md,
+                  child: Row(
+                    spacing: gap,
                     children: [
                       for (var index = 0; index < 6; index++)
                         SizedBox(

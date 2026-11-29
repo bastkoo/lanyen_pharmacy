@@ -328,6 +328,26 @@ void main() {
         expect(find.text(transport.balance), findsOneWidget);
         expect(find.text('Nguyễn An'), findsOneWidget);
         expect(find.text('0901234567'), findsOneWidget);
+        final header = tester.getRect(
+          find.byKey(const ValueKey('account-header-content')),
+        );
+        final coin = tester.getRect(
+          find.byKey(const ValueKey('account-header-coin')),
+        );
+        expect(coin.center.dy, closeTo(header.center.dy, .1));
+        expect(
+          tester
+              .widget<Text>(find.byKey(const ValueKey('account-header-phone')))
+              .style!
+              .fontWeight,
+          FontWeight.w400,
+        );
+        expect(
+          tester
+              .getTopLeft(find.byKey(const ValueKey('account-header-name')))
+              .dy,
+          greaterThanOrEqualTo(header.top + 8),
+        );
         for (final filter in [
           'processing',
           'shipping',

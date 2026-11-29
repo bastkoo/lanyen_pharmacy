@@ -197,20 +197,23 @@ class _AccountScreenState extends State<AccountScreen> {
           foregroundColor: AccountColors.headerText,
           toolbarHeight: headerHeight,
           titleSpacing: 16,
-          title: SingleChildScrollView(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  AccountAvatar(url: user.avatar, onHeader: true, size: 44),
-                  const SizedBox(width: 12),
-                  Expanded(
+          title: SizedBox(
+            key: const ValueKey('account-header-content'),
+            height: headerHeight - 16,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                AccountAvatar(url: user.avatar, onHeader: true, size: 44),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.only(top: 8, bottom: 4),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
                           user.name,
+                          key: const ValueKey('account-header-name'),
                           style: const TextStyle(
                             color: AccountColors.headerText,
                             fontSize: 16,
@@ -218,69 +221,71 @@ class _AccountScreenState extends State<AccountScreen> {
                             height: 1.4,
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 12,
-                          runSpacing: 8,
+                        const SizedBox(height: 4),
+                        Text(
+                          user.displayPhone,
+                          key: const ValueKey('account-header-phone'),
+                          style: const TextStyle(
+                            color: AccountColors.headerText,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w400,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: math.min(
+                      112,
+                      MediaQuery.sizeOf(context).width * .26,
+                    ),
+                  ),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () async {
+                      await push(
+                        CustomerRewardsScreen(api: RewardsApi(widget.auth.api)),
+                      );
+                      if (mounted && active) await controller.load();
+                    },
+                    child: SizedBox(
+                      height: headerHeight - 16,
+                      child: Semantics(
+                        label: 'Xem điểm thưởng',
+                        button: true,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              user.displayPhone,
-                              style: const TextStyle(
-                                color: AccountColors.headerText,
-                                fontSize: 14,
-                              ),
+                            const AccountCoin(
+                              key: ValueKey('account-header-coin'),
                             ),
-                            InkWell(
-                              borderRadius: BorderRadius.circular(12),
-                              onTap: () async {
-                                await push(
-                                  CustomerRewardsScreen(
-                                    api: RewardsApi(widget.auth.api),
-                                  ),
-                                );
-                                if (mounted && active) await controller.load();
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 8,
-                                ),
-                                child: Semantics(
-                                  label: 'Xem điểm thưởng',
-                                  button: true,
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const AccountCoin(),
-                                      const SizedBox(width: 6),
-                                      Flexible(
-                                        child: Text(
-                                          controller.balance == null
-                                              ? '— xu'
-                                              : '${controller.balance}',
-                                          key: const ValueKey(
-                                            'account-balance',
-                                          ),
-                                          style: const TextStyle(
-                                            color: AccountColors.headerText,
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: SingleChildScrollView(
+                                child: Text(
+                                  controller.balance == null
+                                      ? '— xu'
+                                      : '${controller.balance}',
+                                  key: const ValueKey('account-balance'),
+                                  style: const TextStyle(
+                                    color: AccountColors.headerText,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ),
                             ),
                           ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),

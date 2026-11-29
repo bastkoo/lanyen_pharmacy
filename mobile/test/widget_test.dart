@@ -275,6 +275,11 @@ void main() {
             tester.getRect(find.byKey(ValueKey('otp-digit-$i'))),
         ];
         for (var i = 0; i < boxes.length; i++) {
+          expect(
+            boxes[i].center.dy,
+            closeTo(boxes.first.center.dy, .1),
+            reason: 'Cả sáu ô OTP phải ở cùng một hàng.',
+          );
           expect(boxes[i].width, greaterThanOrEqualTo(48));
           expect(boxes[i].height, greaterThanOrEqualTo(48));
           for (var j = i + 1; j < boxes.length; j++) {
