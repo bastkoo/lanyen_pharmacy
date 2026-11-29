@@ -22,7 +22,7 @@ def authenticate():
     if not header.startswith('Bearer ') or not header[7:].strip():
         raise AuthError('UNAUTHENTICATED', 401)
     user = mobile_auth_service.active_user(mobile_auth_service.decode(header[7:].strip(), 'access'))
-    if user.VaiTro != 0:
+    if user.VaiTro not in (0, 1, 2):
         raise AuthError('FORBIDDEN', 403)
     g.mobile_rewards_owner = user.MaNguoiDung
 

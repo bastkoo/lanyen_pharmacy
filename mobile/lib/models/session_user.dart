@@ -7,11 +7,13 @@ class SessionUser {
     required this.name,
     required this.role,
     this.phone = '',
+    this.avatar,
   });
   final int id;
   final String name;
   final AppRole role;
   final String phone;
+  final String? avatar;
 
   factory SessionUser.fromJson(Map<String, dynamic> json) {
     final role = AppRole.fromValue(json['VaiTro']);
@@ -27,6 +29,9 @@ class SessionUser {
       name: json['HoTen'] as String,
       role: role,
       phone: json['SDT'] is String ? json['SDT'] as String : '',
+      avatar: json['AnhDaiDien'] is String
+          ? json['AnhDaiDien'] as String
+          : null,
     );
   }
 }

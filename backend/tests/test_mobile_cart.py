@@ -1,4 +1,4 @@
-﻿"""Giỏ JWT: kiểm tra chủ giỏ, CORS và tái sử dụng nghiệp vụ, không ghi DB thật."""
+"""Giỏ JWT: kiểm tra chủ giỏ, CORS và tái sử dụng nghiệp vụ, không ghi DB thật."""
 import unittest
 import time
 from types import SimpleNamespace as NS
@@ -77,7 +77,7 @@ class MobileCartTests(unittest.TestCase):
         self.assertEqual(self.client.get('/api/mobile/cart').status_code, 401)
         self.assertEqual(self.client.get('/api/mobile/cart', headers={'Authorization': 'Bearer invalid'}).status_code, 401)
         self.assertEqual(self.client.get('/api/mobile/cart', headers={'Authorization': 'Bearer ' + self.tokens['refresh_token']}).status_code, 401)
-        self.user.VaiTro = 1
+        self.user.VaiTro = 3
         self.assertEqual(self.client.post('/api/mobile/cart/items', headers=self.headers, json={'MaThuoc': 7, 'MaDonGia': 8}).status_code, 403)
         add.assert_not_called()
         response = self.client.options('/api/mobile/cart/items', headers={'Origin': 'http://127.0.0.1:5510',

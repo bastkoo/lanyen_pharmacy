@@ -197,7 +197,7 @@ class _CustomerShellState extends State<CustomerShell>
           onConsult: openMessages,
         ),
       );
-  void showOrders() {
+  void showOrders([String status = 'all']) {
     if (!authenticated) {
       requestLogin();
       return;
@@ -206,6 +206,7 @@ class _CustomerShellState extends State<CustomerShell>
     openPage(
       CustomerOrdersScreen(
         api: api,
+        initialStatus: status,
         onConsult: openMessages,
         onCart: showCart,
         onCartChanged: home.loadCart,
@@ -253,7 +254,10 @@ class _CustomerShellState extends State<CustomerShell>
               onCheckout: checkout,
               onBack: () => selectTab(_tabBeforeCart),
             ),
-            4 => CustomerAccountScreen(controller: widget.controller),
+            4 => CustomerAccountScreen(
+              controller: widget.controller,
+              onOrders: showOrders,
+            ),
             _ => CustomerHomeScreen(
               home: home,
               userName: authenticated ? widget.controller.user!.name : '',

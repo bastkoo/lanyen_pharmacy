@@ -28,6 +28,16 @@ class AuthController extends ChangeNotifier {
   final DateTime Function() _now;
   AuthStage stage = AuthStage.checking;
   SessionUser? user;
+  // Phản hồi hồ sơ chỉ được áp dụng cho chính phiên đang tồn tại, không khôi phục phiên đã thoát.
+  bool acceptProfile(SessionUser value) {
+    if (_disposed || stage != AuthStage.authenticated || user?.id != value.id) {
+      return false;
+    }
+    user = value;
+    _notify();
+    return true;
+  }
+
   bool busy = false;
   String? error;
   String phone = '';

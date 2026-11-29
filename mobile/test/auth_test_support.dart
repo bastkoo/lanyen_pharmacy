@@ -72,6 +72,12 @@ class AuthStubTransport implements ApiTransport {
       return ApiResponse(failureStatus, jsonEncode({'code': failureCode}));
     }
     final path = uri.path;
+    if (path == '/api/mobile/account' && method == 'GET') {
+      return ApiResponse(
+        200,
+        jsonEncode({'code': 'ACCOUNT_READ', 'user': user, 'balance': '0'}),
+      );
+    }
     if (path.startsWith('/api/mobile/rewards')) {
       if (expiredAccess) {
         return const ApiResponse(401, '{"code":"TOKEN_EXPIRED"}');
@@ -79,7 +85,9 @@ class AuthStubTransport implements ApiTransport {
       if (!loggedIn) {
         return const ApiResponse(401, '{"code":"UNAUTHENTICATED"}');
       }
-      if (role != 0) return const ApiResponse(403, '{"code":"FORBIDDEN"}');
+      if (![0, 1, 2].contains(role)) {
+        return const ApiResponse(403, '{"code":"FORBIDDEN"}');
+      }
       if (rewardsFails || rewardsData == null) {
         return const ApiResponse(503, '{"code":"DATABASE_UNAVAILABLE"}');
       }

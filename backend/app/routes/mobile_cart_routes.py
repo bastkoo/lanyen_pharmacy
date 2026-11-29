@@ -45,7 +45,7 @@ def authenticate_customer():
     if not header.startswith('Bearer ') or not header[7:].strip():
         raise AuthError('UNAUTHENTICATED', 401)
     user = mobile_auth_service.active_user(mobile_auth_service.decode(header[7:].strip(), 'access'))
-    if user.VaiTro != 0:
+    if user.VaiTro not in (0, 1, 2):
         raise AuthError('FORBIDDEN', 403)
     from flask import g
     g.mobile_cart_owner = user.MaNguoiDung

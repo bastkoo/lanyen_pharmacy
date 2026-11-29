@@ -56,7 +56,8 @@ class CheckoutStub extends AuthStubTransport {
     Map<String, String> headers, {
     Map<String, dynamic>? body,
   }) async {
-    if (!uri.path.startsWith('/api/mobile/checkout')) {
+    if (!uri.path.startsWith('/api/mobile/checkout') &&
+        !uri.path.startsWith('/api/mobile/account/addresses')) {
       return super.send(uri, method, headers, body: body);
     }
     requests.add((uri: uri, method: method, headers: headers, body: body));
@@ -573,14 +574,8 @@ void main() {
           find.byKey(const ValueKey('checkout-sheet-add-address')),
         );
         await tester.pumpAndSettle();
-        expect(
-          find.byKey(const ValueKey('customer-address-management')),
-          findsOneWidget,
-        );
-        expect(
-          find.text('Tính năng quản lý địa chỉ đang được hoàn thiện.'),
-          findsOneWidget,
-        );
+        expect(find.byKey(const ValueKey('account-addresses')), findsOneWidget);
+        expect(find.byKey(const ValueKey('address-add')), findsOneWidget);
         await tester.pageBack();
         await tester.pumpAndSettle();
         expect(

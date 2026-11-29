@@ -1,3 +1,5 @@
+import '../account/address_book_screen.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../core/network/api.dart';
@@ -140,9 +142,14 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
     super.dispose();
   }
 
-  Future<void> manageAddresses() => Navigator.of(context).push<void>(
-    MaterialPageRoute(builder: (_) => const _AddressManagementScreen()),
-  );
+  Future<void> manageAddresses() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => AddressBookScreen(api: AccountApi(widget.api.auth)),
+      ),
+    );
+    if (mounted) await controller.reloadAddresses();
+  }
 
   Future<void> chooseAddress() async {
     final result = await showModalBottomSheet<String>(
@@ -705,54 +712,6 @@ class _AddressSheet extends StatelessWidget {
 }
 
 // Trang đích được yêu cầu; chưa cung cấp chức năng tạo/sửa địa chỉ.
-class _AddressManagementScreen extends StatelessWidget {
-  const _AddressManagementScreen();
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    key: const ValueKey('customer-address-management'),
-    backgroundColor: CustomerCheckoutColors.addressSheetBackground,
-    appBar: AppBar(
-      title: const Text('Quản lý địa chỉ'),
-      backgroundColor: CustomerCheckoutColors.headerBackground,
-      foregroundColor: CustomerCheckoutColors.headerForeground,
-    ),
-    body: const Center(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.location_on_outlined,
-              size: 48,
-              color: CustomerCheckoutColors.selectedForeground,
-            ),
-            SizedBox(height: 16),
-            Text(
-              'Quản lý địa chỉ',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: CustomerCheckoutColors.sectionTitle,
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            SizedBox(height: 8),
-            Text(
-              'Tính năng quản lý địa chỉ đang được hoàn thiện.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: CustomerCheckoutColors.secondaryText,
-                height: 1.6,
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
 class _PaymentChoices extends StatelessWidget {
   const _PaymentChoices({required this.controller});
   final CustomerCheckoutController controller;

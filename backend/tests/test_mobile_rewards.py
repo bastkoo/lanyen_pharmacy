@@ -123,9 +123,12 @@ class MobileRewardsTests(unittest.TestCase):
         for query in ('page=0', 'page=1&page=2', 'owner=999', 'page=nope'):
             self.assertEqual(self.client.get('/api/mobile/rewards?' + query, headers=self.headers).status_code, 400)
         check.assert_not_called()
-        self.user.VaiTro = 1
+        self.user.VaiTro = 3
         self.assertEqual(self.client.post('/api/mobile/rewards/check-in', headers=self.headers, json={}).status_code, 403)
         self.user.VaiTro = 0
+        with self.app.app_context():
+            token = mobile_auth_service.authenticated(self.user)['access_token']
+        self.headers['Authorization'] = 'Bearer ' + token
         self.user.TrangThai = True
         self.assertEqual(self.client.get('/api/mobile/rewards', headers=self.headers).status_code, 403)
         response = self.client.options('/api/mobile/rewards/check-in', headers={'Origin': 'http://127.0.0.1:5510', 'Access-Control-Request-Method': 'POST'})

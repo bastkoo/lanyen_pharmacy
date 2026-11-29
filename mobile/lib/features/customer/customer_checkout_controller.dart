@@ -83,6 +83,23 @@ class CustomerCheckoutController extends ChangeNotifier {
     }
   }
 
+  Future<void> reloadAddresses() async {
+    if (_disposed || submitting || uncertain) return;
+    try {
+      final result = await api.addresses();
+      if (_disposed) return;
+      addresses = result;
+      if (!addresses.any((a) => a.id == addressId)) {
+        addressId =
+            addresses.where((a) => a.primary).firstOrNull?.id ??
+            addresses.firstOrNull?.id;
+      }
+    } on ApiException catch (failure) {
+      if (!_disposed) error = checkoutError(failure);
+    }
+    _emit();
+  }
+
   Future<void> refreshQuote() async {
     if (_disposed || submitting || uncertain) return;
     final version = ++_version;

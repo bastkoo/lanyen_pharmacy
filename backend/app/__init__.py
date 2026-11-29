@@ -42,6 +42,8 @@ def create_app(test_config=None):
     # API JWT riêng cho Mobile, không thay đổi luồng cookie/session của Web.
     from app.routes.mobile_auth_routes import mobile_auth_bp
     app.register_blueprint(mobile_auth_bp)
+    from app.routes.mobile_account_routes import mobile_account_bp
+    app.register_blueprint(mobile_account_bp)
     from app.routes.mobile_cart_routes import mobile_cart_bp
     app.register_blueprint(mobile_cart_bp)
     from app.routes.mobile_rewards_routes import mobile_rewards_bp

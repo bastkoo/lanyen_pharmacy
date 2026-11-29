@@ -4,6 +4,7 @@ import '../../models/catalog.dart';
 import '../../models/customer_cart.dart';
 import '../../models/rewards.dart';
 import '../../models/checkout.dart';
+import '../../models/account.dart';
 import 'api_client.dart';
 import 'api_exception.dart';
 
@@ -132,6 +133,129 @@ class AuthApi {
       if (error.status != 401) rethrow;
     }
     await _clearSession();
+  }
+}
+
+// API tài khoản chung cho ba vai trò; mọi chủ dữ liệu lấy từ JWT phía Backend.
+class AccountApi {
+  const AccountApi(this.auth, {this.isCurrent});
+  final AuthApi auth;
+  final bool Function()? isCurrent;
+  Future<Map<String, dynamic>> _authorized(
+    Future<Map<String, dynamic>> Function() send,
+  ) async {
+    if (isCurrent?.call() == false) {
+      throw const ApiException(ApiFailure.response);
+    }
+    try {
+      return await send();
+    } on ApiException catch (failure) {
+      if (failure.status != 401 || failure.code != 'TOKEN_EXPIRED') rethrow;
+      if (isCurrent?.call() == false) {
+        throw const ApiException(ApiFailure.authentication);
+      }
+      await auth.refresh();
+      if (isCurrent?.call() == false) {
+        throw const ApiException(ApiFailure.response);
+      }
+      return send();
+    }
+  }
+
+  T _parse<T>(T Function() parser) {
+    try {
+      return parser();
+    } on FormatException {
+      throw const ApiException(ApiFailure.response);
+    }
+  }
+
+  Future<AccountSummary> read() async {
+    final data = await _authorized(
+      () => auth.client.get('mobile/account', authorized: true),
+    );
+    return _parse(() => AccountSummary.fromJson(data));
+  }
+
+  Future<SessionUser> saveProfile(String name, String? avatar) async {
+    final data = await _authorized(
+      () => auth.client.post('mobile/account/profile', {
+        'HoTen': name,
+        'AnhDaiDien': avatar,
+      }, authorized: true),
+    );
+    return _parse(() {
+      if (data['code'] != 'PROFILE_UPDATED' ||
+          data['user'] is! Map<String, dynamic>) {
+        throw const FormatException();
+      }
+      return SessionUser.fromJson(data['user'] as Map<String, dynamic>);
+    });
+  }
+
+  Future<String> uploadAvatar(UploadImage image) async {
+    final data = await _authorized(
+      () => auth.client.postImage('mobile/account/avatar', image),
+    );
+    return _parse(() {
+      final value = data['data'];
+      final raw = value is Map ? value['url'] : null;
+      final uri = raw is String ? Uri.tryParse(raw) : null;
+      if (data['code'] != 'UPLOAD_SUCCESS' ||
+          uri?.scheme != 'https' ||
+          uri!.host.isEmpty) {
+        throw const FormatException();
+      }
+      return raw as String;
+    });
+  }
+
+  Future<List<DeliveryAddress>> addresses() async {
+    final data = await _authorized(
+      () => auth.client.get('mobile/account/addresses', authorized: true),
+    );
+    return _parse(() => checkoutAddresses(data['items']));
+  }
+
+  Future<void> saveAddress(Map<String, dynamic> values, {String? id}) async {
+    final data = await _authorized(
+      () => auth.client.post(
+        id == null
+            ? 'mobile/account/addresses'
+            : 'mobile/account/addresses/$id/update',
+        values,
+        authorized: true,
+      ),
+    );
+    if (data['code'] != (id == null ? 'ADDRESS_CREATED' : 'ADDRESS_UPDATED')) {
+      throw const ApiException(ApiFailure.response);
+    }
+  }
+
+  Future<void> deleteAddress(String id) async {
+    final data = await _authorized(
+      () => auth.client.post(
+        'mobile/account/addresses/$id/delete',
+        {},
+        authorized: true,
+      ),
+    );
+    if (data['code'] != 'ADDRESS_DELETED') {
+      throw const ApiException(ApiFailure.response);
+    }
+  }
+
+  Future<void> makePrimary(String id) async {
+    final data = await _authorized(
+      () => auth.client.post(
+        'mobile/account/addresses/$id/primary',
+        {},
+        authorized: true,
+      ),
+    );
+    if (data['code'] != 'ADDRESS_UPDATED') {
+      throw const ApiException(ApiFailure.response);
+    }
   }
 }
 

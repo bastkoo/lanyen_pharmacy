@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
@@ -24,7 +25,21 @@ class ApiResponse {
   final String body;
 }
 
-class DioTransport implements ApiTransport {
+class UploadImage {
+  const UploadImage(this.bytes, this.filename, this.mime);
+  final Uint8List bytes;
+  final String filename, mime;
+}
+
+abstract interface class ImageUploadTransport {
+  Future<ApiResponse> sendImage(
+    Uri uri,
+    Map<String, String> headers,
+    UploadImage image,
+  );
+}
+
+class DioTransport implements ApiTransport, ImageUploadTransport {
   DioTransport()
     : _dio = Dio(
         BaseOptions(
@@ -44,13 +59,38 @@ class DioTransport implements ApiTransport {
     String method,
     Map<String, String> headers, {
     Map<String, dynamic>? body,
-  }) async {
+  }) => _send(uri, method, headers, body);
+
+  @override
+  Future<ApiResponse> sendImage(
+    Uri uri,
+    Map<String, String> headers,
+    UploadImage image,
+  ) => _send(
+    uri,
+    'POST',
+    headers,
+    FormData.fromMap({
+      'image': MultipartFile.fromBytes(
+        image.bytes,
+        filename: image.filename,
+        contentType: DioMediaType.parse(image.mime),
+      ),
+    }),
+  );
+
+  Future<ApiResponse> _send(
+    Uri uri,
+    String method,
+    Map<String, String> headers,
+    Object? data,
+  ) async {
     final cancel = CancelToken();
     try {
       final response = await _dio
           .requestUri<String>(
             uri,
-            data: body,
+            data: data,
             options: Options(method: method, headers: headers),
             cancelToken: cancel,
           )
@@ -108,10 +148,14 @@ class ApiClient {
     bool authorized = false,
   }) => _request('POST', path, body: body, authorized: authorized);
 
+  Future<Map<String, dynamic>> postImage(String path, UploadImage image) =>
+      _request('POST', path, image: image, authorized: true);
+
   Future<Map<String, dynamic>> _request(
     String method,
     String path, {
     Map<String, dynamic>? body,
+    UploadImage? image,
     bool authorized = false,
     Map<String, String>? queryParameters,
   }) async {
@@ -139,14 +183,22 @@ class ApiClient {
       headers['Authorization'] = 'Bearer $token';
     }
     try {
-      final response = await transport
-          .send(
-            base.resolve(path).replace(queryParameters: queryParameters),
-            method,
-            headers,
-            body: body,
-          )
-          .timeout(timeout);
+      final uri = base.resolve(path).replace(queryParameters: queryParameters);
+      final selected = transport;
+      final Future<ApiResponse> pending;
+      if (image != null) {
+        if (selected is! ImageUploadTransport) {
+          throw const ApiException(ApiFailure.configuration);
+        }
+        pending = (selected as ImageUploadTransport).sendImage(
+          uri,
+          headers,
+          image,
+        );
+      } else {
+        pending = selected.send(uri, method, headers, body: body);
+      }
+      final response = await pending.timeout(timeout);
       final decoded = jsonDecode(response.body);
       if (decoded is! Map<String, dynamic>) {
         throw const ApiException(ApiFailure.response);

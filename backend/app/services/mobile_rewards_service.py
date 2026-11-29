@@ -53,7 +53,7 @@ def check_in(user_id):
             raise AuthError('UNAUTHENTICATED', 401)
         if user.TrangThai:
             raise AuthError('ACCOUNT_LOCKED', 403)
-        if user.VaiTro != 0:
+        if user.VaiTro not in (0, 1, 2):
             raise AuthError('FORBIDDEN', 403)
         # Đọc giờ sau khi nhận khóa, tránh dùng ngày cũ khi chờ qua nửa đêm.
         now = vietnam_now()

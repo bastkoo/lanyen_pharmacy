@@ -197,6 +197,16 @@ void main() {
         if (role == 0) {
           await tester.tap(find.byKey(const ValueKey('customer-tab-4')));
           await tester.pumpAndSettle();
+          await tester.scrollUntilVisible(
+            find.text('Đăng xuất'),
+            300,
+            scrollable: find
+                .descendant(
+                  of: find.byKey(const ValueKey('customer-account')),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          );
         }
         await tester.ensureVisible(find.text('Đăng xuất'));
         await tester.tap(find.text('Đăng xuất'));

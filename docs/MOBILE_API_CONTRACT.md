@@ -1,4 +1,4 @@
-﻿# Mobile API Contract — Lan Yến Pharmacy
+# Mobile API Contract — Lan Yến Pharmacy
 
 ## Cập nhật: Mobile dùng JWT
 
@@ -223,7 +223,7 @@ nhân GiaBan đã giảm với toàn bộ SoLuong. Các dòng đang giảm hiể
 tên chương trình và % nếu LoaiGiamGia=true; giảm tiền mặt không tự suy ra %.
 Giá gốc từng dòng và tổng giá gốc được gạch ngang với chữ nhỏ hơn giá hiện tại.
 
-Chỉ role khách hàng 0, đối chiếu trạng thái tài khoản và phiên JWT trên Backend.
+Các vai trò 0/1/2 dùng giỏ cá nhân, đối chiếu trạng thái tài khoản và phiên JWT trên Backend.
 Không nhận owner từ client, không dùng session/cookie Web hay CSRF token Web.
 Adapter gọi cart_service.add_database(..., check_stock=True) để giữ nguyên kiểm tra
 đơn vị, tồn kho và quyền mua sản phẩm cần tư vấn. get_cart có tham số nội bộ
@@ -283,12 +283,12 @@ riêng biệt đã lưu qua JWT, không cộng tổng số lượng hoặc đế
 
 ### Điểm thưởng và điểm danh hằng ngày (Mobile)
 
-- `GET /api/mobile/rewards?page=1`: Bearer JWT Customer, số dư/lịch sử 20 dòng mỗi
+- `GET /api/mobile/rewards?page=1`: Bearer JWT vai trò 0/1/2, số dư/lịch sử 20 dòng mỗi
   trang và bảng tuần hiện tại. Response `REWARDS_LISTED`: balance (chuỗi số nguyên),
   items (MaDiemThuong, SoDiem, LoaiGiaoDich, LyDo, ThoiGianTichDiem), page/pages/total,
   week_start/today (YYYY-MM-DD), server_time/next_refresh_at (ISO UTC+07), days gồm
   đúng 7 ngày thứ Hai–Chủ nhật với date/reward/status.
-- `POST /api/mobile/rewards/check-in`: JWT Customer, JSON rỗng `{}`; không nhận
+- `POST /api/mobile/rewards/check-in`: JWT vai trò 0/1/2, JSON rỗng `{}`; không nhận
   ngày, số xu hay mã tài khoản từ client. Mỗi ngày Thứ 2–Thứ 7 cộng 5 xu, Chủ nhật
   cộng 10 xu. Response `CHECK_IN_RECORDED` hoặc `CHECK_IN_ALREADY_RECORDED` có
   awarded (chuỗi; 0 nếu đã nhận) và date. Hai thiết bị cùng gọi không được cộng trùng.
@@ -306,7 +306,7 @@ riêng biệt đã lưu qua JWT, không cộng tổng số lượng hoặc đế
 
 ## Checkout Mobile JWT và SePay
 
-- Tất cả endpoint nghiệp vụ dưới `/api/mobile/checkout` yêu cầu Bearer JWT Customer;
+- Tất cả endpoint nghiệp vụ dưới `/api/mobile/checkout` yêu cầu Bearer JWT vai trò 0/1/2;
   chủ giỏ, địa chỉ, đơn và xu lấy từ JWT, không dùng cookie/session của Website.
 - `POST /quote`: `{MaDonGia: [id đơn vị đã chọn], DoiDiem: boolean}`. Trả
   `CHECKOUT_QUOTED` với `items`, `original`, `subtotal`, `product_discount`, `balance`,
@@ -346,7 +346,7 @@ riêng biệt đã lưu qua JWT, không cộng tổng số lượng hoặc đế
   `GET /api/mobile/checkout/orders?page=1`. Giữ phân trang 10 đơn và trả tổng
   `processing_count` toàn tài khoản (trạng thái 0–1), các dòng sản phẩm, ngày đặt
   và hình thức nhận. Badge chỉ hiển thị khi số này lớn hơn 0.
-- `POST /orders/<id>/cancel` với `{}`: chỉ Customer sở hữu đơn trạng thái 1 hoặc 2.
+- `POST /orders/<id>/cancel` với `{}`: chỉ người dùng sở hữu đơn trạng thái 1 hoặc 2.
   Tái sử dụng transaction hoàn kho/xu/hạn mức hiện có; không tự hoàn tiền QR và
   không sửa trạng thái thanh toán. Giao diện xác nhận trước, đơn đã trả tiền có
   lưu ý liên hệ nhà thuốc. Quy tắc hủy của Web giữ nguyên 0–1.
@@ -379,3 +379,39 @@ riêng biệt đã lưu qua JWT, không cộng tổng số lượng hoặc đế
   Tắt chuyển động với reduced motion; không tạo thời gian chuyển trạng thái giả.
   Địa chỉ/người nhận lấy từ snapshot GhiChu; phí giao hàng chưa lưu không hiện
   như đã miễn phí, và chỉ XuDaCong xác nhận số xu thực đã cộng.
+
+## Tài khoản cá nhân chung — 29/11/2026
+
+Theo phê duyệt, vai trò 0/1/2 đều dùng các chức năng mua hàng cá nhân, giỏ,
+checkout, đơn và điểm thưởng qua JWT; không mở rộng quyền quản trị hoặc quyền
+xem dữ liệu người khác. Backend lấy chủ dữ liệu từ JWT, bỏ qua cookie Web.
+
+- `GET /api/mobile/account`: `ACCOUNT_READ`, `user` theo UserSchema và `balance`
+  dạng chuỗi số nguyên. Avatar lấy từ `AnhDaiDien`; số điện thoại chỉ đọc.
+- `POST /api/mobile/account/profile`: JSON `HoTen`, `AnhDaiDien` (HTTPS hoặc null),
+  trả `PROFILE_UPDATED`, `user`. Dùng lại ProfileSchema/auth_service của Web.
+- `POST /api/mobile/account/avatar`: multipart chỉ có `image`; JPEG/PNG/WebP,
+  tối đa 5 MB, kiểm tra nội dung ảnh bằng uploader hiện có. `UPLOAD_SUCCESS`,
+  `data.url` HTTPS. App chỉ lưu URL vào hồ sơ sau khi tải ảnh thành công.
+- `GET /api/mobile/account/addresses`: `ADDRESSES_LISTED`, `items` theo địa chỉ
+  của JWT. `MaDiaChi` dạng chuỗi để giữ chính xác BIGINT trên Flutter Web.
+- `POST /api/mobile/account/addresses`: AddressSchema gồm `TinhThanh`, `PhuongXa`,
+  `DiaChiCuThe`; trả `ADDRESS_CREATED`, `address`.
+- `POST /api/mobile/account/addresses/<id>/update`: cùng schema, trả
+  `ADDRESS_UPDATED`, `address`.
+- `POST /api/mobile/account/addresses/<id>/delete` và `/primary`: JSON `{}`,
+  trả `ADDRESS_DELETED` hoặc `ADDRESS_UPDATED`. AddressService kiểm tra ownership,
+  khóa chủ địa chỉ và duy trì địa chỉ mặc định như Web.
+
+Không nhận query hoặc trường owner/role/giá từ client; JSON giới hạn 16 KB.
+Các API dùng no-store, Bearer JWT và CORS Mobile như xác thực hiện có.
+Mất phản hồi ghi: UI yêu cầu đọc lại dữ liệu trước khi ghi tiếp, không tự gửi lại.
+Checkout mở cùng trang quản lý địa chỉ và tải lại danh sách khi quay về.
+
+Trang Tài khoản ở tab khách hàng và nút Tài khoản trong shell nhân viên/quản lý.
+Shortcut đơn truyền bộ lọc `processing/shipping/delivered/returns`, Xem tất cả
+truyền `all`. Sửa hồ sơ cập nhật AuthController từ phản hồi server đã xác nhận.
+Cài đặt cỡ chữ/sáng tối chưa triển khai. Hướng dẫn mua hàng, Chính sách bảo mật,
+Điều khoản sử dụng có trang chờ nội dung, đồng nhất trạng thái hiện có trên Web;
+không tự tạo chính sách. Ảnh dùng bộ chọn tệp file_selector, không đọc thư viện
+ảnh khi người dùng chưa chọn. Không thay schema, migration hay API Web.

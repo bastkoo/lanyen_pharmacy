@@ -173,7 +173,7 @@ class MobileCheckoutTests(unittest.TestCase):
 
     def test_create_requires_jwt_and_customer_and_rejects_injected_fields(self):
         self.assertEqual(self.client.post('/api/mobile/checkout/orders', json=self.values).status_code, 401)
-        self.user.VaiTro = 1
+        self.user.VaiTro = 3
         self.assertEqual(self.create().status_code, 403)
         self.user.VaiTro = 0
         for changes in ({'MaNguoiMua': 99}, {'GiaBan': 1}, {'request_id': 'bad'}, {'MaDonGia': [8, 8]}, {'DoiDiem': 'true'}):

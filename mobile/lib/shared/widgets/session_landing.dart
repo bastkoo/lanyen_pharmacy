@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../features/auth/auth_controller.dart';
+import '../../features/account/account_screen.dart';
 
 // BẢNG MÀU TRANG SAU ĐĂNG NHẬP.
 abstract final class SessionLandingColors {
@@ -48,6 +49,15 @@ class SessionLanding extends StatelessWidget {
                 Semantics(liveRegion: true, child: Text(controller.error!)),
                 const SizedBox(height: AppSpacing.md),
               ],
+              OutlinedButton.icon(
+                icon: const Icon(Icons.person_outline),
+                label: const Text('Tài khoản'),
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => AccountScreen(auth: controller),
+                  ),
+                ),
+              ),
               OutlinedButton(
                 onPressed: controller.busy ? null : controller.logout,
                 child: Text(controller.busy ? 'Đang đăng xuất…' : 'Đăng xuất'),

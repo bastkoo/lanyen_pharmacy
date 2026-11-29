@@ -52,8 +52,10 @@ class CustomerOrdersScreen extends StatefulWidget {
     required this.onCartChanged,
     required this.onCart,
     this.openPayment,
+    this.initialStatus = 'all',
   });
   final CheckoutApi api;
+  final String initialStatus;
   final Future<void> Function(PlacedOrder) onOrder;
   final Future<void> Function(ReorderSelection) onBuy;
   final VoidCallback onConsult, onCartChanged, onCart;
@@ -69,7 +71,9 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    controller = CustomerOrdersController(widget.api)..load();
+    controller = CustomerOrdersController(widget.api)
+      ..status = widget.initialStatus;
+    controller.load();
   }
 
   @override
