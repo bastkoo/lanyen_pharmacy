@@ -443,3 +443,47 @@ ProfileScreen chờ bước đọc/giải mã ảnh kết thúc trước khi nh�
 Ảnh hỏng có thông báo rõ, ảnh hợp lệ có preview và tên tệp đã chọn; chỉ tải lên
 khi nhấn Lưu thay đổi. Trong lúc xử lý không cho xóa ảnh giữa chừng.
 Appbar Tài khoản cao 80px ở cỡ chữ thường, co giãn với cỡ chữ lớn.
+### Sửa vòng đời khi quay lại từ bộ chọn ảnh
+
+`PharmacyApp` kiểm tra lại phiên bằng `restoreSession(background: true)` khi
+`resumed`. Trong lúc chờ phản hồi, tài khoản đang xác thực giữ nguyên stage/user
+và route đang mở; tránh xóa state hồ sơ/ảnh rồi pop các trang con vì trạng thái
+`checking` tạm thời. Khởi động app vẫn dùng kiểm tra ban đầu như trước. Backend
+vẫn kiểm tra JWT, và 401/403/khóa tài khoản vẫn xóa phiên và đóng trang cá nhân.
+
+Regression `account_lifecycle_test.dart`: kiểm tra Back Android ở sáu trang con
+Tài khoản cho vai trò 0/1/2, phiên bị từ chối, và giữ tên/ảnh đã chọn qua chuỗi
+inactive-hidden-paused-hidden-inactive-resumed khi phản hồi xác thực đang chờ.
+Browser fixture nay dùng `PharmacyApp` và `DioTransport` thật, HTTP server local
+cô lập kiểm tra multipart đúng byte, JSON lưu URL đúng, trở lại Tài khoản và tải
+URL avatar qua CDN giả; không có upload Cloudinary hoặc ghi dữ liệu thật.
+### Android: lỗi HeroController khi pop trang sau lưu
+
+Log `HeroController._maybeStartHeroTransition` → `findRenderObject` trên
+`RepaintBoundary` inactive được xử lý ở cấp Navigator ứng dụng: app hiện không
+có Hero, nên `MaterialApp.builder` đặt `HeroControllerScope.none` để Navigator
+không nhận HeroController mặc định. Giữ transition MaterialPageRoute và các
+kiểm tra quyền/phiên. Không sửa Flutter SDK hoặc nuốt exception framework.
+API Flutter: https://api.flutter.dev/flutter/widgets/HeroControllerScope/HeroControllerScope.none.html.
+
+ProfileScreen chặn submit trong khi đang đóng, đợi endOfFrame sau phản hồi lưu
+và chỉ pop nếu route hồ sơ còn current. Không pop trang dưới nếu có thao tác
+đóng khác trùng thời điểm ACK. Test Android bao phủ lưu ảnh + bấm Back khi đang
+upload, ACK lưu trùng một lệnh pop khác, và Back các trang tài khoản 0/1/2.
+### Điều hướng Android: Back, Home và Giỏ hàng
+
+Android dùng `FadeUpwardsPageTransitionsBuilder` tại AppTheme, giữ builder mặc
+định của các nền tảng khác. Điều này tránh nhánh delegated/predictive transition
+trong các lỗi subtree inactive trên Android đang kiểm tra.
+CustomerShell và AccountScreen lấy Navigator khi `didChangeDependencies` còn
+hoạt động rồi dùng NavigatorState đã giữ cho callback từ trang con. Home/cart
+không tìm ancestor Navigator/ModalRoute/ScaffoldMessenger/Focus qua shell đang
+bị trang khác che; tham số owner được chụp trước khi tạo route.
+
+`navigation_android_test.dart` bao phủ Back sáu trang Tài khoản, lưu hồ sơ,
+Sản phẩm → Giỏ hàng → trở lại đúng danh sách → Home. Đã chạy thành công trên
+RMX1929, Android 10 (API 29), với mã production và fixture RAM.
+Có thể lặp lại bằng `tool/test_android_navigation.ps1 -DeviceId DEVICE_ID` từ
+mobile: script tạo host trong build/navigation_fixture, dùng application ID
+`vn.lanyenpharmacy.navigation_fixture`, assets giống app và SDK integration_test.
+Không sửa pubspec/Gradle của app chính, không gọi Backend hoặc dùng dữ liệu thật.

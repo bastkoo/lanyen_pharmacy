@@ -78,6 +78,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final form = GlobalKey<FormState>();
   String? pickerError;
   bool choosing = false;
+  bool closing = false;
   @override
   void dispose() {
     controller.dispose();
@@ -148,9 +149,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> save() async {
+    if (closing || controller.busy || choosing) return;
     if (!form.currentState!.validate()) return;
+    final navigator = Navigator.of(context);
+    final route = ModalRoute.of(context);
     final ok = await controller.save(name.text);
-    if (mounted && ok) Navigator.pop(context, true);
+    if (!mounted || !ok || route?.isCurrent != true) return;
+    setState(() => closing = true);
+    // Phản hồi lưu cập nhật cả AuthController và trang dưới. Chờ chúng xây lại
+    // xong rồi mới pop; không pop tiếp trang dưới nếu người dùng đã quay lại.
+    await WidgetsBinding.instance.endOfFrame;
+    if (mounted && route?.isCurrent == true) navigator.pop(true);
   }
 
   @override
@@ -290,7 +299,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               else
                 FilledButton(
                   key: const ValueKey('profile-save'),
-                  onPressed: controller.busy || choosing ? null : save,
+                  onPressed: controller.busy || choosing || closing
+                      ? null
+                      : save,
                   child: Text(controller.busy ? 'Đang lưu…' : 'Lưu thay đổi'),
                 ),
             ],

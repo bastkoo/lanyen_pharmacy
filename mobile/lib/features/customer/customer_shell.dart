@@ -52,6 +52,17 @@ class _CustomerShellState extends State<CustomerShell>
   int _tabBeforeCart = 0;
   int _tabBeforeRewards = 0;
   Future<void>? cartSessionUpdate;
+  late NavigatorState navigation;
+  ScaffoldMessengerState? messenger;
+  ModalRoute<dynamic>? shellRoute;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    navigation = Navigator.of(context);
+    messenger = ScaffoldMessenger.maybeOf(context);
+    shellRoute = ModalRoute.of(context);
+  }
+
   bool get authenticated =>
       widget.controller.stage == AuthStage.authenticated &&
       widget.controller.user?.role == AppRole.customer;
@@ -84,7 +95,7 @@ class _CustomerShellState extends State<CustomerShell>
   }
 
   Future<void> openLogin() async {
-    await Navigator.of(context).push<void>(
+    await navigation.push<void>(
       MaterialPageRoute(
         builder: (_) => _LoginRoute(controller: widget.controller),
       ),
@@ -127,12 +138,13 @@ class _CustomerShellState extends State<CustomerShell>
   }
 
   void selectTab(int value) {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    if (!mounted) return;
+    if (messenger?.mounted == true) messenger!.hideCurrentSnackBar();
     if (!authenticated && (value == 1 || value == 2 || value == 4)) {
       requestLogin();
       return;
     }
-    FocusScope.of(context).unfocus();
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       if (value == 3 && tab != 3) _tabBeforeCart = tab;
       if (value == 1 && tab != 1) _tabBeforeRewards = tab;
@@ -142,15 +154,17 @@ class _CustomerShellState extends State<CustomerShell>
   }
 
   Future<void> openPage(Widget page) {
+    if (!mounted || !navigation.mounted) return Future.value();
     final user = widget.controller.user;
     if (user != null && user.role != AppRole.customer) {
       return Future.value();
     }
-    return Navigator.of(context).push<void>(
+    final ownerId = authenticated ? user!.id : null;
+    return navigation.push<void>(
       MaterialPageRoute(
         builder: (_) => _CustomerRoute(
           controller: widget.controller,
-          userId: authenticated ? user!.id : null,
+          userId: ownerId,
           child: page,
         ),
       ),
@@ -161,12 +175,12 @@ class _CustomerShellState extends State<CustomerShell>
       authenticated ? openPage(const CustomerMessagesScreen()) : requestLogin();
   void showHome() {
     selectTab(0);
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    if (navigation.mounted) navigation.popUntil((route) => route.isFirst);
   }
 
   void showCart() {
     // Mở giỏ trên trang hiện tại, giữ nguyên danh sách/bộ lọc/chi tiết phía dưới.
-    if (tab == 3 && ModalRoute.of(context)?.isCurrent == true) return;
+    if (!mounted || (tab == 3 && shellRoute?.isCurrent == true)) return;
     home.loadCart();
     openPage(
       CustomerCartScreen(

@@ -80,9 +80,13 @@ class AuthController extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
-  Future<void> restoreSession() async {
+  Future<void> restoreSession({bool background = false}) async {
     if (busy) return;
-    stage = AuthStage.checking;
+    // Mở bộ chọn ảnh hoặc chuyển ứng dụng cũng phát sinh resumed. Giữ nguyên
+    // trang đã xác thực trong lúc kiểm tra; chỉ thay trạng thái khi có kết quả.
+    if (!background || stage != AuthStage.authenticated || user == null) {
+      stage = AuthStage.checking;
+    }
     await _perform(() async {
       try {
         final restored = await api.restoreSession();

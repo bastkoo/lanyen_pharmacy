@@ -63,6 +63,13 @@ class _AccountScreenState extends State<AccountScreen> {
   late final controller = AccountController(widget.auth)..load();
   late final int owner = widget.auth.user!.id;
   CustomerHomeController? _cartHome;
+  late NavigatorState navigation;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    navigation = Navigator.of(context);
+  }
+
   CustomerHomeController get home => _cartHome ??= CustomerHomeController(
     CatalogApi(widget.auth.api.client),
     cartApi: CartApi(widget.auth.api),
@@ -80,7 +87,9 @@ class _AccountScreenState extends State<AccountScreen> {
   void sessionChanged() {
     if (!active) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
+        if (mounted && navigation.mounted) {
+          navigation.popUntil((route) => route.isFirst);
+        }
       });
     }
   }
@@ -94,11 +103,12 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   Future<void> push(Widget page) async {
-    if (!active) return;
-    await Navigator.of(context).push<void>(
+    if (!mounted || !active || !navigation.mounted) return;
+    final auth = widget.auth, userId = owner;
+    await navigation.push<void>(
       MaterialPageRoute(
         builder: (_) =>
-            _AccountPrivateRoute(auth: widget.auth, owner: owner, child: page),
+            _AccountPrivateRoute(auth: auth, owner: userId, child: page),
       ),
     );
   }
@@ -129,7 +139,9 @@ class _AccountScreenState extends State<AccountScreen> {
     push(
       CustomerCartScreen(
         home: home,
-        onContinue: () => Navigator.of(context).pop(),
+        onContinue: () {
+          if (mounted && navigation.mounted) navigation.maybePop();
+        },
         onCheckout: (units) {
           if (!active) return;
           push(

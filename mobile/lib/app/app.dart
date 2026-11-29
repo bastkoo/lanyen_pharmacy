@@ -41,7 +41,7 @@ class _PharmacyAppState extends State<PharmacyApp> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed &&
         _auth.stage == AuthStage.authenticated &&
         !_auth.busy) {
-      unawaited(_auth.restoreSession());
+      unawaited(_auth.restoreSession(background: true));
     }
   }
 
@@ -60,6 +60,10 @@ class _PharmacyAppState extends State<PharmacyApp> with WidgetsBindingObserver {
     title: 'Lan Yến Pharmacy',
     debugShowCheckedModeBanner: false,
     theme: AppTheme.light,
+    // App không có Hero. Ngăn HeroController mặc định đo subtree của route
+    // inactive khi Android đóng trang; vẫn giữ transition của MaterialPageRoute.
+    builder: (context, child) =>
+        HeroControllerScope.none(child: child ?? const SizedBox.shrink()),
     onGenerateRoute: (settings) => MaterialPageRoute<void>(
       settings: settings,
       builder: (_) => AppRouter(controller: _auth, route: settings.name ?? '/'),

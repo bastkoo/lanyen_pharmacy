@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'app_colors.dart';
 import 'app_radius.dart';
@@ -13,6 +14,15 @@ abstract final class AppTheme {
     );
     return ThemeData(
       useMaterial3: true,
+      // Android dùng transition không reparent hai nhánh delegated/predictive:
+      // tránh subtree inactive khi pop hoặc mở giỏ từ trang đang che shell.
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          ...const PageTransitionsTheme().builders,
+          if (!kIsWeb)
+            TargetPlatform.android: const FadeUpwardsPageTransitionsBuilder(),
+        },
+      ),
       fontFamily: 'BeVietnamPro',
       colorScheme: const ColorScheme.light(
         primary: AppColors.primary,
