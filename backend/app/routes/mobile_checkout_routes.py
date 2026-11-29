@@ -123,6 +123,12 @@ def orders():
                     values['status'], page, 10))
 
 
+@mobile_checkout_bp.get('/orders/<int:order_id>/detail')
+def order_detail(order_id):
+    return jsonify(code='ORDER_DETAIL', order=order_service.read_detail(
+        g.mobile_checkout_user.MaNguoiDung, order_id, mobile=True))
+
+
 @mobile_checkout_bp.post('/orders/<int:order_id>/cancel')
 def cancel_order(order_id):
     body(Schema)

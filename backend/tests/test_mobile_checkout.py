@@ -1,5 +1,6 @@
 """Checkout Mobile và bridge SePay dùng repositories giả, không kết nối DB/dịch vụ thật."""
 import unittest
+from datetime import datetime
 from types import SimpleNamespace as NS
 from uuid import uuid4
 from unittest.mock import patch
@@ -11,6 +12,34 @@ from app.services.auth_service import AuthError
 
 
 class MobileCheckoutTests(unittest.TestCase):
+    def test_mobile_detail_uses_saved_snapshot_and_does_not_change_web_payload(self):
+        self.fx.reorder_fixture()
+        order = self.fx.find.return_value
+        order.NgayDat = datetime(2026, 11, 28, 10, 0)
+        order.GhiChu = 'Người nhận: An · 0900000000\nGiao tận nơi: Nhà 1, Huế'
+        order.DuLieuHoanTra = {'points': 25}
+        order.DoiDiem = True
+        self.mock('app.services.order_service.points.order_award', return_value=32)
+        response = self.client.get('/api/mobile/checkout/orders/45/detail', headers=self.headers)
+        self.assertEqual(response.json['code'], 'ORDER_DETAIL')
+        detail = response.json['order']
+        self.assertEqual(detail['points_discount'], '250')
+        self.assertEqual(detail['product_discount'], '3750')
+        self.assertEqual(detail['XuDaCong'], '32')
+        self.assertEqual(detail['GhiChu'], order.GhiChu)
+        self.assertIsNone(detail['estimated_points'])
+        web = self.client.get('/api/orders/45/detail')
+        self.assertNotIn('points_discount', web.json['order'])
+        order.DoiDiem = False
+        inconsistent = self.client.get('/api/mobile/checkout/orders/45/detail', headers=self.headers).json['order']
+        self.assertIsNone(inconsistent['points_discount'])
+        order.DuLieuHoanTra = None
+        legacy = self.client.get('/api/mobile/checkout/orders/45/detail', headers=self.headers).json['order']
+        self.assertIsNone(legacy['points_discount'])
+        self.assertIsNone(legacy['product_discount'])
+        order.MaNguoiMua = 999
+        self.assertEqual(self.client.get('/api/mobile/checkout/orders/45/detail', headers=self.headers).status_code, 404)
+
     def test_mobile_order_filter_uses_global_processing_count_and_rejects_unknown_query(self):
         listing = self.mock('app.services.order_service.list_owned', return_value={
             'items': [], 'total': 0, 'processing_count': 7, 'page': 1, 'per_page': 10})

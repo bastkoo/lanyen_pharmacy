@@ -259,7 +259,7 @@ def read(user_id, order_id):
 
 
 @operation
-def read_detail(user_id, order_id, *, include_barcode=False):
+def read_detail(user_id, order_id, *, include_barcode=False, mobile=False):
     if not 0 < order_id <= 9223372036854775807:
         raise AuthError('ORDER_NOT_FOUND', 404)
     order = orders.find(order_id)
@@ -271,8 +271,20 @@ def read_detail(user_id, order_id, *, include_barcode=False):
     if order.TrangThaiDonHang == 3:
         award = points.order_award(order.MaNguoiMua, order.MaDonHang)
         result['XuDaCong'] = str(award) if award is not None else None
+    records = orders.detail_items(order_id)
     result['items'] = [serialize_item(detail, product, unit, include_barcode=include_barcode)
-                       for detail, product, unit in orders.detail_items(order_id)]
+                       for detail, product, unit in records]
+    if mobile:
+        from app.services.points_service import POINT_VALUE_VND, earned_points
+        snapshot = getattr(order, 'DuLieuHoanTra', None)
+        redeemed = snapshot.get('points') if isinstance(snapshot, dict) else None
+        known = (type(redeemed) is int and 0 <= redeemed * POINT_VALUE_VND <= order.TienGiamGia
+                 and bool(redeemed) == bool(getattr(order, 'DoiDiem', False)))
+        result['points_discount'] = str(redeemed * POINT_VALUE_VND) if known else None
+        result['product_discount'] = str(order.TienGiamGia - redeemed * POINT_VALUE_VND) if known else None
+        result['estimated_points'] = str(earned_points(order.TongThanhToan)) if order.TrangThaiDonHang in (0, 1, 2) else None
+        for item, (_, product, _) in zip(result['items'], records):
+            item['QuyCachDongGoi'] = getattr(product, 'QuyCachDongGoi', '') or ''
     return result
 
 

@@ -15,6 +15,7 @@ import 'package:lan_yen_pharmacy/core/theme/app_theme.dart';
 import 'package:lan_yen_pharmacy/features/customer/customer_checkout_controller.dart';
 import 'package:lan_yen_pharmacy/features/customer/customer_orders_controller.dart';
 import 'package:lan_yen_pharmacy/features/customer/customer_orders_screen.dart';
+import 'package:lan_yen_pharmacy/features/customer/customer_order_screen.dart';
 import 'package:lan_yen_pharmacy/models/checkout.dart';
 
 import 'auth_test_support.dart';
@@ -52,7 +53,7 @@ class OrdersStub extends CheckoutStub {
       ],
     },
   );
-  final options = [
+  final options = <Map<String, dynamic>>[
     {
       'MaChiTiet': '501',
       'TenThuoc': 'Vitamin kiểm thử',
@@ -95,6 +96,24 @@ class OrdersStub extends CheckoutStub {
     ApiResponse result(Object value, [int status = 200]) =>
         ApiResponse(status, jsonEncode(value));
     final path = uri.path;
+    if (path.endsWith('/detail')) {
+      final value = allOrders.singleWhere(
+        (i) => i['MaDonHang'] == uri.pathSegments[4],
+      );
+      return result({
+        'code': 'ORDER_DETAIL',
+        'order': {
+          ...value,
+          'GhiChu': 'Người nhận: Nguyễn An · 0900000000\nGiao tận nơi: Nhà 1, Vỹ Dạ, Huế\nGọi trước khi giao',
+          'product_discount': '3750',
+          'points_discount': '250',
+          'XuDaCong': value['TrangThaiDonHang'] == 3 ? '32' : null,
+          'estimated_points': [0, 1, 2].contains(value['TrangThaiDonHang'])
+              ? '32'
+              : null,
+        },
+      });
+    }
     if (path == '/api/mobile/checkout/orders' && method == 'GET') {
       final filter = uri.queryParameters['status'] ?? 'all';
       final states = <String, List<int>>{
@@ -172,34 +191,215 @@ class OrdersStub extends CheckoutStub {
   }
 }
 
+Future<void> filter(WidgetTester tester, String value) async {
+  final target = find.byKey(ValueKey('orders-filter-$value'));
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}
+
+Future<void> selectLine(WidgetTester tester, String id) async {
+  final target = find.byKey(ValueKey('reorder-line-$id'));
+  await tester.scrollUntilVisible(
+    target,
+    120,
+    scrollable: find
+        .descendant(
+          of: find.byKey(const ValueKey('orders-reorder-sheet')),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await tester.pumpAndSettle();
+  await Scrollable.ensureVisible(tester.element(target), alignment: 0);
+  await tester.pumpAndSettle();
+  // Nhấn vùng vòng chọn ở đầu dòng, cả khi dòng dài hơn phần danh sách nhìn thấy.
+  await tester.tapAt(tester.getTopLeft(target) + const Offset(28, 24));
+  await tester.pumpAndSettle();
+}
+
 void main() {
-  Future<void> filter(WidgetTester tester, String value) async {
-    final target = find.byKey(ValueKey('orders-filter-$value'));
-    await tester.ensureVisible(target);
-    await tester.pumpAndSettle();
-    await tester.tap(target);
-    await tester.pumpAndSettle();
+  testWidgets(
+    'Mỗi đơn xem trước tối đa 3 dòng, bảng mua lại đủ 5 dòng có ảnh và nút ngang',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final transport = OrdersStub();
+      final lines = List.generate(
+        5,
+        (i) => <String, dynamic>{
+          'MaChiTiet': '${601 + i}',
+          'TenThuoc': 'Sản phẩm ${i + 1}',
+          'DonGia': '12000',
+          'GiaBan': '12000',
+          'SoLuong': 1,
+          'DonViTinh': 'Hộp',
+          'ConHang': true,
+          'PhanLoai': false,
+        },
+      );
+      transport.allOrders[3]['items'] = lines;
+      transport.options
+        ..clear()
+        ..addAll(lines);
+      final auth = testController(transport);
+      addTearDown(auth.dispose);
+      await loginFixture(auth);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: CustomerOrdersScreen(
+            api: CheckoutApi(auth.api),
+            onOrder: (_) async {},
+            onBuy: (_) async {},
+            onConsult: () {},
+            onCartChanged: () {},
+            onCart: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await filter(tester, 'delivered');
+      expect(find.text('Sản phẩm 3'), findsOneWidget);
+      expect(find.text('Sản phẩm 4'), findsNothing);
+      expect(find.text('Sản phẩm 5'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('reorder-103')));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(find.byKey(const ValueKey('reorder-buy'))).dy,
+        tester.getTopLeft(find.byKey(const ValueKey('reorder-add'))).dy,
+      );
+      expect(
+        tester
+            .getSize(find.byKey(const ValueKey('orders-reorder-sheet')))
+            .height,
+        lessThan(844 * .85),
+      );
+      final last = find.byKey(const ValueKey('reorder-line-605'));
+      await tester.scrollUntilVisible(
+        last,
+        140,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const ValueKey('orders-reorder-sheet')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Sản phẩm 5'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: last,
+          matching: find.byKey(const ValueKey('order-image-605')),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  for (final (status, checks) in [(0, 0), (1, 1), (2, 2), (3, 4)]) {
+    testWidgets(
+      'Chi tiết đơn $status tích đúng $checks bước, đơn 0 không chạy hiệu ứng',
+      (tester) async {
+        final transport = OrdersStub();
+        final auth = testController(transport);
+        addTearDown(auth.dispose);
+        await loginFixture(auth);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light,
+            home: CustomerOrderScreen(
+              api: CheckoutApi(auth.api),
+              initial: PlacedOrder.fromJson(transport.allOrders[status]),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        for (var i = 0; i < 4; i++) {
+          expect(
+            find.byKey(ValueKey('order-progress-check-$i')),
+            i < checks ? findsOneWidget : findsNothing,
+          );
+        }
+        final flows = find.byWidgetPredicate(
+          (w) =>
+              w.key is ValueKey<String> &&
+              ((w.key! as ValueKey<String>).value.startsWith(
+                'order-progress-flow-',
+              )),
+        );
+        expect(
+          flows,
+          status == 1 || status == 2 ? findsOneWidget : findsNothing,
+        );
+        if (status == 1 || status == 2) {
+          final before = tester.getTopLeft(flows).dx;
+          await tester.pump(const Duration(milliseconds: 250));
+          expect(tester.getTopLeft(flows).dx, greaterThan(before));
+        }
+        expect(find.text('Nguyễn An · 0900000000'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
   }
 
-  Future<void> selectLine(WidgetTester tester, String id) async {
-    final target = find.byKey(ValueKey('reorder-line-$id'));
-    await tester.scrollUntilVisible(
-      target,
-      120,
-      scrollable: find
+  testWidgets(
+    'Chi tiết đơn đủ tiền và sản phẩm, reduced motion tắt vệt chạy ở chữ 200%',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final transport = OrdersStub();
+      final auth = testController(transport);
+      addTearDown(auth.dispose);
+      await loginFixture(auth);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: const TextScaler.linear(2),
+              disableAnimations: true,
+            ),
+            child: child!,
+          ),
+          home: CustomerOrderScreen(
+            api: CheckoutApi(auth.api),
+            initial: PlacedOrder.fromJson(transport.allOrders[2]),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('order-progress-flow-1')), findsNothing);
+      final scroll = find
           .descendant(
-            of: find.byKey(const ValueKey('orders-reorder-sheet')),
+            of: find.byKey(const ValueKey('order-detail-scroll')),
             matching: find.byType(Scrollable),
           )
-          .first,
-    );
-    await tester.pumpAndSettle();
-    await Scrollable.ensureVisible(tester.element(target), alignment: 0);
-    await tester.pumpAndSettle();
-    // Nhấn vùng vòng chọn ở đầu dòng, cả khi dòng dài hơn phần danh sách nhìn thấy.
-    await tester.tapAt(tester.getTopLeft(target) + const Offset(28, 24));
-    await tester.pumpAndSettle();
-  }
+          .first;
+      await tester.scrollUntilVisible(
+        find.text('Thông tin thanh toán'),
+        300,
+        scrollable: scroll,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('−3.750đ'), findsOneWidget);
+      expect(find.text('−250đ'), findsOneWidget);
+      expect(find.text('Điểm thưởng dự kiến'), findsOneWidget);
+      expect(find.text('Xác nhận riêng'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   for (final scale in [1.0, 2.0]) {
     testWidgets(
@@ -505,6 +705,43 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('reorder-line-502')));
     await tester.pumpAndSettle();
     await capture('my-orders-consult');
+    final detail = await CheckoutApi(auth.api).orderDetail('103');
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: MaterialApp(
+          key: const ValueKey('detail-preview-app'),
+          theme: AppTheme.light,
+          debugShowCheckedModeBanner: false,
+          home: CustomerOrderScreen(
+            api: CheckoutApi(auth.api),
+            initial: detail,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await capture('order-detail');
+    final detailScroll = find
+        .descendant(
+          of: find.byKey(const ValueKey('order-detail-scroll')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('Danh sách sản phẩm (1)'),
+      220,
+      scrollable: detailScroll,
+    );
+    await tester.pumpAndSettle();
+    await capture('order-detail-products');
+    await tester.scrollUntilVisible(
+      find.text('Thông tin thanh toán'),
+      220,
+      scrollable: detailScroll,
+    );
+    await tester.pumpAndSettle();
+    await capture('order-detail-payment');
     await tester.pumpWidget(const SizedBox());
   });
 }

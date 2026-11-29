@@ -58,6 +58,11 @@ class PlacedOrder {
           ? DateTime.tryParse(data['NgayDat'])
           : null,
       receipt = data['HinhThucNhanHang'] as String?,
+      note = data['GhiChu'] is String ? data['GhiChu'] as String : '',
+      productDiscount = cartMoney(data['product_discount']),
+      pointsDiscount = cartMoney(data['points_discount']),
+      earnedPoints = cartMoney(data['XuDaCong']),
+      estimatedPoints = cartMoney(data['estimated_points']),
       items = data['items'] == null
           ? const <OrderLine>[]
           : _records(data['items'], OrderLine.fromJson) {
@@ -72,6 +77,8 @@ class PlacedOrder {
   final Map<String, dynamic> _source;
   final DateTime? placedAt;
   final String? receipt;
+  final String note;
+  final BigInt? productDiscount, pointsDiscount, earnedPoints, estimatedPoints;
   final List<OrderLine> items;
   final BigInt original, discount, total;
   final int status, paymentStatus, paymentMethod;
@@ -104,6 +111,7 @@ class OrderLine {
       quantity = catalogId(data['SoLuong']),
       consultation = data['PhanLoai'] == true,
       available = data['ConHang'] == true,
+      recordedPrice = cartMoney(data['DonGia']),
       price = data['PhanLoai'] == true
           ? null
           : cartMoney(
@@ -115,6 +123,7 @@ class OrderLine {
   final int quantity;
   final bool consultation, available;
   final BigInt? price;
+  final BigInt? recordedPrice;
   bool get needsAdvice => consultation || !available || price == null;
   String get title => packaging.isEmpty ? name : '$name ($packaging)';
 }

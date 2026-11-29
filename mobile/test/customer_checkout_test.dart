@@ -154,7 +154,10 @@ class CheckoutStub extends AuthStubTransport {
         'ticket': 'signed-test-ticket',
       });
     }
-    return result({'code': 'ORDER_READ', 'order': order});
+    return result({
+      'code': path.endsWith('/detail') ? 'ORDER_DETAIL' : 'ORDER_READ',
+      'order': order,
+    });
   }
 }
 
@@ -377,7 +380,8 @@ void main() {
         expect(find.textContaining('2 Vỉ được ưu đãi'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.tap(find.byKey(const ValueKey('checkout-submit')));
-        await tester.pumpAndSettle();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
         expect(find.byKey(const ValueKey('customer-order')), findsOneWidget);
         expect(transport.posts, 1);
         await tester.pumpWidget(const SizedBox());
@@ -591,7 +595,8 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         await tester.tap(find.byKey(const ValueKey('checkout-submit')));
-        await tester.pumpAndSettle();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
         final order = transport.requests.singleWhere(
           (r) => r.method == 'POST' && r.uri.path.endsWith('/orders'),
         );
@@ -626,15 +631,26 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Thanh toán QR'));
+      await tester.tap(find.byKey(const ValueKey('order-open-payment')));
       await tester.pumpAndSettle();
       expect(opened?.fragment, 'signed-test-ticket');
       expect(find.text('Nhà thuốc đã xác nhận thanh toán.'), findsNothing);
       transport.order['TrangThaiThanhToan'] = 1;
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Phương thức thanh toán'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const ValueKey('order-detail-scroll')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
       expect(find.text('Nhà thuốc đã xác nhận thanh toán.'), findsOneWidget);
-      expect(find.text('Thanh toán QR'), findsNothing);
+      expect(find.byKey(const ValueKey('order-open-payment')), findsNothing);
       await tester.pumpWidget(const SizedBox());
     },
   );

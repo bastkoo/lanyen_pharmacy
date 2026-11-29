@@ -364,3 +364,18 @@ riêng biệt đã lưu qua JWT, không cộng tổng số lượng hoặc đế
 - Chọn dòng tư vấn hoặc không đủ tồn hợp lệ: hiển thị thông báo tư vấn và mở màn
   nhắn tin hiện có. Mất phản hồi thêm giỏ/hủy đơn không tự phát lại lệnh ghi.
   Không đổi schema, nghiệp vụ mua lại Web hoặc cơ chế xác thực.
+
+- Danh sách ngoài Mobile xem trước tối đa 3 dòng mỗi đơn; bảng mua lại và chi tiết
+  giữ toàn bộ sản phẩm. Bảng mua lại hiển thị ảnh, hai nút mua cùng hàng và thấp
+  hơn ở cỡ chữ thường; chữ lớn vẫn có không gian cuộn.
+- `GET /api/mobile/checkout/orders/<id>/detail` trả `ORDER_DETAIL` từ dữ liệu
+  đơn sở hữu: `NgayDat`, `GhiChu`, đầy đủ dòng sản phẩm/quy cách/giá đã lưu,
+  `product_discount`, `points_discount`, `estimated_points` (đơn 0–2), `XuDaCong`
+  (đơn đã giao). Chi tiết giảm xu lấy từ `DuLieuHoanTra.points` đã lưu và giá trị
+  xu hiện hành; nếu snapshot cũ thiếu/không nhất quán, hai phần giảm trả null,
+  giao diện vẫn hiển thị tổng giảm đã lưu và không suy đoán phần tách.
+- Tiến trình dùng cùng ý nghĩa trạng thái Web: 0 không tích/không chạy; 1–2
+  đánh dấu các bước đã qua và có vệt chuyển sang bước kế tiếp; 3 tích đủ bốn bước.
+  Tắt chuyển động với reduced motion; không tạo thời gian chuyển trạng thái giả.
+  Địa chỉ/người nhận lấy từ snapshot GhiChu; phí giao hàng chưa lưu không hiện
+  như đã miễn phí, và chỉ XuDaCong xác nhận số xu thực đã cộng.

@@ -394,7 +394,7 @@ class _OrderCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          for (final item in order.items)
+          for (final item in order.items.take(3))
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Row(
@@ -584,6 +584,7 @@ class _OrderImage extends StatelessWidget {
     );
     final uri = Uri.tryParse(item.image);
     return Container(
+      key: ValueKey('order-image-${item.id}'),
       width: 56,
       height: 64,
       padding: const EdgeInsets.all(6),
@@ -650,7 +651,7 @@ class _ReorderSheetState extends State<_ReorderSheet> {
       child: SizedBox(
         height:
             MediaQuery.sizeOf(context).height *
-            (MediaQuery.textScalerOf(context).scale(14) > 21 ? .95 : .9),
+            (MediaQuery.textScalerOf(context).scale(14) > 21 ? .95 : .76),
         child: SafeArea(
           top: false,
           child: Column(
@@ -744,6 +745,8 @@ class _ReorderSheetState extends State<_ReorderSheet> {
                                                       .secondary,
                                           ),
                                         ),
+                                        const SizedBox(width: 12),
+                                        _OrderImage(item: item),
                                         const SizedBox(width: 12),
                                         Expanded(
                                           child: Column(
@@ -859,22 +862,57 @@ class _ReorderSheetState extends State<_ReorderSheet> {
                         child: const Text('Kiểm tra giỏ hàng'),
                       )
                     else ...[
-                      FilledButton(
-                        key: const ValueKey('reorder-buy'),
-                        onPressed: controller.canSubmit
-                            ? () => submit(true)
-                            : null,
-                        child: Text(
-                          controller.busy ? 'Đang kiểm tra…' : 'Mua ngay',
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      OutlinedButton(
-                        key: const ValueKey('reorder-add'),
-                        onPressed: controller.canSubmit
-                            ? () => submit(false)
-                            : null,
-                        child: const Text('Thêm vào giỏ hàng'),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: FilledButton(
+                              key: const ValueKey('reorder-buy'),
+                              style: FilledButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 12,
+                                ),
+                                textStyle: Theme.of(context)
+                                    .textTheme
+                                    .labelLarge
+                                    ?.copyWith(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                              ),
+                              onPressed: controller.canSubmit
+                                  ? () => submit(true)
+                                  : null,
+                              child: Text(
+                                controller.busy ? 'Đang kiểm tra…' : 'Mua ngay',
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: OutlinedButton(
+                              key: const ValueKey('reorder-add'),
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 12,
+                                ),
+                                textStyle: Theme.of(context)
+                                    .textTheme
+                                    .labelLarge
+                                    ?.copyWith(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                              ),
+                              onPressed: controller.canSubmit
+                                  ? () => submit(false)
+                                  : null,
+                              child: const Text('Thêm vào giỏ hàng'),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ],

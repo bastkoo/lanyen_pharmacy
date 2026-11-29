@@ -396,6 +396,24 @@ class CheckoutApi {
     }
   }
 
+  Future<PlacedOrder> orderDetail(String id) async {
+    final data = await _authorized(
+      () => auth.client.get(
+        'mobile/checkout/orders/$id/detail',
+        authorized: true,
+      ),
+    );
+    try {
+      final order = PlacedOrder.fromJson(_record(data['order']));
+      if (data['code'] != 'ORDER_DETAIL' || order.id != id) {
+        throw const FormatException();
+      }
+      return order;
+    } on FormatException {
+      throw const ApiException(ApiFailure.response);
+    }
+  }
+
   Future<List<PlacedOrder>> orders({int page = 1}) async {
     final data = await _authorized(
       () => auth.client.get(
