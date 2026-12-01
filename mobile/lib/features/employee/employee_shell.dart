@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_roles.dart';
+import '../../core/network/api.dart';
+import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../account/account_screen.dart';
 import '../auth/auth_controller.dart';
 import 'employee_home_screen.dart';
+import 'employee_orders_screen.dart';
+import 'employee_order_detail_screen.dart';
+import 'employee_orders_controller.dart';
 
 class EmployeeShellColors {
   EmployeeShellColors._();
@@ -12,7 +17,7 @@ class EmployeeShellColors {
   static const background = AppColors.background;
   // Nền thanh tiêu đề nhận diện nhà thuốc.
   static const headerBackground = AppColors.appBarBackground;
-  // Chữ và nút Trang chủ trên thanh tiêu đề.
+  // Chữ trên thanh tiêu đề.
   static const headerForeground = AppColors.appBarForeground;
   // Tiêu đề màn tính năng đang chuẩn bị.
   static const workspaceTitle = AppColors.textPrimary;
@@ -50,6 +55,10 @@ class EmployeeShellColors {
   static const badgeBackground = AppColors.error;
   // Chữ huy hiệu số đơn/tin nhắn mới.
   static const badgeText = AppColors.surface;
+  // Lỗi tải chi tiết đơn từ máy chủ.
+  static const readError = AppColors.error;
+  // Vòng chờ tải chi tiết đơn.
+  static const readProgress = AppColors.primary;
 }
 
 enum _EmployeeDestination {
@@ -64,26 +73,82 @@ enum _EmployeeDestination {
   final IconData icon, selectedIcon;
 }
 
-// Chỉ giao diện. Chưa gọi API nghiệp vụ, tạo đơn hay thay đổi trạng thái đơn.
+// Dữ liệu thật qua JWT; homeData chỉ được inject cho kiểm thử/ảnh dựng cô lập.
 class EmployeeShell extends StatefulWidget {
-  const EmployeeShell({
-    super.key,
-    required this.controller,
-    this.homeData = const EmployeeHomeData(),
-  });
+  const EmployeeShell({super.key, required this.controller, this.homeData});
   final AuthController controller;
-  final EmployeeHomeData homeData;
+  final EmployeeHomeData? homeData;
   @override
   State<EmployeeShell> createState() => _EmployeeShellState();
 }
 
 class _EmployeeShellState extends State<EmployeeShell> {
-  _EmployeeDestination? destination;
-  void home() => setState(() => destination = null);
-  void select(_EmployeeDestination value) =>
-      setState(() => destination = value);
+  late final EmployeeOrdersController? ordersController;
   @override
-  Widget build(BuildContext context) {
+  void initState() {
+    super.initState();
+    ordersController = widget.homeData == null
+        ? EmployeeOrdersController(widget.controller)
+        : null;
+    ordersController?.loadHome();
+  }
+
+  @override
+  void dispose() {
+    ordersController?.dispose();
+    super.dispose();
+  }
+
+  EmployeeHomeData get data =>
+      widget.homeData ??
+      EmployeeHomeData(
+        pendingOrderCount: ordersController!.pendingCount,
+        orders: ordersController!.homeOrders,
+      );
+  _EmployeeDestination? destination;
+  void home() {
+    setState(() => destination = null);
+    ordersController?.loadHome();
+  }
+
+  void select(_EmployeeDestination value) {
+    setState(() => destination = value);
+    if (value == _EmployeeDestination.orders && ordersController != null) {
+      if (ordersController!.status != 'processing') {
+        ordersController!.filter('processing');
+      } else {
+        ordersController!.load(reset: true);
+      }
+    }
+  }
+
+  void openOrder(EmployeeOrderPreview order) {
+    final user = widget.controller.user;
+    if (widget.controller.stage != AuthStage.authenticated ||
+        user?.role != AppRole.employee) {
+      return;
+    }
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => _EmployeeOrderRoute(
+          controller: widget.controller,
+          owner: user!.id,
+          order: order,
+          api: ordersController?.api,
+          onAccessDenied: ordersController?.handleAccessFailure,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => ordersController == null
+      ? buildShell(context)
+      : ListenableBuilder(
+          listenable: ordersController!,
+          builder: (context, _) => buildShell(context),
+        );
+  Widget buildShell(BuildContext context) {
     final user = widget.controller.user;
     if (widget.controller.stage != AuthStage.authenticated ||
         user?.role != AppRole.employee) {
@@ -92,21 +157,30 @@ class _EmployeeShellState extends State<EmployeeShell> {
     final content = switch (destination) {
       null => EmployeeHomeScreen(
         userName: user!.name,
-        data: widget.homeData,
+        data: data,
+        loading: ordersController?.homeLoading ?? false,
+        error: ordersController?.homeError,
+        onRefresh: ordersController?.loadHome,
         onOrders: () => select(_EmployeeDestination.orders),
         onMessages: () => select(_EmployeeDestination.messages),
       ),
-      _EmployeeDestination.orders => ListView(
-        key: const ValueKey('employee-orders'),
-        padding: const EdgeInsets.all(20),
-        children: [
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
-              child: EmployeePendingOrders(data: widget.homeData),
-            ),
-          ),
-        ],
+      _EmployeeDestination.orders => EmployeeOrdersScreen(
+        orders: ordersController == null
+            ? data.orders
+            : ordersController!.orders,
+        onOrder: openOrder,
+        loading: ordersController?.loading ?? false,
+        error: ordersController?.error,
+        total: ordersController?.total,
+        hasMore: ordersController?.hasMore ?? false,
+        onFilter: ordersController?.filter,
+        onRefresh: ordersController == null
+            ? null
+            : () => ordersController!.load(reset: true),
+        onMore: ordersController == null
+            ? null
+            : () => ordersController!.load(),
+        onRetry: ordersController?.retry,
       ),
       _EmployeeDestination.messages => const _EmployeeWorkspace(
         key: ValueKey('employee-messages'),
@@ -147,20 +221,18 @@ class _EmployeeShellState extends State<EmployeeShell> {
         appBar: destination == _EmployeeDestination.account
             ? null
             : AppBar(
+                automaticallyImplyLeading: false,
                 leading: destination == null
-                    ? Icon(
-                        Icons.local_pharmacy_outlined,
-                        color: AppColors.resolveHeader(
-                          context,
-                          EmployeeShellColors.headerForeground,
+                    ? Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 0, 12),
+                        child: Image.asset(
+                          'assets/images/logo.png',
+                          key: const ValueKey('employee-brand-logo'),
+                          fit: BoxFit.contain,
+                          excludeFromSemantics: true,
                         ),
                       )
-                    : IconButton(
-                        key: const ValueKey('employee-home-button'),
-                        tooltip: 'Trang chủ nhân viên',
-                        onPressed: home,
-                        icon: const Icon(Icons.home_outlined),
-                      ),
+                    : null,
                 title: Text(destination?.label ?? 'Lan Yến Pharmacy'),
                 backgroundColor: AppColors.resolveHeader(
                   context,
@@ -174,8 +246,138 @@ class _EmployeeShellState extends State<EmployeeShell> {
         body: SafeArea(top: false, bottom: false, child: content),
         bottomNavigationBar: _EmployeeNavigation(
           selected: destination,
-          data: widget.homeData,
+          data: data,
           onSelect: select,
+        ),
+      ),
+    );
+  }
+}
+
+// Đóng chi tiết và ẩn dữ liệu khách ngay khi phiên hoặc vai trò thay đổi.
+class _EmployeeOrderRoute extends StatelessWidget {
+  const _EmployeeOrderRoute({
+    required this.controller,
+    required this.owner,
+    required this.order,
+    this.api,
+    this.onAccessDenied,
+  });
+  final AuthController controller;
+  final int owner;
+  final EmployeeOrderPreview order;
+  final EmployeeOrdersApi? api;
+  final ValueChanged<ApiException>? onAccessDenied;
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) {
+      if (controller.stage == AuthStage.authenticated &&
+          controller.user?.id == owner &&
+          controller.user?.role == AppRole.employee) {
+        return api == null
+            ? EmployeeOrderDetailScreen(order: order)
+            : _EmployeeLiveOrderDetail(
+                api: api!,
+                id: order.id!,
+                onAccessDenied: onAccessDenied,
+              );
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) {
+          Navigator.of(context).popUntil((route) => route.isFirst);
+        }
+      });
+      return const SizedBox.shrink();
+    },
+  );
+}
+
+class _EmployeeLiveOrderDetail extends StatefulWidget {
+  const _EmployeeLiveOrderDetail({
+    required this.api,
+    required this.id,
+    this.onAccessDenied,
+  });
+  final EmployeeOrdersApi api;
+  final String id;
+  final ValueChanged<ApiException>? onAccessDenied;
+  @override
+  State<_EmployeeLiveOrderDetail> createState() =>
+      _EmployeeLiveOrderDetailState();
+}
+
+class _EmployeeLiveOrderDetailState extends State<_EmployeeLiveOrderDetail> {
+  EmployeeOrderPreview? order;
+  String? error;
+  Future<void>? pending;
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() => pending ??= fetch().whenComplete(() => pending = null);
+  Future<void> fetch() async {
+    setState(() => error = null);
+    try {
+      final value = await widget.api.detail(widget.id);
+      if (mounted) setState(() => order = value);
+    } on ApiException catch (failure) {
+      if (!mounted) return;
+      if (failure.status == 401 || failure.status == 403) {
+        widget.onAccessDenied?.call(failure);
+      }
+      setState(() {
+        if (failure.status == 401 ||
+            failure.status == 403 ||
+            failure.status == 404) {
+          order = null;
+        }
+        error = failure.code == 'ORDER_NOT_FOUND'
+            ? 'Đơn hàng không còn khả dụng.'
+            : failure.message;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (order != null) {
+      return EmployeeOrderDetailScreen(
+        order: order!,
+        onRefresh: load,
+        error: error,
+      );
+    }
+    return Scaffold(
+      appBar: AppBar(title: const Text('Chi tiết đơn hàng')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          children: [
+            if (error == null)
+              CircularProgressIndicator(
+                color: AppColors.resolve(
+                  context,
+                  EmployeeShellColors.readProgress,
+                ),
+              ),
+            const SizedBox(height: 16),
+            Text(
+              error ?? 'Đang tải chi tiết đơn hàng…',
+              style: TextStyle(
+                color: AppColors.resolve(
+                  context,
+                  error == null
+                      ? EmployeeShellColors.workspaceDescription
+                      : EmployeeShellColors.readError,
+                ),
+              ),
+            ),
+            if (error != null)
+              TextButton(onPressed: load, child: const Text('Thử lại')),
+          ],
         ),
       ),
     );

@@ -487,3 +487,34 @@ Có thể lặp lại bằng `tool/test_android_navigation.ps1 -DeviceId DEVICE_
 mobile: script tạo host trong build/navigation_fixture, dùng application ID
 `vn.lanyenpharmacy.navigation_fixture`, assets giống app và SDK integration_test.
 Không sửa pubspec/Gradle của app chính, không gọi Backend hoặc dùng dữ liệu thật.
+
+## Đọc đơn khách hàng cho nhân viên Mobile — 01/12/2026
+
+Các endpoint mới dưới đây chỉ dùng `Authorization: Bearer <access_token>`.
+Mỗi request kiểm tra lại tài khoản đang hoạt động và `VaiTro=1` trong Backend;
+không nhận phiên cookie Web, không cấp quyền kế thừa cho vai trò 2.
+API Web `/api/employee/orders` và nghiệp vụ ghi đơn không thay đổi.
+
+| Method | Endpoint | Dữ liệu trả về |
+|---|---|---|
+| GET | `/api/mobile/employee/home` | `EMPLOYEE_HOME`, `pending_count` tổng đơn trạng thái 1 và `items` tối đa 5 đơn trạng thái 1 mới nhất |
+| GET | `/api/mobile/employee/orders?status=processing&page=1&per_page=20` | `EMPLOYEE_ORDERS_LISTED`, `items`, `total`, `page`, `per_page`, `pages`, `status` |
+| GET | `/api/mobile/employee/orders/<id>/detail` | `EMPLOYEE_ORDER_DETAIL`, `order` chứa đầy đủ dòng sản phẩm và giá đã lưu |
+
+`status` chỉ nhận `processing` (0, 1) hoặc `shipping` (2). `page` từ 1 đến
+2147483647, `per_page` từ 1 đến 50; mặc định 20. Danh sách sắp xếp mới nhất trước
+theo `NgayDat`, sau đó `MaDonHang`. Từ chối query lặp/trường lạ và mọi query của
+home/detail. Chỉ có GET/OPTIONS, không thêm mutation hoặc migration.
+
+Mỗi đơn dùng serializer nghiệp vụ nhân viên hiện có: `MaDonHang`, các số tiền
+truyền dạng chuỗi để giữ BIGINT; `NgayDat` ISO có offset +07:00; `KhachHang`
+chứa `HoTen`, `SDT`; trạng thái đơn/thanh toán và phương thức thanh toán giữ
+nguyên mã hiện hành. `GhiChu` giữ snapshot người nhận, địa chỉ và ghi chú đã lưu.
+Chi tiết có `items` gồm tên, ảnh `HinhAnh`, đơn vị, số lượng, `DonGia`, `ThanhTien`.
+Mobile hiển thị giá lịch sử, không thay bằng giá bán hiện tại.
+
+Mọi phản hồi dùng `Cache-Control: no-store`. Lỗi gồm `UNAUTHENTICATED`,
+`TOKEN_EXPIRED`, `FORBIDDEN`, `ACCOUNT_LOCKED`, `INVALID_REQUEST`,
+`ORDER_NOT_FOUND`, `DATABASE_UNAVAILABLE`; không trả lỗi DB thô.
+Mobile dùng cơ chế refresh JWT chung, bỏ phản hồi bộ lọc/phiên cũ, hỗ trợ tải lại
+và tải thêm. Tin nhắn chưa được nối API trong phạm vi đọc đơn này.

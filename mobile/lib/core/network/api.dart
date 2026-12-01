@@ -8,12 +8,75 @@ import '../../models/customer_cart.dart';
 import '../../models/rewards.dart';
 import '../../models/checkout.dart';
 import '../../models/account.dart';
+import '../../models/employee_order.dart';
 import 'api_client.dart';
 import 'api_exception.dart';
 
 // ============================================================
 // API XÁC THỰC MOBILE JWT — không sử dụng /api/auth của Website.
 // ============================================================
+class EmployeeOrdersApi {
+  EmployeeOrdersApi(this.auth);
+  final AuthApi auth;
+  Future<Map<String, dynamic>> _get(
+    String path, [
+    Map<String, String>? query,
+  ]) async {
+    Future<Map<String, dynamic>> send() =>
+        auth.client.get(path, authorized: true, queryParameters: query);
+    try {
+      return await send();
+    } on ApiException catch (failure) {
+      if (failure.status != 401 || failure.code != 'TOKEN_EXPIRED') rethrow;
+      await auth.refresh();
+      return send();
+    }
+  }
+
+  Future<EmployeeOrderPage> orders({
+    String status = 'processing',
+    int page = 1,
+  }) async {
+    final data = await _get('mobile/employee/orders', {
+      'status': status,
+      'page': '$page',
+      'per_page': '20',
+    });
+    try {
+      return EmployeeOrderPage.fromJson(data, page, status);
+    } on FormatException {
+      throw const ApiException(ApiFailure.response);
+    }
+  }
+
+  Future<EmployeeHomeResponse> home() async {
+    final data = await _get('mobile/employee/home');
+    try {
+      return EmployeeHomeResponse.fromJson(data);
+    } on FormatException {
+      throw const ApiException(ApiFailure.response);
+    }
+  }
+
+  Future<EmployeeOrderPreview> detail(String id) async {
+    if (!RegExp(r'^[1-9]\d{0,18}$').hasMatch(id)) {
+      throw const ApiException(ApiFailure.response);
+    }
+    final data = await _get('mobile/employee/orders/$id/detail');
+    try {
+      if (data['code'] != 'EMPLOYEE_ORDER_DETAIL' ||
+          data['order'] is! Map<String, dynamic>) {
+        throw const FormatException();
+      }
+      final result = EmployeeOrderPreview.fromJson(data['order'], detail: true);
+      if (result.id != id) throw const FormatException();
+      return result;
+    } on FormatException {
+      throw const ApiException(ApiFailure.response);
+    }
+  }
+}
+
 class AuthApi {
   AuthApi(this.client);
   final ApiClient client;

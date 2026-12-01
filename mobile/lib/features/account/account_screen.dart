@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/network/api.dart';
+import '../../core/constants/app_roles.dart';
 import '../../core/storage/checkout_storage.dart';
 import '../../core/theme/app_colors.dart';
 
@@ -31,8 +32,6 @@ class AccountColors {
   static const header = AppColors.appBarBackground;
   // Tên, số điện thoại và xu trên Appbar.
   static const headerText = AppColors.appBarForeground;
-  // Nút về trang chủ khi tài khoản được mở trong shell nhân viên.
-  static const homeIcon = AppColors.appBarForeground;
   // Bề mặt các nhóm tài khoản và chính sách.
   static const surface = AppColors.surface;
   // Tiêu đề mục và nội dung chính.
@@ -199,19 +198,7 @@ class _AccountScreenState extends State<AccountScreen> {
         return Scaffold(
           backgroundColor: AppColors.resolve(context, AccountColors.background),
           appBar: AppBar(
-            leading: widget.onHome == null
-                ? null
-                : IconButton(
-                    tooltip: 'Trang chủ nhân viên',
-                    onPressed: widget.onHome,
-                    icon: Icon(
-                      Icons.home_outlined,
-                      color: AppColors.resolveHeader(
-                        context,
-                        AccountColors.homeIcon,
-                      ),
-                    ),
-                  ),
+            automaticallyImplyLeading: widget.onHome == null,
             backgroundColor: AppColors.resolveHeader(
               context,
               AccountColors.header,
@@ -431,6 +418,13 @@ class _AccountScreenState extends State<AccountScreen> {
                 const SizedBox(height: 12),
                 _AccountGroup(
                   children: [
+                    if (user.role == AppRole.employee && widget.onHome != null)
+                      _AccountMenu(
+                        key: const ValueKey('account-employee-home-entry'),
+                        icon: Icons.badge_outlined,
+                        title: 'Trang nhân viên',
+                        onTap: widget.onHome!,
+                      ),
                     _AccountMenu(
                       key: const ValueKey('account-profile-entry'),
                       icon: Icons.person_outline,

@@ -1,0 +1,215 @@
+import 'checkout.dart';
+import 'customer_cart.dart';
+
+// Dữ liệu đơn nhân viên từ API JWT; giữ giá đã lưu bằng số nguyên chính xác.
+class EmployeeOrderPreview {
+  const EmployeeOrderPreview({
+    required this.reference,
+    required this.customerName,
+    required this.createdAt,
+    required this.status,
+    this.customerPhone,
+    this.total,
+    this.original,
+    this.discount,
+    this.paymentMethod,
+    this.paymentStatus,
+    this.receipt,
+    this.recipient,
+    this.recipientPhone,
+    this.address,
+    this.note,
+    this.items,
+    this.id,
+  });
+  final String reference, customerName;
+  final String? id;
+  final DateTime createdAt;
+  final int status;
+  final String? customerPhone,
+      receipt,
+      recipient,
+      recipientPhone,
+      address,
+      note;
+  final BigInt? total, original, discount;
+  final int? paymentMethod, paymentStatus;
+  final List<OrderLine>? items;
+
+  factory EmployeeOrderPreview.fromJson(
+    Map<String, dynamic> data, {
+    bool detail = false,
+  }) {
+    final id = data['MaDonHang'];
+    final status = data['TrangThaiDonHang'];
+    final method = data['PhuongThucThanhToan'];
+    final payment = data['TrangThaiThanhToan'];
+    final date = data['NgayDat'] is String
+        ? DateTime.tryParse(data['NgayDat'])
+        : null;
+    if (id is! String ||
+        !RegExp(r'^[1-9]\d{0,18}$').hasMatch(id) ||
+        BigInt.parse(id) > BigInt.parse('9223372036854775807') ||
+        status is! int ||
+        status < 0 ||
+        status > 5 ||
+        method is! int ||
+        ![0, 1].contains(method) ||
+        payment is! int ||
+        ![0, 1].contains(payment) ||
+        date == null ||
+        (data['items'] != null && data['items'] is! List) ||
+        (detail && data['items'] is! List)) {
+      throw const FormatException();
+    }
+    final customer = data['KhachHang'];
+    if (customer != null && customer is! Map<String, dynamic>) {
+      throw const FormatException();
+    }
+    String? text(dynamic value) {
+      if (value == null) return null;
+      if (value is! String) throw const FormatException();
+      return value;
+    }
+
+    BigInt money(String key) =>
+        cartMoney(data[key]) ?? (throw const FormatException());
+    final rawNote = text(data['GhiChu']) ?? '';
+    final lines = rawNote.split('\n');
+    String? recipient, phone, address, receipt;
+    var note = rawNote;
+    if (lines.length >= 2 &&
+        lines.first.startsWith('Người nhận: ') &&
+        (lines[1].startsWith('Giao tận nơi: ') ||
+            lines[1].startsWith('Nhận tại nhà thuốc: '))) {
+      final raw = lines.first.substring('Người nhận: '.length);
+      final divider = raw.lastIndexOf(' · ');
+      recipient = divider < 0 ? raw : raw.substring(0, divider);
+      phone = divider < 0 ? null : raw.substring(divider + 3);
+      receipt = lines[1].startsWith('Giao tận nơi: ') ? 'delivery' : 'pickup';
+      address = lines[1].substring(
+        (receipt == 'delivery' ? 'Giao tận nơi: ' : 'Nhận tại nhà thuốc: ')
+            .length,
+      );
+      note = lines.skip(2).join('\n');
+    }
+    return EmployeeOrderPreview(
+      id: id,
+      reference: '#$id',
+      customerName: text(customer?['HoTen']) ?? '',
+      customerPhone: text(customer?['SDT']),
+      createdAt: date,
+      status: status,
+      total: money('TongThanhToan'),
+      original: money('TongTien'),
+      discount: money('TienGiamGia'),
+      paymentMethod: method,
+      paymentStatus: payment,
+      recipient: recipient,
+      recipientPhone: phone,
+      address: address,
+      receipt: receipt,
+      note: note,
+      items: data['items'] == null
+          ? null
+          : List.unmodifiable(
+              (data['items'] as List).map((item) {
+                if (item is! Map<String, dynamic>) {
+                  throw const FormatException();
+                }
+                return OrderLine.fromJson(item);
+              }),
+            ),
+    );
+  }
+
+  bool get waiting => status == 0 || status == 1;
+  String get statusLabel => switch (status) {
+    0 || 1 => 'Đang chờ xử lý',
+    2 => 'Đang giao',
+    3 => 'Đã giao',
+    4 => 'Đã hủy',
+    5 => 'Đổi trả',
+    _ => 'Chưa có thông tin trạng thái',
+  };
+  String get paymentLabel => switch (paymentMethod) {
+    0 => receipt == 'delivery' ? 'Thanh toán khi nhận hàng (COD)' : 'Tiền mặt',
+    1 => 'Chuyển khoản (QR)',
+    _ => 'Chưa có thông tin',
+  };
+  String get paymentStatusLabel => switch (paymentStatus) {
+    0 => 'Chưa thanh toán',
+    1 => 'Đã thanh toán',
+    _ => 'Chưa có thông tin',
+  };
+  String get receiptLabel => switch (receipt) {
+    'pickup' => 'Nhận tại nhà thuốc',
+    'delivery' => 'Giao hàng tận nơi',
+    _ => 'Chưa có thông tin',
+  };
+  String get placedAtLabel {
+    // ISO có offset được Dart chuẩn hóa UTC; luôn hiển thị giờ Việt Nam.
+    final date = createdAt.isUtc
+        ? createdAt.add(const Duration(hours: 7))
+        : createdAt;
+    String two(int value) => value.toString().padLeft(2, '0');
+    return '${two(date.hour)}:${two(date.minute)} · '
+        '${two(date.day)}/${two(date.month)}/${date.year}';
+  }
+}
+
+class EmployeeOrderPage {
+  EmployeeOrderPage.fromJson(
+    Map<String, dynamic> data,
+    int requestedPage,
+    String status,
+  ) {
+    if (data['code'] != 'EMPLOYEE_ORDERS_LISTED' ||
+        data['items'] is! List ||
+        data['page'] != requestedPage ||
+        data['status'] != status ||
+        data['total'] is! int ||
+        data['total'] < 0 ||
+        data['pages'] is! int ||
+        data['pages'] < 0) {
+      throw const FormatException();
+    }
+    items = List.unmodifiable(
+      (data['items'] as List).map((item) {
+        if (item is! Map<String, dynamic>) throw const FormatException();
+        final order = EmployeeOrderPreview.fromJson(item);
+        if (status == 'processing' ? !order.waiting : order.status != 2) {
+          throw const FormatException();
+        }
+        return order;
+      }),
+    );
+    total = data['total'];
+    pages = data['pages'];
+  }
+  late final List<EmployeeOrderPreview> items;
+  late final int total, pages;
+}
+
+class EmployeeHomeResponse {
+  EmployeeHomeResponse.fromJson(Map<String, dynamic> data) {
+    if (data['code'] != 'EMPLOYEE_HOME' ||
+        data['pending_count'] is! int ||
+        data['pending_count'] < 0 ||
+        data['items'] is! List ||
+        data['items'].length > 5) {
+      throw const FormatException();
+    }
+    count = data['pending_count'];
+    orders = List.unmodifiable(
+      (data['items'] as List).map((item) {
+        if (item is! Map<String, dynamic>) throw const FormatException();
+        final order = EmployeeOrderPreview.fromJson(item);
+        if (order.status != 1) throw const FormatException();
+        return order;
+      }),
+    );
+  }
+  late final int count;
+  late final List<EmployeeOrderPreview> orders;
+}

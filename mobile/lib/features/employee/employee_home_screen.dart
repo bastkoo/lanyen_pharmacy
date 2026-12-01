@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../models/employee_order.dart';
+
+export '../../models/employee_order.dart' show EmployeeOrderPreview;
 
 class EmployeeHomeColors {
   EmployeeHomeColors._();
@@ -46,6 +49,10 @@ class EmployeeHomeColors {
   static const inboxIcon = AppColors.primaryDark;
   // Nền lời nhắc mở hộp thư.
   static const inboxBackground = AppColors.surface;
+  // Lỗi tải dữ liệu tổng quan nhân viên.
+  static const readError = AppColors.error;
+  // Chỉ báo tải tổng quan và kéo làm mới.
+  static const readProgress = AppColors.primary;
 }
 
 // Dữ liệu trình bày của giao diện nhân viên, chưa ánh xạ một API mới.
@@ -68,18 +75,6 @@ class EmployeeHomeData {
   }
 }
 
-class EmployeeOrderPreview {
-  const EmployeeOrderPreview({
-    required this.reference,
-    required this.customerName,
-    required this.createdAt,
-    required this.status,
-  });
-  final String reference, customerName;
-  final DateTime createdAt;
-  final int status;
-}
-
 class EmployeeHomeScreen extends StatelessWidget {
   const EmployeeHomeScreen({
     super.key,
@@ -87,158 +82,200 @@ class EmployeeHomeScreen extends StatelessWidget {
     required this.data,
     required this.onOrders,
     required this.onMessages,
+    this.loading = false,
+    this.error,
+    this.onRefresh,
   });
   final String userName;
   final EmployeeHomeData data;
   final VoidCallback onOrders, onMessages;
+  final bool loading;
+  final String? error;
+  final Future<void> Function()? onRefresh;
   @override
-  Widget build(BuildContext context) => ListView(
-    key: const ValueKey('employee-home'),
-    padding: const EdgeInsets.all(20),
-    children: [
-      Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Nhân viên',
-                key: const ValueKey('shell-employee'),
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.resolve(context, EmployeeHomeColors.accent),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Semantics(
-                header: true,
-                child: Text(
-                  'Xin chào, $userName',
+  Widget build(BuildContext context) => RefreshIndicator(
+    color: AppColors.resolve(context, EmployeeHomeColors.readProgress),
+    onRefresh: onRefresh ?? () async {},
+    child: ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      key: const ValueKey('employee-home'),
+      padding: const EdgeInsets.all(20),
+      children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (loading)
+                  LinearProgressIndicator(
+                    color: AppColors.resolve(
+                      context,
+                      EmployeeHomeColors.readProgress,
+                    ),
+                  ),
+                if (error != null) ...[
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      data.orders == null
+                          ? error!
+                          : 'Chưa thể cập nhật. Đang hiển thị dữ liệu lần tải trước. $error',
+                      style: TextStyle(
+                        color: AppColors.resolve(
+                          context,
+                          EmployeeHomeColors.readError,
+                        ),
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: loading ? null : onRefresh,
+                    child: const Text('Thử lại'),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                Text(
+                  'Nhân viên',
+                  key: const ValueKey('shell-employee'),
                   style: TextStyle(
-                    fontSize: 24,
-                    height: 1.35,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: AppColors.resolve(
                       context,
-                      EmployeeHomeColors.heading,
+                      EmployeeHomeColors.accent,
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Cùng Lan Yến chăm sóc từng yêu cầu.',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppColors.resolve(
-                    context,
-                    EmployeeHomeColors.supporting,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final stacked =
-                      constraints.maxWidth < 300 ||
-                      MediaQuery.textScalerOf(context).scale(16) > 22;
-                  final orders = _WorkMetric(
-                    label: 'Đơn chờ xử lý',
-                    count: data.pendingOrderCount,
-                    icon: Icons.receipt_long_outlined,
-                    isOrders: true,
-                    onTap: onOrders,
-                  );
-                  final messages = _WorkMetric(
-                    label: 'Tin nhắn đến',
-                    count: data.incomingMessageCount,
-                    icon: Icons.mark_chat_unread_outlined,
-                    isOrders: false,
-                    onTap: onMessages,
-                  );
-                  return stacked
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            orders,
-                            const SizedBox(height: 12),
-                            messages,
-                          ],
-                        )
-                      : IntrinsicHeight(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(child: orders),
-                              const SizedBox(width: 12),
-                              Expanded(child: messages),
-                            ],
-                          ),
-                        );
-                },
-              ),
-              const SizedBox(height: 28),
-              EmployeePendingOrders(
-                data: data,
-                preview: true,
-                onViewAll: onOrders,
-              ),
-              const SizedBox(height: 20),
-              Material(
-                color: AppColors.resolve(
-                  context,
-                  EmployeeHomeColors.inboxBackground,
-                ),
-                borderRadius: BorderRadius.circular(12),
-                child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  leading: Icon(
-                    Icons.forum_outlined,
-                    color: AppColors.resolve(
-                      context,
-                      EmployeeHomeColors.inboxIcon,
-                    ),
-                  ),
-                  title: Text(
-                    'Mở hộp thư',
+                const SizedBox(height: 8),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Xin chào, $userName',
                     style: TextStyle(
-                      fontWeight: FontWeight.w500,
+                      fontSize: 24,
+                      height: 1.35,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.resolve(
                         context,
                         EmployeeHomeColors.heading,
                       ),
                     ),
                   ),
-                  subtitle: Text(
-                    'Theo dõi trao đổi với khách hàng',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.resolve(
-                        context,
-                        EmployeeHomeColors.supporting,
-                      ),
-                    ),
-                  ),
-                  trailing: Icon(
-                    Icons.chevron_right,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Cùng Lan Yến chăm sóc từng yêu cầu.',
+                  style: TextStyle(
+                    fontSize: 14,
                     color: AppColors.resolve(
                       context,
-                      EmployeeHomeColors.inboxIcon,
+                      EmployeeHomeColors.supporting,
                     ),
                   ),
-                  onTap: onMessages,
                 ),
-              ),
-            ],
+                const SizedBox(height: 24),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final stacked =
+                        constraints.maxWidth < 300 ||
+                        MediaQuery.textScalerOf(context).scale(16) > 22;
+                    final orders = _WorkMetric(
+                      label: 'Đơn chờ xử lý',
+                      count: data.pendingOrderCount,
+                      icon: Icons.receipt_long_outlined,
+                      isOrders: true,
+                      onTap: onOrders,
+                    );
+                    final messages = _WorkMetric(
+                      label: 'Tin nhắn đến',
+                      count: data.incomingMessageCount,
+                      icon: Icons.mark_chat_unread_outlined,
+                      isOrders: false,
+                      onTap: onMessages,
+                    );
+                    return stacked
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              orders,
+                              const SizedBox(height: 12),
+                              messages,
+                            ],
+                          )
+                        : IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(child: orders),
+                                const SizedBox(width: 12),
+                                Expanded(child: messages),
+                              ],
+                            ),
+                          );
+                  },
+                ),
+                const SizedBox(height: 28),
+                EmployeePendingOrders(
+                  data: data,
+                  preview: true,
+                  onViewAll: onOrders,
+                ),
+                const SizedBox(height: 20),
+                Material(
+                  color: AppColors.resolve(
+                    context,
+                    EmployeeHomeColors.inboxBackground,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    leading: Icon(
+                      Icons.forum_outlined,
+                      color: AppColors.resolve(
+                        context,
+                        EmployeeHomeColors.inboxIcon,
+                      ),
+                    ),
+                    title: Text(
+                      'Mở hộp thư',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.resolve(
+                          context,
+                          EmployeeHomeColors.heading,
+                        ),
+                      ),
+                    ),
+                    subtitle: Text(
+                      'Theo dõi trao đổi với khách hàng',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.resolve(
+                          context,
+                          EmployeeHomeColors.supporting,
+                        ),
+                      ),
+                    ),
+                    trailing: Icon(
+                      Icons.chevron_right,
+                      color: AppColors.resolve(
+                        context,
+                        EmployeeHomeColors.inboxIcon,
+                      ),
+                    ),
+                    onTap: onMessages,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-    ],
+      ],
+    ),
   );
 }
 
@@ -476,8 +513,6 @@ class _WaitingOrderRow extends StatelessWidget {
   final EmployeeOrderPreview order;
   @override
   Widget build(BuildContext context) {
-    final date = order.createdAt;
-    String two(int value) => value.toString().padLeft(2, '0');
     return Padding(
       key: ValueKey('employee-order-${order.reference}'),
       padding: const EdgeInsets.all(16),
@@ -538,7 +573,7 @@ class _WaitingOrderRow extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '${two(date.hour)}:${two(date.minute)} · ${two(date.day)}/${two(date.month)}/${date.year}',
+            order.placedAtLabel,
             style: TextStyle(
               fontSize: 12,
               color: AppColors.resolve(context, EmployeeHomeColors.supporting),

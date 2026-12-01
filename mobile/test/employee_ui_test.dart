@@ -68,6 +68,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('employee-home')), findsOneWidget);
+    expect(find.byKey(const ValueKey('employee-brand-logo')), findsOneWidget);
+    expect(find.byIcon(Icons.home_outlined), findsNothing);
     expect(find.text('—'), findsNWidgets(2));
     expect(find.text('Chưa có dữ liệu đơn hàng'), findsOneWidget);
     final initialRequests = transport.requests.length;
@@ -77,12 +79,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('employee-view-all-orders')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('employee-orders')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('employee-home-button')));
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('employee-home')), findsOneWidget);
     for (var i = 0; i < 4; i++) {
       await tester.tap(find.byKey(ValueKey('employee-tab-$i')));
       await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.home_outlined), findsNothing);
       expect(
         find.byKey(
           ValueKey(
@@ -100,14 +103,29 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('employee-home')), findsOneWidget);
     }
-    // Đổi các tab UI không gửi thêm request nghiệp vụ hay thao tác ghi.
-    expect(transport.requests.length, initialRequests);
+    // Các tab có thể đọc dữ liệu JWT mới; không gửi thao tác ghi nghiệp vụ.
+    expect(
+      transport.requests
+          .skip(initialRequests)
+          .every(
+            (request) =>
+                request.method == 'GET' &&
+                request.uri.path.startsWith('/api/mobile/employee/'),
+          ),
+      isTrue,
+    );
     await tester.tap(find.byKey(const ValueKey('employee-tab-4')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('customer-account')), findsOneWidget);
-    await tester.tap(find.byTooltip('Trang chủ nhân viên'));
+    expect(find.byIcon(Icons.home_outlined), findsNothing);
+    final employeeHome = find.byKey(
+      const ValueKey('account-employee-home-entry'),
+    );
+    await tester.ensureVisible(employeeHome);
+    await tester.tap(employeeHome);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('employee-home')), findsOneWidget);
+    expect(find.byKey(const ValueKey('employee-brand-logo')), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
@@ -156,7 +174,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('employee-view-all-orders')));
       await tester.pumpAndSettle();
       expect(
-        find.byKey(const ValueKey('employee-order-DH-TEST-01')),
+        find.byKey(const ValueKey('employee-processing-order-DH-TEST-01')),
         findsOneWidget,
       );
       expect(find.text('KHONG-CHO-XU-LY'), findsNothing);

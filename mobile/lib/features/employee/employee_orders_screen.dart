@@ -1,0 +1,492 @@
+import 'package:flutter/material.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../models/catalog.dart';
+import '../../models/employee_order.dart';
+
+class EmployeeOrdersColors {
+  EmployeeOrdersColors._();
+  // Tiêu đề và tên khách trên thẻ.
+  static const heading = AppColors.textPrimary;
+  // Mô tả, thời gian và thông tin thanh toán.
+  static const supporting = AppColors.textSecondary;
+  // Nền thẻ đơn hàng.
+  static const card = AppColors.surface;
+  // Đường viền thẻ đơn hàng.
+  static const cardBorder = AppColors.border;
+  // Mã đơn và mũi tên mở chi tiết.
+  static const reference = AppColors.primaryDark;
+  // Số tiền thanh toán trên thẻ.
+  static const amount = AppColors.primaryDark;
+  // Biểu tượng thông tin đơn hàng.
+  static const metadataIcon = AppColors.textSecondary;
+  // Nền nhóm trạng thái đang chọn.
+  static const filterSelected = AppColors.primaryLight;
+  // Nền nhóm trạng thái chưa chọn.
+  static const filterBackground = AppColors.surface;
+  // Nhãn và viền nhóm trạng thái đang chọn.
+  static const filterAccent = AppColors.primaryDark;
+  // Nhãn nhóm chưa chọn.
+  static const filterText = AppColors.textSecondary;
+  // Chữ nhãn trạng thái chờ xử lý.
+  static const waitingText = AppColors.warning;
+  // Nền nhãn trạng thái chờ xử lý.
+  static const waitingBackground = AppColors.warningBackground;
+  // Chữ nhãn trạng thái đang giao.
+  static const shippingText = AppColors.primaryDark;
+  // Nền nhãn trạng thái đang giao.
+  static const shippingBackground = AppColors.primaryLight;
+  // Nền biểu tượng danh sách chưa có dữ liệu.
+  static const emptyBackground = AppColors.primaryLight;
+  // Biểu tượng danh sách chưa có dữ liệu.
+  static const emptyIcon = AppColors.primaryDark;
+  // Lỗi đọc danh sách đơn từ máy chủ.
+  static const readError = AppColors.error;
+  // Chỉ báo tải danh sách và kéo làm mới.
+  static const readProgress = AppColors.primary;
+}
+
+enum _OrderGroup { waiting, shipping }
+
+class EmployeeOrdersScreen extends StatefulWidget {
+  const EmployeeOrdersScreen({
+    super.key,
+    required this.orders,
+    required this.onOrder,
+    this.loading = false,
+    this.error,
+    this.total,
+    this.hasMore = false,
+    this.onFilter,
+    this.onRefresh,
+    this.onMore,
+    this.onRetry,
+  });
+  final List<EmployeeOrderPreview>? orders;
+  final ValueChanged<EmployeeOrderPreview> onOrder;
+  final bool loading, hasMore;
+  final String? error;
+  final int? total;
+  final ValueChanged<String>? onFilter;
+  final Future<void> Function()? onRefresh, onMore, onRetry;
+  @override
+  State<EmployeeOrdersScreen> createState() => _EmployeeOrdersScreenState();
+}
+
+class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
+  _OrderGroup group = _OrderGroup.waiting;
+  @override
+  Widget build(BuildContext context) {
+    final orders = widget.orders
+        ?.where(
+          (order) =>
+              group == _OrderGroup.waiting ? order.waiting : order.status == 2,
+        )
+        .toList();
+    orders?.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return RefreshIndicator(
+      color: AppColors.resolve(context, EmployeeOrdersColors.readProgress),
+      onRefresh: widget.onRefresh ?? () async {},
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        key: const ValueKey('employee-orders'),
+        padding: const EdgeInsets.all(20),
+        children: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Đơn hàng của khách hàng',
+                    style: TextStyle(
+                      fontSize: 22,
+                      height: 1.4,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.resolve(
+                        context,
+                        EmployeeOrdersColors.heading,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Theo dõi đơn chờ xử lý và đơn đang giao.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.resolve(
+                        context,
+                        EmployeeOrdersColors.supporting,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final vertical =
+                          MediaQuery.textScalerOf(context).scale(16) > 22;
+                      final width = vertical
+                          ? constraints.maxWidth
+                          : (constraints.maxWidth - 8) / 2;
+                      return Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final value in _OrderGroup.values)
+                            SizedBox(
+                              width: width,
+                              child: ChoiceChip(
+                                key: ValueKey('employee-filter-${value.name}'),
+                                selected: group == value,
+                                showCheckmark: false,
+                                onSelected: (_) {
+                                  setState(() => group = value);
+                                  widget.onFilter?.call(
+                                    value == _OrderGroup.waiting
+                                        ? 'processing'
+                                        : 'shipping',
+                                  );
+                                },
+                                selectedColor: AppColors.resolve(
+                                  context,
+                                  EmployeeOrdersColors.filterSelected,
+                                ),
+                                backgroundColor: AppColors.resolve(
+                                  context,
+                                  EmployeeOrdersColors.filterBackground,
+                                ),
+                                side: BorderSide(
+                                  color: AppColors.resolve(
+                                    context,
+                                    EmployeeOrdersColors.filterAccent,
+                                  ),
+                                  width: group == value ? 1.5 : 1,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 14,
+                                ),
+                                labelPadding: EdgeInsets.zero,
+                                label: SizedBox(
+                                  width: width - 28,
+                                  child: Text(
+                                    value == _OrderGroup.waiting
+                                        ? 'Chờ xử lý'
+                                        : 'Đang giao',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: group == value
+                                          ? FontWeight.w600
+                                          : FontWeight.w500,
+                                      color: AppColors.resolve(
+                                        context,
+                                        group == value
+                                            ? EmployeeOrdersColors.filterAccent
+                                            : EmployeeOrdersColors.filterText,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    orders == null
+                        ? 'Danh sách đơn hàng'
+                        : '${widget.total ?? orders.length} đơn hàng',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: AppColors.resolve(
+                        context,
+                        EmployeeOrdersColors.supporting,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  if (widget.loading)
+                    LinearProgressIndicator(
+                      color: AppColors.resolve(
+                        context,
+                        EmployeeOrdersColors.readProgress,
+                      ),
+                    ),
+                  if (widget.error != null) ...[
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        widget.error!,
+                        style: TextStyle(
+                          color: AppColors.resolve(
+                            context,
+                            EmployeeOrdersColors.readError,
+                          ),
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: widget.loading ? null : widget.onRetry,
+                      child: const Text('Thử lại'),
+                    ),
+                  ],
+                  if (!widget.loading &&
+                      widget.error == null &&
+                      (orders == null || orders.isEmpty))
+                    _EmptyOrders(
+                      unknown: orders == null,
+                      shipping: group == _OrderGroup.shipping,
+                    )
+                  else
+                    for (final order in orders ?? <EmployeeOrderPreview>[])
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _OrderCard(
+                          order: order,
+                          onTap: () => widget.onOrder(order),
+                        ),
+                      ),
+                  if (widget.hasMore)
+                    OutlinedButton(
+                      onPressed: widget.loading ? null : widget.onMore,
+                      child: Text(widget.loading ? 'Đang tải…' : 'Xem thêm'),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OrderCard extends StatelessWidget {
+  const _OrderCard({required this.order, required this.onTap});
+  final EmployeeOrderPreview order;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Material(
+    color: AppColors.resolve(context, EmployeeOrdersColors.card),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+      side: BorderSide(
+        color: AppColors.resolve(context, EmployeeOrdersColors.cardBorder),
+      ),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      key: ValueKey('employee-processing-order-${order.reference}'),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    order.reference,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.resolve(
+                        context,
+                        EmployeeOrdersColors.reference,
+                      ),
+                    ),
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right,
+                  color: AppColors.resolve(
+                    context,
+                    EmployeeOrdersColors.reference,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(6),
+                  color: AppColors.resolve(
+                    context,
+                    order.waiting
+                        ? EmployeeOrdersColors.waitingBackground
+                        : EmployeeOrdersColors.shippingBackground,
+                  ),
+                ),
+                child: Text(
+                  order.statusLabel,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.resolve(
+                      context,
+                      order.waiting
+                          ? EmployeeOrdersColors.waitingText
+                          : EmployeeOrdersColors.shippingText,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            _CardMetadata(
+              icon: Icons.schedule_outlined,
+              text: order.placedAtLabel,
+            ),
+            const SizedBox(height: 10),
+            _CardMetadata(
+              icon: Icons.person_outline,
+              text: order.customerName.isEmpty
+                  ? 'Chưa có tên khách hàng'
+                  : order.customerName,
+              prominent: true,
+            ),
+            const SizedBox(height: 10),
+            _CardMetadata(
+              icon: Icons.payments_outlined,
+              text: order.paymentLabel,
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  'Tổng thanh toán',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.resolve(
+                      context,
+                      EmployeeOrdersColors.supporting,
+                    ),
+                  ),
+                ),
+                Text(
+                  order.total == null
+                      ? 'Chưa có số tiền'
+                      : formatVnd(order.total!),
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.resolve(
+                      context,
+                      EmployeeOrdersColors.amount,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _CardMetadata extends StatelessWidget {
+  const _CardMetadata({
+    required this.icon,
+    required this.text,
+    this.prominent = false,
+  });
+  final IconData icon;
+  final String text;
+  final bool prominent;
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(
+        icon,
+        size: 18,
+        color: AppColors.resolve(context, EmployeeOrdersColors.metadataIcon),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          text,
+          style: TextStyle(
+            fontSize: 14,
+            height: 1.5,
+            fontWeight: prominent ? FontWeight.w500 : FontWeight.w400,
+            color: AppColors.resolve(
+              context,
+              prominent
+                  ? EmployeeOrdersColors.heading
+                  : EmployeeOrdersColors.supporting,
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+class _EmptyOrders extends StatelessWidget {
+  const _EmptyOrders({required this.unknown, required this.shipping});
+  final bool unknown, shipping;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 32),
+    child: Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: AppColors.resolve(
+              context,
+              EmployeeOrdersColors.emptyBackground,
+            ),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            shipping
+                ? Icons.local_shipping_outlined
+                : Icons.receipt_long_outlined,
+            size: 32,
+            color: AppColors.resolve(context, EmployeeOrdersColors.emptyIcon),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          unknown
+              ? 'Chưa có dữ liệu đơn hàng'
+              : shipping
+              ? 'Chưa có đơn đang giao'
+              : 'Chưa có đơn chờ xử lý',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            color: AppColors.resolve(context, EmployeeOrdersColors.heading),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Thông tin khách hàng và đơn hàng sẽ xuất hiện tại đây.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 14,
+            height: 1.6,
+            color: AppColors.resolve(context, EmployeeOrdersColors.supporting),
+          ),
+        ),
+      ],
+    ),
+  );
+}
