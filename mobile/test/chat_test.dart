@@ -10,10 +10,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lan_yen_pharmacy/core/network/api.dart';
 import 'package:lan_yen_pharmacy/core/network/api_client.dart';
 import 'package:lan_yen_pharmacy/core/theme/app_theme.dart';
+import 'package:lan_yen_pharmacy/core/theme/app_colors.dart';
 import 'package:lan_yen_pharmacy/features/chat/chat_controller.dart';
 import 'package:lan_yen_pharmacy/features/chat/chat_screen.dart';
 import 'package:lan_yen_pharmacy/features/chat/chat_product_picker.dart';
 import 'package:lan_yen_pharmacy/features/customer/customer_messages_screen.dart';
+import 'package:lan_yen_pharmacy/features/customer/customer_shell.dart';
+import 'package:lan_yen_pharmacy/features/customer/customer_home_screen.dart';
+import 'package:lan_yen_pharmacy/features/customer/customer_navigation.dart';
+import 'package:lan_yen_pharmacy/models/catalog.dart';
 import 'package:lan_yen_pharmacy/features/employee/employee_shell.dart';
 import 'package:lan_yen_pharmacy/models/chat.dart';
 
@@ -70,6 +75,9 @@ class ChatStub extends AccountStub {
       deny = false,
       aiUnavailable = false;
   Completer<void>? sendHold;
+  bool productUnavailable = false;
+  bool consultationProduct = false;
+  int unreadCount = 3;
   @override
   Future<ApiResponse> sendImage(
     Uri uri,
@@ -93,17 +101,25 @@ class ChatStub extends AccountStub {
     Map<String, dynamic>? body,
   }) async {
     if (uri.path.startsWith('/api/mobile/catalog/products')) {
+      final product = productFixture(1)
+        ..['HinhAnh'] = 'https://example.invalid/product-fixture.png';
+      product['PhanLoai'] = consultationProduct;
+      if (productUnavailable) {
+        for (final unit in product['DonViGia'] as List) {
+          unit['ConHang'] = false;
+        }
+      }
       if (uri.path.endsWith('/1')) {
         return ApiResponse(
           200,
-          jsonEncode({'code': 'PRODUCT_FOUND', 'product': productFixture(1)}),
+          jsonEncode({'code': 'PRODUCT_FOUND', 'product': product}),
         );
       }
       return ApiResponse(
         200,
         jsonEncode({
           'code': 'PRODUCTS_LISTED',
-          'items': [productFixture(1)],
+          'items': [product],
           'page': 1,
           'pages': 1,
           'total': 1,
@@ -124,7 +140,7 @@ class ChatStub extends AccountStub {
     }
     if (deny) return const ApiResponse(403, '{"code":"FORBIDDEN"}');
     final path = uri.path;
-    if (path.endsWith('/unread')) return result({'count': 3});
+    if (path.endsWith('/unread')) return result({'count': unreadCount});
     if (path.endsWith('/threads')) {
       return result({
         'items': thread['status'] == 2 ? [] : [thread],
@@ -140,7 +156,10 @@ class ChatStub extends AccountStub {
         if (!path.contains('/ai/')) 'thread': thread,
       });
     }
-    if (path.endsWith('/read')) return result({});
+    if (path.endsWith('/read')) {
+      if (role == 0) unreadCount = 0;
+      return result({});
+    }
     if (path.endsWith('/claim')) {
       claims++;
       thread['status'] = 1;
@@ -229,6 +248,101 @@ class OfferCheckoutStub extends CheckoutStub {
 }
 
 void main() {
+  testWidgets(
+    'Nhắn tin từ sản phẩm mở thẳng dược sĩ, gửi một lời tư vấn và cập nhật huy hiệu',
+    (tester) async {
+      final transport = ChatStub()..consultationProduct = true;
+      final auth = testController(transport);
+      addTearDown(auth.dispose);
+      await loginFixture(auth);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: CustomerShell(controller: auth),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<CustomerNavigation>(find.byType(CustomerNavigation))
+            .messageCount,
+        3,
+      );
+      expect(
+        find.byKey(const ValueKey('customer-chat-unread-badge')),
+        findsOneWidget,
+      );
+      tester
+          .widget<CustomerHomeScreen>(find.byType(CustomerHomeScreen))
+          .onProduct(
+            CatalogProduct.fromJson({...productFixture(1), 'PhanLoai': true}),
+          );
+      await tester.pumpAndSettle();
+      final consult = find.text('Nhắn tin').last;
+      await tester.ensureVisible(consult);
+      await tester.pumpAndSettle();
+      await tester.tap(consult);
+      await tester.pumpAndSettle();
+      expect(find.text('Dược sĩ Lan Yến'), findsOneWidget);
+      expect(find.text('Nhà thuốc luôn sẵn lòng hỗ trợ'), findsNothing);
+      expect(transport.sends, 1);
+      expect(
+        transport.messages.last['text'],
+        'Tôi cần tư vấn thuốc Sản phẩm kiểm thử 1.',
+      );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<CustomerNavigation>(find.byType(CustomerNavigation))
+            .messageCount,
+        0,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'Tư vấn sản phẩm từ AI chuyển sang dược sĩ trong cùng khung chat',
+    (tester) async {
+      final transport = ChatStub();
+      final auth = testController(transport);
+      addTearDown(auth.dispose);
+      await loginFixture(auth);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: ChatScreen(
+            auth: auth,
+            initialAi: true,
+            onProductConsultation: (_) async =>
+                'Tôi cần tư vấn thuốc Sản phẩm kiểm thử 1.',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('chat-draft')),
+        'Tra cứu sản phẩm',
+      );
+      await tester.tap(find.byKey(const ValueKey('chat-send')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Xem sản phẩm'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Xem sản phẩm'));
+      await tester.pumpAndSettle();
+      expect(find.text('Dược sĩ Lan Yến'), findsOneWidget);
+      expect(find.byKey(const ValueKey('chat-screen')), findsOneWidget);
+      expect(
+        transport.messages.last['text'],
+        startsWith('Tôi cần tư vấn thuốc'),
+      );
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
   test(
     'Mất quyền hộp thư thông báo xóa dữ liệu ngay và chặn phản hồi cũ',
     () async {
@@ -447,6 +561,78 @@ void main() {
     },
   );
 
+  testWidgets('Sản phẩm không còn hàng có ảnh, nhãn đỏ và không cho thêm', (
+    tester,
+  ) async {
+    final transport = ChatStub(role: 1)..productUnavailable = true;
+    final auth = testController(transport);
+    addTearDown(auth.dispose);
+    await loginFixture(auth);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: ChatProductPicker(api: CatalogApi(auth.api.client)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final label = find.text('Hết hàng');
+    expect(label, findsOneWidget);
+    expect(
+      tester.widget<Text>(label).style!.color,
+      AppColors.resolve(tester.element(label), ChatPickerColors.outOfStock),
+    );
+    expect(
+      tester
+          .widget<OutlinedButton>(
+            find.byKey(const ValueKey('chat-add-product-1')),
+          )
+          .onPressed,
+      isNull,
+    );
+    expect(find.byType(Image), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  for (final dark in [false, true]) {
+    testWidgets('Khay hàng đã chọn 320px chữ lớn, tối=$dark', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 1000);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final auth = testController(ChatStub(role: 1));
+      addTearDown(auth.dispose);
+      await loginFixture(auth);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: dark ? AppTheme.dark : AppTheme.light,
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 1000),
+              textScaler: TextScaler.linear(2.3),
+            ),
+            child: Scaffold(
+              body: ChatProductPicker(api: CatalogApi(auth.api.client)),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('chat-add-product-1')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('chat-add-product-1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Chọn'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('chat-selected-101')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
   testWidgets('Chọn đơn vị/số lượng để gửi thẻ sản phẩm', (tester) async {
     final transport = ChatStub(role: 1);
     final auth = testController(transport);
@@ -461,11 +647,17 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sản phẩm kiểm thử 1'));
+    await tester.tap(find.byKey(const ValueKey('chat-add-product-1')));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Chọn'));
     await tester.pumpAndSettle();
     expect(find.text('Gửi thẻ sản phẩm (1)'), findsOneWidget);
+    expect(find.byKey(const ValueKey('chat-selected-101')), findsOneWidget);
+    expect(find.text('Số lượng: 1 Hộp'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('chat-remove-selected-101')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('chat-selected-101')), findsNothing);
+    expect(find.text('Gửi thẻ sản phẩm (0)'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
@@ -617,6 +809,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('chat-claim')));
     await tester.pumpAndSettle();
     await capture('employee-chat-assigned');
+    await tester.tap(find.text('Gửi sản phẩm'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('chat-add-product-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Chọn'));
+    await tester.pumpAndSettle();
+    await capture('employee-chat-selected-products');
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });

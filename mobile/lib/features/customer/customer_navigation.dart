@@ -35,6 +35,10 @@ class CustomerNavigationColors {
 
   // Màu chữ của huy hiệu số sản phẩm trên Giỏ hàng.
   static const navigationBadgeText = AppColors.surface;
+  // Nền huy hiệu tin tư vấn chưa đọc.
+  static const consultBadgeBackground = AppColors.error;
+  // Chữ số tin tư vấn chưa đọc.
+  static const consultBadgeText = AppColors.surface;
 
   // Hiệu ứng khi bấm của thanh điều hướng cố định dưới cùng. Null giữ nguyên màu Theme/SDK.
   static const Color? navigationPressed = null;
@@ -68,9 +72,11 @@ class CustomerNavigation extends StatefulWidget {
     required this.selected,
     required this.onSelect,
     required this.cartCount,
+    this.messageCount,
   });
   final int selected;
   final int? cartCount;
+  final int? messageCount;
   final ValueChanged<int> onSelect;
   @override
   State<CustomerNavigation> createState() => CustomerNavigationState();
@@ -141,47 +147,66 @@ class CustomerNavigationState extends State<CustomerNavigation> {
           ),
         ),
         Semantics(
-          label: 'Tư vấn',
+          label: (widget.messageCount ?? 0) > 0
+              ? 'Tư vấn, ${widget.messageCount} tin nhắn chưa đọc'
+              : 'Tư vấn',
           selected: widget.selected == 2,
           button: true,
-          child: Material(
-            color: AppColors.resolve(
+          child: Badge(
+            key: const ValueKey('customer-chat-unread-badge'),
+            isLabelVisible: (widget.messageCount ?? 0) > 0,
+            backgroundColor: AppColors.resolve(
               context,
-              CustomerNavigationColors.navigationConsultBackground,
+              CustomerNavigationColors.consultBadgeBackground,
             ),
-            shape: CircleBorder(
-              side: BorderSide(
-                color: AppColors.resolve(
-                  context,
-                  CustomerNavigationColors.navigationConsultBorder,
-                ),
-                width: 5,
+            textColor: AppColors.resolve(
+              context,
+              CustomerNavigationColors.consultBadgeText,
+            ),
+            label: Text(
+              (widget.messageCount ?? 0) > 99
+                  ? '99+'
+                  : '${widget.messageCount ?? 0}',
+            ),
+            child: Material(
+              color: AppColors.resolve(
+                context,
+                CustomerNavigationColors.navigationConsultBackground,
               ),
-            ),
-            child: InkWell(
-              splashColor: CustomerNavigationColors.navigationConsultPressed,
-              focusColor: CustomerNavigationColors.navigationConsultFocus,
-              hoverColor: CustomerNavigationColors.navigationConsultHover,
-              highlightColor:
-                  CustomerNavigationColors.navigationConsultHighlight,
-              key: const ValueKey('customer-tab-2'),
-              customBorder: const CircleBorder(),
-              onTap: () => widget.onSelect(2),
-              child: Padding(
-                padding: const EdgeInsets.all(17),
-                child: ExcludeSemantics(
-                  child: AnimatedSwitcher(
-                    duration: MediaQuery.disableAnimationsOf(context)
-                        ? Duration.zero
-                        : const Duration(milliseconds: 200),
-                    child: Icon(
-                      consultIcons[consultIcon],
-                      key: ValueKey(consultIcon),
-                      color: AppColors.resolve(
-                        context,
-                        CustomerNavigationColors.navigationConsultIcon,
+              shape: CircleBorder(
+                side: BorderSide(
+                  color: AppColors.resolve(
+                    context,
+                    CustomerNavigationColors.navigationConsultBorder,
+                  ),
+                  width: 5,
+                ),
+              ),
+              child: InkWell(
+                splashColor: CustomerNavigationColors.navigationConsultPressed,
+                focusColor: CustomerNavigationColors.navigationConsultFocus,
+                hoverColor: CustomerNavigationColors.navigationConsultHover,
+                highlightColor:
+                    CustomerNavigationColors.navigationConsultHighlight,
+                key: const ValueKey('customer-tab-2'),
+                customBorder: const CircleBorder(),
+                onTap: () => widget.onSelect(2),
+                child: Padding(
+                  padding: const EdgeInsets.all(17),
+                  child: ExcludeSemantics(
+                    child: AnimatedSwitcher(
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 200),
+                      child: Icon(
+                        consultIcons[consultIcon],
+                        key: ValueKey(consultIcon),
+                        color: AppColors.resolve(
+                          context,
+                          CustomerNavigationColors.navigationConsultIcon,
+                        ),
+                        size: 26,
                       ),
-                      size: 26,
                     ),
                   ),
                 ),

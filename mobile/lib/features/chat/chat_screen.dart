@@ -52,6 +52,8 @@ class ChatScreen extends StatefulWidget {
     this.onProduct,
     this.onBuyOffer,
     this.onCartChanged,
+    this.initialText,
+    this.onProductConsultation,
   });
   final AuthController auth;
   final bool employee, initialAi;
@@ -59,6 +61,8 @@ class ChatScreen extends StatefulWidget {
   final Future<void> Function(int)? onProduct;
   final Future<void> Function(String)? onBuyOffer;
   final Future<void> Function()? onCartChanged;
+  final String? initialText;
+  final Future<String?> Function(int)? onProductConsultation;
   @override
   State<ChatScreen> createState() => _ChatScreenState();
 }
@@ -68,7 +72,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     widget.auth,
     employee: widget.employee,
     initial: widget.initial,
-    ai: widget.initialAi,
+    ai: widget.initialText == null && widget.initialAi,
   );
   final draft = TextEditingController();
   final scroll = ScrollController();
@@ -82,7 +86,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    controller.load();
+    initialize();
     timer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (foreground &&
           (ModalRoute.of(context)?.isCurrent ?? true) &&
@@ -90,6 +94,39 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         controller.load();
       }
     });
+  }
+
+  Future<void> initialize() async {
+    await controller.load();
+    if (mounted && widget.initialText != null && !widget.employee) {
+      await consult(widget.initialText!);
+    }
+  }
+
+  Future<void> consult(String text) async {
+    if (!mounted || !controller.active) return;
+    if (controller.busy || controller.pending != null) {
+      controller.showError(
+        'Hãy hoàn tất yêu cầu đang gửi trước khi gửi câu hỏi tư vấn mới.',
+      );
+      return;
+    }
+    if (controller.ai) {
+      drafts[true] = draft.text;
+      await controller.switchChannel();
+    }
+    if (!mounted || !controller.canSend) return;
+    draft.text = text;
+    await send();
+  }
+
+  Future<void> openProduct(int id) async {
+    if (widget.onProductConsultation == null) {
+      await widget.onProduct?.call(id);
+      return;
+    }
+    final text = await widget.onProductConsultation!(id);
+    if (mounted && text != null) await consult(text);
   }
 
   @override
@@ -430,7 +467,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                         return _MessageBubble(
                           message: message,
                           own: own,
-                          onProduct: widget.onProduct,
+                          onProduct:
+                              widget.onProduct == null &&
+                                  widget.onProductConsultation == null
+                              ? null
+                              : openProduct,
                           canPurchase:
                               !widget.employee &&
                               message.role == 'DUOC_SI' &&
@@ -632,7 +673,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                           icon: Icon(
                             controller.pending != null
                                 ? Icons.refresh_rounded
-                                : Icons.arrow_upward_rounded,
+                                : Icons.send_rounded,
                           ),
                         ),
                       ],
@@ -721,7 +762,7 @@ class _MessageBubble extends StatelessWidget {
     return Align(
       alignment: own ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
+        constraints: const BoxConstraints(maxWidth: 420),
         child: Container(
           margin: EdgeInsets.only(
             bottom: 16,
@@ -798,61 +839,11 @@ class _MessageBubble extends StatelessWidget {
                   child: ChatImage(url: message.image, height: 220),
                 ),
               for (final product in message.products)
-                Container(
-                  margin: const EdgeInsets.only(top: 8),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.resolve(context, ChatColors.surface),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: AppColors.resolve(context, ChatColors.border),
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ChatImage(url: product.image, height: 140),
-                      const SizedBox(height: 10),
-                      Text(
-                        product.name,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.resolve(context, ChatColors.text),
-                        ),
-                      ),
-                      if (product.unit.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Text(
-                            '${product.quantity} ${product.unit}',
-                            style: TextStyle(
-                              color: AppColors.resolve(
-                                context,
-                                ChatColors.secondary,
-                              ),
-                            ),
-                          ),
-                        ),
-                      if (product.price != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(
-                            'Giá lúc tư vấn: ${formatVnd(product.price!)}',
-                            style: TextStyle(
-                              color: AppColors.resolve(
-                                context,
-                                ChatColors.accent,
-                              ),
-                            ),
-                          ),
-                        ),
-                      if (onProduct != null)
-                        TextButton(
-                          onPressed: () => onProduct!(product.id),
-                          child: const Text('Xem sản phẩm'),
-                        ),
-                    ],
-                  ),
+                _CompactChatProduct(
+                  product: product,
+                  onTap: onProduct == null
+                      ? null
+                      : () => onProduct!(product.id),
                 ),
               if (canPurchase) ...[
                 const SizedBox(height: 8),
@@ -894,6 +885,93 @@ class _MessageBubble extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CompactChatProduct extends StatelessWidget {
+  const _CompactChatProduct({required this.product, this.onTap});
+  final ChatProduct product;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) => Container(
+    key: ValueKey('chat-product-card-${product.id}'),
+    margin: const EdgeInsets.only(top: 8),
+    padding: const EdgeInsets.all(10),
+    decoration: BoxDecoration(
+      color: AppColors.resolve(context, ChatColors.surface),
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: AppColors.resolve(context, ChatColors.border)),
+    ),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final image = SizedBox(
+          width: 64,
+          child: ChatImage(url: product.image, height: 68),
+        );
+        final details = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              product.name,
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.4,
+                fontWeight: FontWeight.w600,
+                color: AppColors.resolve(context, ChatColors.text),
+              ),
+            ),
+            if (product.unit.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  '${product.quantity} ${product.unit}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: AppColors.resolve(context, ChatColors.secondary),
+                  ),
+                ),
+              ),
+            if (product.price != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  'Giá tư vấn: ${formatVnd(product.price!)}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.resolve(context, ChatColors.accent),
+                  ),
+                ),
+              ),
+            if (onTap != null)
+              TextButton(
+                onPressed: onTap,
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  alignment: Alignment.centerLeft,
+                  minimumSize: const Size(48, 48),
+                  textStyle: const TextStyle(fontSize: 12),
+                ),
+                child: const Text('Xem sản phẩm'),
+              ),
+          ],
+        );
+        if (constraints.maxWidth < 260 &&
+            MediaQuery.textScalerOf(context).scale(16) > 24) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [image, const SizedBox(height: 8), details],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            image,
+            const SizedBox(width: 10),
+            Expanded(child: details),
+          ],
+        );
+      },
+    ),
+  );
 }
 
 class ChatImage extends StatelessWidget {

@@ -58,6 +58,7 @@ class CustomerProductsScreen extends StatefulWidget {
     required this.home,
     required this.onProduct,
     required this.onConsult,
+    this.onProductConsult,
     required this.onHome,
     required this.onCart,
     this.initialQuery = '',
@@ -68,6 +69,7 @@ class CustomerProductsScreen extends StatefulWidget {
   final CatalogCategory? initialCategory;
   final ValueChanged<CatalogProduct> onProduct;
   final VoidCallback onConsult, onHome, onCart;
+  final ValueChanged<CatalogProduct>? onProductConsult;
   @override
   State<CustomerProductsScreen> createState() => _CustomerProductsScreenState();
 }
@@ -209,6 +211,7 @@ class _CustomerProductsScreenState extends State<CustomerProductsScreen> {
                 items: controller.items,
                 onProduct: widget.onProduct,
                 onConsult: widget.onConsult,
+                onProductConsult: widget.onProductConsult,
               ),
               if (controller.pages > 1)
                 CustomerPagination(
@@ -587,11 +590,13 @@ class _ProductGrid extends StatelessWidget {
     required this.items,
     required this.onProduct,
     required this.onConsult,
+    this.onProductConsult,
   });
   final CustomerHomeController home;
   final List<CatalogProduct> items;
   final ValueChanged<CatalogProduct> onProduct;
   final VoidCallback onConsult;
+  final ValueChanged<CatalogProduct>? onProductConsult;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
@@ -616,7 +621,13 @@ class _ProductGrid extends StatelessWidget {
                                 compact: true,
                                 dense: false,
                                 onTap: () => onProduct(items[start + slot]),
-                                onConsult: onConsult,
+                                onConsult: () {
+                                  if (onProductConsult != null) {
+                                    onProductConsult!(items[start + slot]);
+                                  } else {
+                                    onConsult();
+                                  }
+                                },
                               )
                             : const SizedBox(),
                       ),

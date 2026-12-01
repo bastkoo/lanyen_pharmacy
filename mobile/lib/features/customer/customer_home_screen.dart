@@ -10,6 +10,12 @@ import 'customer_product_widgets.dart';
 import 'customer_home_controller.dart';
 
 class HomeColors {
+  // Viền chương trình đang diễn ra được chọn.
+  static const activeProgramBorder = AppColors.primaryDark;
+  // Viền chương trình sắp diễn ra được chọn.
+  static const upcomingProgramBorder = AppColors.warning;
+  // Viền chương trình chưa chọn.
+  static const programBorder = AppColors.border;
   HomeColors._();
   // Vòng xanh xuất hiện khi kéo trang chủ xuống để tải lại dữ liệu.
   static const homeRefreshForeground = AppColors.primary;
@@ -41,7 +47,7 @@ class HomeColors {
   static const countdownDigit = AppColors.primaryDark;
 
   // Màu nền của thẻ chương trình đang diễn ra chưa được chọn.
-  static const activeProgramBackground = AppColors.surface;
+  static const activeProgramBackground = AppColors.primaryLight;
 
   // Màu nền của thẻ chương trình đang diễn ra mà bạn đang chọn.
   static const activeProgramSelectedBackground = AppColors.primaryDark;
@@ -65,10 +71,10 @@ class HomeColors {
   static const activeProgramSelectedStatus = AppColors.surface;
 
   // Màu nền của thẻ chương trình sắp diễn ra chưa được chọn.
-  static const upcomingProgramBackground = AppColors.warningBackground;
+  static const upcomingProgramBackground = AppColors.surface;
 
   // Màu nền của thẻ chương trình sắp diễn ra mà bạn đang chọn.
-  static const upcomingProgramSelectedBackground = AppColors.warning;
+  static const upcomingProgramSelectedBackground = AppColors.warningBackground;
 
   // Chữ tiêu đề của thẻ chương trình sắp diễn ra chưa được chọn.
   static const upcomingProgramTitle = AppColors.warning;
@@ -80,13 +86,13 @@ class HomeColors {
   static const upcomingProgramStatus = AppColors.warning;
 
   // Chữ tiêu đề của thẻ chương trình sắp diễn ra mà bạn đang chọn.
-  static const upcomingProgramSelectedTitle = AppColors.surface;
+  static const upcomingProgramSelectedTitle = AppColors.warning;
 
   // Chữ khoảng ngày áp dụng của thẻ chương trình sắp diễn ra mà bạn đang chọn.
-  static const upcomingProgramSelectedDates = AppColors.surface;
+  static const upcomingProgramSelectedDates = AppColors.warning;
 
   // Chữ Đang diễn ra/Sắp diễn ra của thẻ chương trình sắp diễn ra mà bạn đang chọn.
-  static const upcomingProgramSelectedStatus = AppColors.surface;
+  static const upcomingProgramSelectedStatus = AppColors.warning;
 
   // Hiệu ứng khi bấm của thẻ chọn chương trình khuyến mãi. Null giữ nguyên màu Theme/SDK.
   static const Color? programPressed = null;
@@ -457,12 +463,14 @@ class CustomerHomeScreen extends StatefulWidget {
     required this.userName,
     required this.onOrders,
     required this.onConsult,
+    this.onProductConsult,
     required this.onProduct,
     required this.onBrowse,
   });
   final CustomerHomeController home;
   final String userName;
   final VoidCallback onOrders, onConsult;
+  final ValueChanged<CatalogProduct>? onProductConsult;
   final ValueChanged<CatalogProduct> onProduct;
   final void Function(String query, CatalogCategory? category) onBrowse;
   @override
@@ -554,6 +562,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         home: widget.home,
                         onProduct: widget.onProduct,
                         onConsult: widget.onConsult,
+                        onProductConsult: widget.onProductConsult,
                       ),
                       const SizedBox(height: 24),
                       _CategoriesSection(
@@ -1015,10 +1024,12 @@ class _PromotionsSection extends StatelessWidget {
     required this.home,
     required this.onProduct,
     required this.onConsult,
+    this.onProductConsult,
   });
   final CustomerHomeController home;
   final ValueChanged<CatalogProduct> onProduct;
   final VoidCallback onConsult;
+  final ValueChanged<CatalogProduct>? onProductConsult;
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
@@ -1101,6 +1112,7 @@ class _PromotionsSection extends StatelessWidget {
               products: home.offers,
               onProduct: onProduct,
               onConsult: onConsult,
+              onProductConsult: onProductConsult,
             ),
           if (!home.offersLoading &&
               home.offersError == null &&
@@ -1223,11 +1235,13 @@ class _ProductRail extends StatelessWidget {
     required this.products,
     required this.onProduct,
     required this.onConsult,
+    this.onProductConsult,
   });
   final CustomerHomeController home;
   final List<CatalogProduct> products;
   final ValueChanged<CatalogProduct> onProduct;
   final VoidCallback onConsult;
+  final ValueChanged<CatalogProduct>? onProductConsult;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
@@ -1250,7 +1264,13 @@ class _ProductRail extends StatelessWidget {
                         home: home,
                         product: product,
                         onTap: () => onProduct(product),
-                        onConsult: onConsult,
+                        onConsult: () {
+                          if (onProductConsult != null) {
+                            onProductConsult!(product);
+                          } else {
+                            onConsult();
+                          }
+                        },
                         compact: true,
                       ),
                     ),
@@ -1542,7 +1562,20 @@ class _PromotionTab extends StatelessWidget {
             '${program.name}, ${program.dates}, ${active ? 'Đang diễn ra' : 'Sắp diễn ra'}',
         child: Material(
           color: background,
-          borderRadius: BorderRadius.circular(10),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(
+              width: selected ? 2 : 1,
+              color: AppColors.resolve(
+                context,
+                selected
+                    ? (active
+                          ? HomeColors.activeProgramBorder
+                          : HomeColors.upcomingProgramBorder)
+                    : HomeColors.programBorder,
+              ),
+            ),
+          ),
           child: InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(10),

@@ -59,9 +59,11 @@ class CustomerProductDetailScreen extends StatefulWidget {
     required this.onConsult,
     required this.onCart,
     this.promotionId,
+    this.onProductConsult,
   });
   final CustomerHomeController home;
   final int productId;
+  final ValueChanged<CatalogProduct>? onProductConsult;
   final int? promotionId;
   final VoidCallback onConsult;
   final VoidCallback onCart;
@@ -128,7 +130,13 @@ class _CustomerProductDetailScreenState
               home: widget.home,
               product: snapshot.data!,
               selectedUnitId: selectedUnitId,
-              onConsult: widget.onConsult,
+              onConsult: () {
+                if (widget.onProductConsult != null) {
+                  widget.onProductConsult!(snapshot.data!);
+                } else {
+                  widget.onConsult();
+                }
+              },
             )
           : null,
       body: Builder(
@@ -144,7 +152,13 @@ class _CustomerProductDetailScreenState
           return _ProductDetailContent(
             product: product,
             home: widget.home,
-            onConsult: widget.onConsult,
+            onConsult: () {
+              if (widget.onProductConsult != null) {
+                widget.onProductConsult!(snapshot.data!);
+              } else {
+                widget.onConsult();
+              }
+            },
             selectedUnitId: selectedUnitId,
             onUnitChanged: (id) => setState(() => selectedUnitId = id),
           );

@@ -473,7 +473,16 @@ void main() {
     }
     await tester.tap(find.text('Sản phẩm kiểm thử 1'));
     await tester.pumpAndSettle();
-    expect(transport.requests.last.uri.path, endsWith('/products/1'));
+    expect(
+      transport.requests
+          .where(
+            (request) => request.uri.path.startsWith('/api/mobile/catalog/'),
+          )
+          .last
+          .uri
+          .path,
+      endsWith('/products/1'),
+    );
     expect(find.text('Thông tin mô tả từ API kiểm thử.'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();

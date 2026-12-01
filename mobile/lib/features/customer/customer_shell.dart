@@ -16,6 +16,7 @@ import 'customer_account_screen.dart';
 import 'customer_rewards_screen.dart';
 import 'customer_messages_screen.dart';
 import '../chat/chat_screen.dart';
+import '../chat/chat_controller.dart';
 import 'customer_cart_screen.dart';
 import 'customer_products_screen.dart';
 import 'customer_product_detail_screen.dart';
@@ -49,6 +50,7 @@ class CustomerShell extends StatefulWidget {
 class _CustomerShellState extends State<CustomerShell>
     with WidgetsBindingObserver {
   late final CustomerHomeController home;
+  late final CustomerUnreadController unread;
   int tab = 0;
   int _tabBeforeCart = 0;
   int _tabBeforeRewards = 0;
@@ -79,6 +81,7 @@ class _CustomerShellState extends State<CustomerShell>
       customerId: customerId,
     );
     widget.controller.addListener(authChanged);
+    unread = CustomerUnreadController(widget.controller);
     home.load();
   }
 
@@ -135,6 +138,7 @@ class _CustomerShellState extends State<CustomerShell>
     WidgetsBinding.instance.removeObserver(this);
     widget.controller.removeListener(authChanged);
     home.dispose();
+    unread.dispose();
     super.dispose();
   }
 
@@ -177,46 +181,77 @@ class _CustomerShellState extends State<CustomerShell>
   }
 
   bool choosingSupport = false;
-  Future<void> openMessages() async {
+  Future<void> openMessages({CatalogProduct? product}) async {
     if (!authenticated) {
       await requestLogin();
-      return;
+      if (!mounted || !authenticated) return;
     }
     if (choosingSupport) return;
     choosingSupport = true;
     final owner = customerId;
-    final channel = await showSupportOptions(context);
-    choosingSupport = false;
+    final channel = product == null
+        ? await showSupportOptions(context)
+        : SupportChannel.pharmacist;
     if (!mounted || !authenticated || owner != customerId || channel == null) {
+      choosingSupport = false;
       return;
     }
-    await openPage(
-      ChatScreen(
-        auth: widget.controller,
-        initialAi: channel == SupportChannel.ai,
-        onCartChanged: home.loadCart,
-        onProduct: (id) => openPage(
-          CustomerProductDetailScreen(
+    try {
+      await openPage(
+        ChatScreen(
+          auth: widget.controller,
+          initialAi: channel == SupportChannel.ai,
+          initialText: product == null
+              ? null
+              : 'Tôi cần tư vấn thuốc ${product.displayName}.',
+          onCartChanged: home.loadCart,
+          onProductConsultation: openChatProduct,
+          onBuyOffer: (id) async {
+            if (!authenticated || customerId != owner) return;
+            await openPage(
+              CustomerCheckoutScreen(
+                api: CheckoutApi(widget.controller.api, offerId: id),
+                units: const [],
+                user: widget.controller.user!,
+                storage: CheckoutStorage(
+                  widget.controller.checkoutStore,
+                  owner!,
+                ),
+                onCreated: home.loadCart,
+              ),
+            );
+          },
+        ),
+      );
+    } finally {
+      choosingSupport = false;
+    }
+    if (mounted) await unread.load();
+  }
+
+  Future<String?> openChatProduct(int id) async {
+    if (!mounted || !authenticated) return null;
+    var closed = false;
+    void close(String? text) {
+      if (closed || !navigation.mounted) return;
+      closed = true;
+      navigation.pop(text);
+    }
+
+    return navigation.push<String>(
+      MaterialPageRoute(
+        builder: (_) => _CustomerRoute(
+          controller: widget.controller,
+          userId: customerId,
+          child: CustomerProductDetailScreen(
             home: home,
             productId: id,
-            onConsult: () async {
-              navigation.pop();
-            },
             onCart: showCart,
+            onConsult: () => close(null),
+            onProductConsult: (product) =>
+                close('Tôi cần tư vấn thuốc ${product.displayName}.'),
           ),
         ),
-        onBuyOffer: (id) async {
-          if (!authenticated || customerId != owner) return;
-          await openPage(
-            CustomerCheckoutScreen(
-              api: CheckoutApi(widget.controller.api, offerId: id),
-              units: const [],
-              user: widget.controller.user!,
-              storage: CheckoutStorage(widget.controller.checkoutStore, owner!),
-              onCreated: home.loadCart,
-            ),
-          );
-        },
       ),
     );
   }
@@ -246,6 +281,7 @@ class _CustomerShellState extends State<CustomerShell>
           productId: product.id,
           promotionId: promotionId ?? product.promotionId,
           onConsult: openMessages,
+          onProductConsult: (product) => openMessages(product: product),
           onCart: showCart,
         ),
       );
@@ -259,6 +295,7 @@ class _CustomerShellState extends State<CustomerShell>
           onCart: showCart,
           onProduct: (product) => openDetail(product),
           onConsult: openMessages,
+          onProductConsult: (product) => openMessages(product: product),
         ),
       );
   void showOrders([String status = 'all']) {
@@ -298,7 +335,7 @@ class _CustomerShellState extends State<CustomerShell>
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: home,
+    listenable: Listenable.merge([home, unread]),
     builder: (context, _) => PopScope(
       canPop: tab == 0,
       onPopInvokedWithResult: (didPop, _) {
@@ -340,6 +377,7 @@ class _CustomerShellState extends State<CustomerShell>
               userName: authenticated ? widget.controller.user!.name : '',
               onOrders: showOrders,
               onConsult: () => selectTab(2),
+              onProductConsult: (product) => openMessages(product: product),
               onProduct: (product) =>
                   openDetail(product, promotionId: home.selectedPromotion?.id),
               onBrowse: openProducts,
@@ -351,6 +389,7 @@ class _CustomerShellState extends State<CustomerShell>
             ? null
             : CustomerNavigation(
                 selected: tab,
+                messageCount: unread.count,
                 onSelect: selectTab,
                 cartCount: home.cartError == null
                     ? home.cart?.productCount

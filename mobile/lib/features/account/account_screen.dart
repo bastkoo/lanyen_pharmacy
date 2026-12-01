@@ -10,6 +10,7 @@ import '../../core/storage/checkout_storage.dart';
 import '../../core/theme/app_colors.dart';
 
 import '../../models/checkout.dart';
+import '../../models/catalog.dart';
 import '../auth/auth_controller.dart';
 import '../customer/customer_cart_screen.dart';
 import '../customer/customer_checkout_screen.dart';
@@ -184,24 +185,20 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
-  Future<void> consult() async {
-    final channel = await showSupportOptions(context);
+  Future<void> consult({CatalogProduct? product}) async {
+    final channel = product == null
+        ? await showSupportOptions(context)
+        : SupportChannel.pharmacist;
     if (!mounted || !active || channel == null) return;
     await push(
       ChatScreen(
         auth: widget.auth,
         initialAi: channel == SupportChannel.ai,
+        initialText: product == null
+            ? null
+            : 'Tôi cần tư vấn thuốc ${product.displayName}.',
+        onProductConsultation: openChatProduct,
         onCartChanged: home.loadCart,
-        onProduct: (id) => push(
-          CustomerProductDetailScreen(
-            home: home,
-            productId: id,
-            onCart: cart,
-            onConsult: () async {
-              navigation.pop();
-            },
-          ),
-        ),
         onBuyOffer: (id) => push(
           CustomerCheckoutScreen(
             api: CheckoutApi(widget.auth.api, offerId: id),
@@ -209,6 +206,26 @@ class _AccountScreenState extends State<AccountScreen> {
             user: widget.auth.user!,
             storage: CheckoutStorage(widget.auth.checkoutStore, owner),
             onCreated: home.loadCart,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<String?> openChatProduct(int id) async {
+    if (!mounted || !active) return null;
+    return navigation.push<String>(
+      MaterialPageRoute(
+        builder: (_) => _AccountPrivateRoute(
+          auth: widget.auth,
+          owner: owner,
+          child: CustomerProductDetailScreen(
+            home: home,
+            productId: id,
+            onCart: cart,
+            onConsult: () => navigation.pop(),
+            onProductConsult: (product) =>
+                navigation.pop('Tôi cần tư vấn thuốc ${product.displayName}.'),
           ),
         ),
       ),

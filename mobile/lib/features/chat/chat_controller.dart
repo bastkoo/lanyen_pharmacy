@@ -23,6 +23,69 @@ String chatError(ApiException error) => switch (error.code) {
   _ => error.message,
 };
 
+class CustomerUnreadController extends ChangeNotifier
+    with WidgetsBindingObserver {
+  CustomerUnreadController(this.auth) : api = ChatApi(auth.api) {
+    auth.addListener(_changed);
+    WidgetsBinding.instance.addObserver(this);
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (_foreground) load();
+    });
+    _changed();
+  }
+  final AuthController auth;
+  final ChatApi api;
+  Timer? _timer;
+  int? count;
+  int _version = 0;
+  bool _disposed = false, _loading = false, _foreground = true;
+  int? get _owner =>
+      auth.stage == AuthStage.authenticated &&
+          auth.user?.role == AppRole.customer
+      ? auth.user?.id
+      : null;
+  void _changed() {
+    _version++;
+    count = null;
+    _loading = false;
+    if (!_disposed) notifyListeners();
+    load();
+  }
+
+  Future<void> load() async {
+    final owner = _owner, version = _version;
+    if (_disposed || owner == null || _loading) return;
+    _loading = true;
+    try {
+      final value = await api.unread();
+      if (!_disposed && owner == _owner && version == _version) count = value;
+    } on ApiException {
+      if (!_disposed && version == _version) count = null;
+    } finally {
+      if (!_disposed && version == _version) {
+        _loading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    if (_foreground) load();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _version++;
+    _timer?.cancel();
+    auth.removeListener(_changed);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+}
+
 class ChatController extends ChangeNotifier {
   ChatController(
     this.auth, {
