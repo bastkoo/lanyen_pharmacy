@@ -82,6 +82,8 @@ def create_app(test_config=None):
     app.register_blueprint(employee_order_bp)
     from app.routes.chat_routes import chat_bp
     app.register_blueprint(chat_bp)
+    from app.routes.mobile_chat_routes import mobile_chat_bp
+    app.register_blueprint(mobile_chat_bp)
     from app.services.order_expiry_service import register_cli, start_worker
     register_cli(app)
 

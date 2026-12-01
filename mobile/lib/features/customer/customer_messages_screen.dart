@@ -1,92 +1,145 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_colors.dart';
 
+enum SupportChannel { pharmacist, ai }
+
 class CustomerMessagesColors {
   CustomerMessagesColors._();
-  // Nền trang tư vấn/nhắn tin.
-  static const background = AppColors.background;
-  // Tên trang Tư vấn thuốc ở thanh trên.
-  static const headerTitle = AppColors.appBarForeground;
-  // Chữ Dược sĩ đồng hành cùng bạn trong khối giới thiệu.
+  // Nền bảng lựa chọn hỗ trợ.
+  static const background = AppColors.surface;
+  // Tiêu đề và nội dung lựa chọn.
   static const title = AppColors.textPrimary;
-  // Biểu tượng dược sĩ hỗ trợ ở khối giới thiệu.
-  static const pharmacistIcon = AppColors.primaryDark;
-  // Chữ giải thích trạng thái kênh nhắn tin.
-  static const description = AppColors.textSecondary;
-  // Nền khối giới thiệu dược sĩ.
-  static const introductionBackground = AppColors.primaryLight;
+  // Mô tả mỗi kênh tư vấn.
+  static const secondary = AppColors.textSecondary;
+  // Biểu tượng hotline và hỗ trợ.
+  static const icon = AppColors.primaryDark;
+  // Nền biểu tượng từng kênh.
+  static const iconBackground = AppColors.primaryLight;
 }
 
-// Trang nhắn tin riêng; giữ trạng thái chờ kết nối, không giả lập cuộc trò chuyện.
-class CustomerMessagesScreen extends StatelessWidget {
-  const CustomerMessagesScreen({super.key});
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.resolve(
-      context,
-      CustomerMessagesColors.background,
+Future<SupportChannel?> showSupportOptions(
+  BuildContext context,
+) => showModalBottomSheet<SupportChannel>(
+  context: context,
+  useSafeArea: true,
+  isScrollControlled: true,
+  showDragHandle: true,
+  backgroundColor: AppColors.resolve(
+    context,
+    CustomerMessagesColors.background,
+  ),
+  builder: (context) => ConstrainedBox(
+    constraints: BoxConstraints(
+      minHeight: MediaQuery.sizeOf(context).height / 3,
+      maxHeight: MediaQuery.sizeOf(context).height * .8,
     ),
-    appBar: AppBar(
-      title: Text(
-        'Tư vấn thuốc',
-        style: TextStyle(
-          color: AppColors.resolveHeader(
-            context,
-            CustomerMessagesColors.headerTitle,
-          ),
-        ),
-      ),
-    ),
-    body: const _ConsultationIntroduction(),
-  );
-}
-
-// Phần dược sĩ giới thiệu và thông báo khả năng nhắn tin hiện tại.
-class _ConsultationIntroduction extends StatelessWidget {
-  const _ConsultationIntroduction();
-  @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(24),
-    children: [
-      Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: AppColors.resolve(
-            context,
-            CustomerMessagesColors.introductionBackground,
-          ),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          children: [
-            Icon(
-              Icons.support_agent,
-              size: 56,
-              color: AppColors.resolve(
-                context,
-                CustomerMessagesColors.pharmacistIcon,
-              ),
-            ),
-            SizedBox(height: 16),
-            Text(
-              'Dược sĩ đồng hành cùng bạn',
-              textAlign: TextAlign.center,
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: Text(
+              'Nhà thuốc luôn sẵn lòng hỗ trợ',
               style: TextStyle(
-                color: AppColors.resolve(context, CustomerMessagesColors.title),
+                fontSize: 20,
                 fontWeight: FontWeight.w600,
+                color: AppColors.resolve(context, CustomerMessagesColors.title),
               ),
             ),
-          ],
-        ),
+          ),
+          _SupportOption(
+            icon: Icons.call_outlined,
+            title: 'Liên hệ hotline: 09816335875',
+            subtitle: 'Gọi trực tiếp nhà thuốc',
+            onTap: () async {
+              try {
+                if (!await launchUrl(Uri(scheme: 'tel', path: '09816335875'))) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Bạn có thể gọi hotline 09816335875.'),
+                      ),
+                    );
+                  }
+                }
+              } on Exception {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Chưa mở được ứng dụng gọi điện. Hotline: 09816335875.',
+                      ),
+                    ),
+                  );
+                }
+              }
+            },
+          ),
+          _SupportOption(
+            icon: Icons.auto_awesome_outlined,
+            title: 'Hỏi trợ lý AI',
+            subtitle: 'Tra cứu thông tin và khám phá sản phẩm',
+            onTap: () => Navigator.pop(context, SupportChannel.ai),
+          ),
+          _SupportOption(
+            icon: Icons.support_agent_rounded,
+            title: 'Hỏi dược sĩ',
+            subtitle: 'Trao đổi và gửi ảnh cho dược sĩ tư vấn',
+            onTap: () => Navigator.pop(context, SupportChannel.pharmacist),
+          ),
+        ],
       ),
-      const SizedBox(height: 20),
-      Text(
-        'Kênh nhắn tin tư vấn đang được chuẩn bị. Bạn sẽ có thể trò chuyện tại đây khi tính năng sẵn sàng.',
-        style: TextStyle(
-          color: AppColors.resolve(context, CustomerMessagesColors.description),
-        ),
+    ),
+  ),
+);
+
+class _SupportOption extends StatelessWidget {
+  const _SupportOption({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String title, subtitle;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => ListTile(
+    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    leading: CircleAvatar(
+      backgroundColor: AppColors.resolve(
+        context,
+        CustomerMessagesColors.iconBackground,
       ),
-    ],
+      child: Icon(
+        icon,
+        color: AppColors.resolve(context, CustomerMessagesColors.icon),
+      ),
+    ),
+    title: Text(
+      title,
+      style: TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        color: AppColors.resolve(context, CustomerMessagesColors.title),
+      ),
+    ),
+    subtitle: Text(
+      subtitle,
+      style: TextStyle(
+        fontSize: 12,
+        color: AppColors.resolve(context, CustomerMessagesColors.secondary),
+      ),
+    ),
+    trailing: Icon(
+      Icons.chevron_right,
+      color: AppColors.resolve(context, CustomerMessagesColors.secondary),
+    ),
+    onTap: onTap,
   );
 }

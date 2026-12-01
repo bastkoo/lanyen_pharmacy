@@ -484,10 +484,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tư vấn thuốc'));
     await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Kênh nhắn tin tư vấn đang được chuẩn bị'),
-      findsOneWidget,
-    );
+    expect(find.text('Hỏi dược sĩ'), findsOneWidget);
   });
 
   testWidgets('Xuất ảnh trang chủ bằng font thực', (tester) async {

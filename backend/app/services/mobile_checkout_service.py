@@ -14,8 +14,12 @@ from app.services.otp_service import AuthError
 
 
 @cart_service.operation
-def quote(user_id, data, *, reorder_id=None):
-    if reorder_id is not None:
+def quote(user_id, data, *, reorder_id=None, offer_id=None):
+    if offer_id is not None:
+        from types import SimpleNamespace
+        from app.services.chat_service import quote_offer
+        value = quote_offer(SimpleNamespace(MaNguoiDung=user_id), offer_id)
+    elif reorder_id is not None:
         value = order_service.reorder_quote(user_id, reorder_id, data['MaChiTiet'], mobile=True)
     else:
         selected = set(data['MaDonGia'])
@@ -40,14 +44,18 @@ def quote(user_id, data, *, reorder_id=None):
                 estimated_points=str(earned_points(total)))
 
 
-def create(user, data, *, reorder_id=None):
+def create(user, data, *, reorder_id=None, offer_id=None):
     values = dict(data)
     request_id = str(values.pop('request_id'))
     selection = 'MaChiTiet' if reorder_id is not None else 'MaDonGia'
-    values[selection] = sorted(values[selection])
+    if offer_id is None:
+        values[selection] = sorted(values[selection])
     fingerprint = {'order': reorder_id, 'values': values} if reorder_id is not None else values
+    if offer_id is not None:
+        fingerprint = {'offer': offer_id, 'values': values}
     digest = hashlib.sha256(json.dumps(fingerprint, sort_keys=True).encode()).hexdigest()
-    return order_service.create(user, values, **({'reorder_id': reorder_id} if reorder_id is not None else {}),
+    return order_service.create(user, values, **({'offer_id': offer_id} if offer_id is not None else
+                                {'reorder_id': reorder_id} if reorder_id is not None else {}),
                                 mobile_request={'id': request_id, 'hash': digest})
 
 

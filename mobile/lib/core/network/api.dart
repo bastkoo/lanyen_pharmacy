@@ -9,6 +9,7 @@ import '../../models/rewards.dart';
 import '../../models/checkout.dart';
 import '../../models/account.dart';
 import '../../models/employee_order.dart';
+import '../../models/chat.dart';
 import 'api_client.dart';
 import 'api_exception.dart';
 
@@ -115,6 +116,141 @@ class EmployeeOrdersApi {
         (target == 3 && value['TrangThaiThanhToan'] != 1)) {
       throw const ApiException(ApiFailure.response);
     }
+  }
+}
+
+class ChatApi {
+  const ChatApi(this.auth);
+  final AuthApi auth;
+  Future<Map<String, dynamic>> _authorized(
+    Future<Map<String, dynamic>> Function() send,
+  ) async {
+    try {
+      return await send();
+    } on ApiException catch (failure) {
+      if (failure.status != 401 || failure.code != 'TOKEN_EXPIRED') rethrow;
+      await auth.refresh();
+      return send();
+    }
+  }
+
+  T _parse<T>(Map<String, dynamic> data, T Function() parser) {
+    try {
+      if (data['code'] != 'CHAT_OK') throw const FormatException();
+      return parser();
+    } on FormatException {
+      throw const ApiException(ApiFailure.response);
+    } on TypeError {
+      throw const ApiException(ApiFailure.response);
+    }
+  }
+
+  String _messages({String? threadId, bool ai = false}) => ai
+      ? 'ai/messages'
+      : threadId == null
+      ? 'messages'
+      : 'threads/${chatId(threadId)}/messages';
+  Future<ChatHistory> history({
+    String? threadId,
+    bool ai = false,
+    String? before,
+  }) async {
+    final data = await _authorized(
+      () => auth.client.get(
+        'mobile/chat/${_messages(threadId: threadId, ai: ai)}',
+        authorized: true,
+        queryParameters: {if (before != null) 'before': chatId(before)},
+      ),
+    );
+    return _parse(data, () => ChatHistory.fromJson(data, ai: ai));
+  }
+
+  Future<ChatQueue> queue({String search = '', int page = 1}) async {
+    final data = await _authorized(
+      () => auth.client.get(
+        'mobile/chat/threads',
+        authorized: true,
+        queryParameters: {'search': search, 'page': '$page'},
+      ),
+    );
+    return _parse(data, () => ChatQueue.fromJson(data));
+  }
+
+  Future<int> unread({bool employee = false}) async {
+    final data = await _authorized(
+      () => auth.client.get(
+        'mobile/chat/${employee ? 'threads/unread' : 'unread'}',
+        authorized: true,
+      ),
+    );
+    return _parse(data, () {
+      final count = data['count'];
+      if (count is! int || count < 0) throw const FormatException();
+      return count;
+    });
+  }
+
+  Future<Map<String, dynamic>> _post(String path, Map<String, dynamic> body) =>
+      _authorized(
+        () => auth.client.post('mobile/chat/$path', body, authorized: true),
+      );
+  Future<List<ChatMessage>> send(
+    Map<String, dynamic> body, {
+    String? threadId,
+    bool ai = false,
+  }) async {
+    final data = await _post(ai ? 'ai' : _messages(threadId: threadId), body);
+    return _parse(
+      data,
+      () => ai
+          ? (data['messages'] as List)
+                .map((m) => ChatMessage.fromJson(chatRecord(m), ai: true))
+                .toList()
+          : [ChatMessage.fromJson(chatRecord(data['message']))],
+    );
+  }
+
+  Future<ChatThread> claim(String id, {bool finish = false}) async {
+    final data = await _post(
+      'threads/${chatId(id)}/${finish ? 'finish' : 'claim'}',
+      {},
+    );
+    return _parse(data, () => ChatThread.fromJson(chatRecord(data['thread'])));
+  }
+
+  Future<void> read(String id, {String? threadId}) async {
+    final data = await _post(
+      threadId == null ? 'read' : 'threads/${chatId(threadId)}/read',
+      {'last_id': chatId(id)},
+    );
+    _parse(data, () => true);
+  }
+
+  Future<String> upload(UploadImage image, {String? threadId}) async {
+    final data = await _authorized(
+      () => auth.client.postImage(
+        'mobile/chat/${threadId == null ? 'images' : 'threads/${chatId(threadId)}/images'}',
+        image,
+      ),
+    );
+    return _parse(data, () {
+      final url = chatText(chatRecord(data['data'])['url']);
+      final uri = Uri.tryParse(url);
+      if (uri?.scheme != 'https' || uri!.host.isEmpty) {
+        throw const FormatException();
+      }
+      return url;
+    });
+  }
+
+  Future<void> addOffer(String messageId) async {
+    final data = await _post('offers/${chatId(messageId)}/cart', {});
+    _parse(data, () {
+      if (data['unit_ids'] is! List || data['total'] is! String) {
+        throw const FormatException();
+      }
+      return true;
+    });
   }
 }
 
@@ -559,8 +695,9 @@ class RewardsApi {
 
 // Tất cả endpoint đặt hàng/địa chỉ/thanh toán Mobile nằm tại đây.
 class CheckoutApi {
-  const CheckoutApi(this.auth);
+  const CheckoutApi(this.auth, {this.offerId});
   final AuthApi auth;
+  final String? offerId;
   Map<String, dynamic> _record(dynamic data) {
     if (data is! Map<String, dynamic>) throw const FormatException();
     return data;
@@ -613,11 +750,13 @@ class CheckoutApi {
   }) async {
     final data = await _authorized(
       () => auth.client.post(
-        reorder == null
+        offerId != null
+            ? 'mobile/chat/offers/${chatId(offerId)}/quote'
+            : reorder == null
             ? 'mobile/checkout/quote'
             : 'mobile/checkout/orders/${reorder.orderId}/reorder/quote',
         {
-          if (reorder == null) 'MaDonGia': units,
+          if (reorder == null && offerId == null) 'MaDonGia': units,
           if (reorder != null) 'MaChiTiet': reorder.lineIds,
           'DoiDiem': usePoints,
         },
@@ -637,10 +776,14 @@ class CheckoutApi {
   }) async {
     final data = await _authorized(
       () => auth.client.post(
-        reorder == null
+        offerId != null
+            ? 'mobile/chat/offers/${chatId(offerId)}/checkout'
+            : reorder == null
             ? 'mobile/checkout/orders'
             : 'mobile/checkout/orders/${reorder.orderId}/reorder/checkout',
-        values,
+        offerId == null
+            ? values
+            : (Map<String, dynamic>.of(values)..remove('MaDonGia')),
         authorized: true,
       ),
     );

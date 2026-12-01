@@ -32,11 +32,11 @@ class ProfileColors {
   static const primary = AppColors.primaryDark;
 }
 
-Future<UploadImage?> pickAccountImage() async {
+Future<UploadImage?> pickAccountImage({String label = 'Ảnh đại diện'}) async {
   final file = await openFile(
-    acceptedTypeGroups: const [
+    acceptedTypeGroups: [
       XTypeGroup(
-        label: 'Ảnh đại diện',
+        label: label,
         extensions: ['jpg', 'jpeg', 'png', 'webp'],
         mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
         uniformTypeIdentifiers: ['public.image'],

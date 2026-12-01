@@ -10,6 +10,8 @@ import 'employee_home_screen.dart';
 import 'employee_orders_screen.dart';
 import 'employee_order_detail_screen.dart';
 import 'employee_orders_controller.dart';
+import '../chat/chat_controller.dart';
+import 'employee_messages_screen.dart';
 
 class EmployeeShellColors {
   EmployeeShellColors._();
@@ -84,6 +86,7 @@ class EmployeeShell extends StatefulWidget {
 
 class _EmployeeShellState extends State<EmployeeShell> {
   late final EmployeeOrdersController? ordersController;
+  late final ChatInboxController? inbox;
   @override
   void initState() {
     super.initState();
@@ -91,11 +94,15 @@ class _EmployeeShellState extends State<EmployeeShell> {
         ? EmployeeOrdersController(widget.controller)
         : null;
     ordersController?.loadHome();
+    inbox = widget.homeData == null
+        ? ChatInboxController(widget.controller)
+        : null;
   }
 
   @override
   void dispose() {
     ordersController?.dispose();
+    inbox?.dispose();
     super.dispose();
   }
 
@@ -103,6 +110,7 @@ class _EmployeeShellState extends State<EmployeeShell> {
       widget.homeData ??
       EmployeeHomeData(
         pendingOrderCount: ordersController!.pendingCount,
+        incomingMessageCount: inbox?.count,
         orders: ordersController!.homeOrders,
       );
   _EmployeeDestination? destination;
@@ -149,7 +157,7 @@ class _EmployeeShellState extends State<EmployeeShell> {
   Widget build(BuildContext context) => ordersController == null
       ? buildShell(context)
       : ListenableBuilder(
-          listenable: ordersController!,
+          listenable: Listenable.merge([ordersController!, inbox!]),
           builder: (context, _) => buildShell(context),
         );
   Widget buildShell(BuildContext context) {
@@ -189,12 +197,16 @@ class _EmployeeShellState extends State<EmployeeShell> {
         onSearch: ordersController?.searchFor,
         actionMessage: ordersController?.actionMessage,
       ),
-      _EmployeeDestination.messages => const _EmployeeWorkspace(
-        key: ValueKey('employee-messages'),
-        icon: Icons.forum_outlined,
-        title: 'Hộp thư của bạn',
-        description: 'Các cuộc trò chuyện với khách hàng sẽ xuất hiện tại đây.',
-      ),
+      _EmployeeDestination.messages =>
+        inbox != null
+            ? EmployeeMessagesScreen(auth: widget.controller, inbox: inbox!)
+            : const _EmployeeWorkspace(
+                key: ValueKey('employee-messages'),
+                icon: Icons.forum_outlined,
+                title: 'Hộp thư của bạn',
+                description:
+                    'Các cuộc trò chuyện với khách hàng sẽ xuất hiện tại đây.',
+              ),
       _EmployeeDestination.createOrder => const _EmployeeWorkspace(
         key: ValueKey('employee-create-order'),
         icon: Icons.add_shopping_cart_outlined,
@@ -225,7 +237,9 @@ class _EmployeeShellState extends State<EmployeeShell> {
           context,
           EmployeeShellColors.background,
         ),
-        appBar: destination == _EmployeeDestination.account
+        appBar:
+            destination == _EmployeeDestination.account ||
+                destination == _EmployeeDestination.orders
             ? null
             : AppBar(
                 automaticallyImplyLeading: false,
@@ -250,7 +264,11 @@ class _EmployeeShellState extends State<EmployeeShell> {
                   EmployeeShellColors.headerForeground,
                 ),
               ),
-        body: SafeArea(top: false, bottom: false, child: content),
+        body: SafeArea(
+          top: destination == _EmployeeDestination.orders,
+          bottom: false,
+          child: content,
+        ),
         bottomNavigationBar: _EmployeeNavigation(
           selected: destination,
           data: data,
@@ -397,7 +415,7 @@ class _EmployeeLiveOrderDetailState extends State<_EmployeeLiveOrderDetail> {
             );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Chi tiết đơn hàng')),
+      appBar: AppBar(title: Text('Đơn hàng số #${widget.id}')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(

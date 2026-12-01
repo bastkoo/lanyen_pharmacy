@@ -15,6 +15,7 @@ import 'customer_navigation.dart';
 import 'customer_account_screen.dart';
 import 'customer_rewards_screen.dart';
 import 'customer_messages_screen.dart';
+import '../chat/chat_screen.dart';
 import 'customer_cart_screen.dart';
 import 'customer_products_screen.dart';
 import 'customer_product_detail_screen.dart';
@@ -144,6 +145,10 @@ class _CustomerShellState extends State<CustomerShell>
       requestLogin();
       return;
     }
+    if (value == 2) {
+      openMessages();
+      return;
+    }
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       if (value == 3 && tab != 3) _tabBeforeCart = tab;
@@ -171,8 +176,51 @@ class _CustomerShellState extends State<CustomerShell>
     );
   }
 
-  Future<void> openMessages() =>
-      authenticated ? openPage(const CustomerMessagesScreen()) : requestLogin();
+  bool choosingSupport = false;
+  Future<void> openMessages() async {
+    if (!authenticated) {
+      await requestLogin();
+      return;
+    }
+    if (choosingSupport) return;
+    choosingSupport = true;
+    final owner = customerId;
+    final channel = await showSupportOptions(context);
+    choosingSupport = false;
+    if (!mounted || !authenticated || owner != customerId || channel == null) {
+      return;
+    }
+    await openPage(
+      ChatScreen(
+        auth: widget.controller,
+        initialAi: channel == SupportChannel.ai,
+        onCartChanged: home.loadCart,
+        onProduct: (id) => openPage(
+          CustomerProductDetailScreen(
+            home: home,
+            productId: id,
+            onConsult: () async {
+              navigation.pop();
+            },
+            onCart: showCart,
+          ),
+        ),
+        onBuyOffer: (id) async {
+          if (!authenticated || customerId != owner) return;
+          await openPage(
+            CustomerCheckoutScreen(
+              api: CheckoutApi(widget.controller.api, offerId: id),
+              units: const [],
+              user: widget.controller.user!,
+              storage: CheckoutStorage(widget.controller.checkoutStore, owner!),
+              onCreated: home.loadCart,
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   void showHome() {
     selectTab(0);
     if (navigation.mounted) navigation.popUntil((route) => route.isFirst);
@@ -277,7 +325,6 @@ class _CustomerShellState extends State<CustomerShell>
               api: RewardsApi(widget.controller.api),
               onBack: () => selectTab(_tabBeforeRewards),
             ),
-            2 => const CustomerMessagesScreen(),
             3 => CustomerCartScreen(
               home: home,
               onContinue: () => openProducts('', null),

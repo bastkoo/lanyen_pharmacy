@@ -31,8 +31,6 @@ class EmployeeOrderDetailColors {
   static const shippingBackground = AppColors.primaryLight;
   // Chữ và biểu tượng đơn đang giao.
   static const shippingText = AppColors.primaryDark;
-  // Mã đơn hàng.
-  static const reference = AppColors.primaryDark;
   // Thời gian đặt đơn.
   static const placedAt = AppColors.textSecondary;
   // Tên sản phẩm trong đơn.
@@ -47,6 +45,18 @@ class EmployeeOrderDetailColors {
   static const imagePlaceholder = AppColors.textSecondary;
   // Tổng thanh toán cuối đơn.
   static const paymentTotal = AppColors.primaryDark;
+  // Chữ và biểu tượng đã thanh toán.
+  static const paymentPaid = AppColors.success;
+  // Chữ và biểu tượng chưa thanh toán.
+  static const paymentUnpaid = AppColors.error;
+  // Nền trạng thái đã thanh toán.
+  static const paymentPaidBackground = AppColors.primaryLight;
+  // Nền trạng thái chưa thanh toán.
+  static const paymentUnpaidBackground = AppColors.errorBackground;
+  // Biểu tượng phương thức thanh toán.
+  static const paymentMethodIcon = AppColors.primaryDark;
+  // Nền biểu tượng phương thức thanh toán.
+  static const paymentMethodBackground = AppColors.primaryLight;
   // Nội dung ghi chú đặt hàng.
   static const note = AppColors.textPrimary;
   // Thông báo khi chưa có chi tiết sản phẩm.
@@ -149,7 +159,9 @@ class _EmployeeOrderDetailScreenState extends State<EmployeeOrderDetailScreen> {
       EmployeeOrderDetailColors.background,
     ),
     appBar: AppBar(
-      title: const Text('Chi tiết đơn hàng'),
+      title: Text(
+        'Đơn hàng số ${order.reference.startsWith('#') ? '' : '#'}${order.reference}',
+      ),
       backgroundColor: AppColors.resolveHeader(
         context,
         EmployeeOrderDetailColors.headerBackground,
@@ -269,14 +281,7 @@ class _EmployeeOrderDetailScreenState extends State<EmployeeOrderDetailScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _InfoField(
-                          label: 'Hình thức thanh toán',
-                          value: order.paymentLabel,
-                        ),
-                        _InfoField(
-                          label: 'Trạng thái thanh toán',
-                          value: order.paymentStatusLabel,
-                        ),
+                        _PaymentOverview(order: order),
                         Divider(
                           height: 24,
                           color: AppColors.resolve(
@@ -324,6 +329,133 @@ class _EmployeeOrderDetailScreenState extends State<EmployeeOrderDetailScreen> {
       ),
     ),
   );
+}
+
+class _PaymentOverview extends StatelessWidget {
+  const _PaymentOverview({required this.order});
+  final EmployeeOrderPreview order;
+  @override
+  Widget build(BuildContext context) {
+    final paid = order.paymentStatus == 1;
+    final known = order.paymentStatus != null;
+    final statusColor = AppColors.resolve(
+      context,
+      known
+          ? (paid
+                ? EmployeeOrderDetailColors.paymentPaid
+                : EmployeeOrderDetailColors.paymentUnpaid)
+          : EmployeeOrderDetailColors.fieldLabel,
+    );
+    final methodIcon = Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.resolve(
+          context,
+          EmployeeOrderDetailColors.paymentMethodBackground,
+        ),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(
+        order.paymentMethod == 1
+            ? Icons.qr_code_2_rounded
+            : Icons.payments_outlined,
+        size: 28,
+        color: AppColors.resolve(
+          context,
+          EmployeeOrderDetailColors.paymentMethodIcon,
+        ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final label = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Hình thức thanh toán',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.resolve(
+                      context,
+                      EmployeeOrderDetailColors.fieldLabel,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  order.paymentLabel,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.resolve(
+                      context,
+                      EmployeeOrderDetailColors.fieldValue,
+                    ),
+                  ),
+                ),
+              ],
+            );
+            if (MediaQuery.textScalerOf(context).scale(16) > 24 &&
+                constraints.maxWidth < 400) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [methodIcon, const SizedBox(height: 12), label],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                methodIcon,
+                const SizedBox(width: 12),
+                Expanded(child: label),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.resolve(
+              context,
+              known
+                  ? (paid
+                        ? EmployeeOrderDetailColors.paymentPaidBackground
+                        : EmployeeOrderDetailColors.paymentUnpaidBackground)
+                  : EmployeeOrderDetailColors.imageBackground,
+            ),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                known
+                    ? (paid ? Icons.check_circle_outline : Icons.error_outline)
+                    : Icons.help_outline,
+                color: statusColor,
+                size: 22,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  order.paymentStatusLabel,
+                  style: TextStyle(
+                    color: statusColor,
+                    fontWeight: FontWeight.w600,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _OrderActions extends StatelessWidget {
@@ -465,18 +597,6 @@ class _OrderSummary extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text(
-        order.reference,
-        style: TextStyle(
-          fontSize: 22,
-          fontWeight: FontWeight.w600,
-          color: AppColors.resolve(
-            context,
-            EmployeeOrderDetailColors.reference,
-          ),
-        ),
-      ),
-      const SizedBox(height: 8),
-      Text(
         'Đặt lúc ${order.placedAtLabel}',
         style: TextStyle(
           fontSize: 14,
@@ -484,20 +604,6 @@ class _OrderSummary extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 16),
-      if (order.total != null) ...[
-        Text(
-          formatVnd(order.total!),
-          style: TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.w600,
-            color: AppColors.resolve(
-              context,
-              EmployeeOrderDetailColors.paymentTotal,
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-      ],
       Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(

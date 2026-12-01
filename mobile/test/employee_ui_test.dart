@@ -70,7 +70,13 @@ void main() {
     expect(find.byKey(const ValueKey('employee-home')), findsOneWidget);
     expect(find.byKey(const ValueKey('employee-brand-logo')), findsOneWidget);
     expect(find.byIcon(Icons.home_outlined), findsNothing);
-    expect(find.text('—'), findsNWidgets(2));
+    expect(find.text('—'), findsOneWidget);
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('employee-message-count')))
+          .data,
+      '0',
+    );
     expect(find.text('Chưa có dữ liệu đơn hàng'), findsOneWidget);
     final initialRequests = transport.requests.length;
     await tester.ensureVisible(
@@ -110,7 +116,8 @@ void main() {
           .every(
             (request) =>
                 request.method == 'GET' &&
-                request.uri.path.startsWith('/api/mobile/employee/'),
+                (request.uri.path.startsWith('/api/mobile/employee/') ||
+                    request.uri.path.startsWith('/api/mobile/chat/threads')),
           ),
       isTrue,
     );

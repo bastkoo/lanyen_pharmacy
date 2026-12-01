@@ -72,6 +72,9 @@ class AuthStubTransport implements ApiTransport {
       return ApiResponse(failureStatus, jsonEncode({'code': failureCode}));
     }
     final path = uri.path;
+    if (path == '/api/mobile/chat/threads/unread' && role == 1) {
+      return const ApiResponse(200, '{"code":"CHAT_OK","count":0}');
+    }
     if (path == '/api/mobile/account' && method == 'GET') {
       return ApiResponse(
         200,

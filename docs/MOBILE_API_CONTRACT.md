@@ -529,4 +529,51 @@ Mọi phản hồi dùng `Cache-Control: no-store`. Lỗi gồm `UNAUTHENTICATED
 `TOKEN_EXPIRED`, `FORBIDDEN`, `ACCOUNT_LOCKED`, `INVALID_REQUEST`,
 `ORDER_NOT_FOUND`, `DATABASE_UNAVAILABLE`; không trả lỗi DB thô.
 Mobile dùng cơ chế refresh JWT chung, bỏ phản hồi bộ lọc/phiên cũ, hỗ trợ tải lại
-và tải thêm. Tin nhắn chưa được nối API trong phạm vi đọc đơn này.
+và tải thêm.
+
+## Nhắn tin Mobile cho khách hàng và dược sĩ — 01/12/2026
+
+Các endpoint `/api/mobile/chat` chỉ nhận access JWT, kiểm tra tài khoản hiện tại
+ở Backend. Cookie/CSRF Web không cấp quyền cho Mobile. Web giữ nguyên API và UI.
+Các endpoint `/threads...` chỉ dành cho vai trò 1; các endpoint còn lại chỉ dành
+cho vai trò 0. Vai trò 2 không kế thừa quyền. Dùng `Cache-Control: no-store`
+và CORS Mobile hiện có; không đổi schema hoặc migration.
+
+| Method | Đường dẫn sau `/api/mobile/chat` | Nội dung |
+|---|---|---|
+| GET | `/messages?before=<id>` | Lịch sử dược sĩ của chính khách; tối đa 50 tin, `items`, `has_more`, `thread` gần nhất |
+| POST | `/messages` | Gửi tin khách vào cuộc trò chuyện đang mở; tạo lượt chờ mới nếu lượt cũ đã kết thúc |
+| GET | `/ai/messages?before=<id>` | Lịch sử AI riêng của chính khách, tối đa 50 tin |
+| POST | `/ai` | `text` (1–2000 ký tự), `request_id` UUID; trả `messages` đã lưu và thẻ sản phẩm từ danh mục thật |
+| GET | `/unread` | Số tin dược sĩ chưa đọc của chính khách |
+| POST | `/read` | `last_id` dạng chuỗi BIGINT; đánh dấu tin khách đã đọc |
+| POST | `/images` | Multipart duy nhất trường `image`, JPEG/PNG/WebP tối đa 5 MB; trả `data.url` |
+| GET | `/threads?search=...&page=1` | Hộp thư dược sĩ: lượt chờ chưa ai nhận và lượt đang được chính mình tư vấn; 20 lượt/trang |
+| GET | `/threads/unread` | Số tin khách chưa đọc trong các lượt chờ hoặc lượt được giao cho dược sĩ hiện tại |
+| GET/POST | `/threads/<id>/messages` | Đọc/gửi trong lượt có quyền truy cập; chỉ dược sĩ tiếp nhận mới được gửi |
+| POST | `/threads/<id>/claim` | `{}`; khóa và tiếp nhận độc quyền bằng dịch vụ Web hiện có |
+| POST | `/threads/<id>/finish` | `{}`; chỉ người đang tiếp nhận được kết thúc |
+| POST | `/threads/<id>/read` | `last_id`; đánh dấu đã đọc trong lượt có quyền truy cập |
+| POST | `/threads/<id>/images` | Cùng giới hạn ảnh; yêu cầu đã tiếp nhận |
+| POST | `/offers/<message_id>/cart` | `{}`; thêm các dòng thẻ do dược sĩ gửi cho chính khách vào giỏ, định giá/kiểm tồn lại |
+| POST | `/offers/<message_id>/quote` | `DoiDiem` boolean; báo giá Mobile `CHECKOUT_QUOTED` từ thẻ, không sửa giỏ |
+| POST | `/offers/<message_id>/checkout` | Các trường đặt hàng Mobile và `request_id`, không nhận `MaDonGia`; trả `ORDER_CREATED` |
+
+Các phản hồi chat dùng `code=CHAT_OK`. ID tin/lượt dạng chuỗi BIGINT. Tin gửi
+dùng `request_id` UUID và `kind`: `text` với `text` (1–4000 ký tự), `image` với
+URL đã upload, hoặc `offer` với các dòng `MaThuoc`, `MaDonGia`, `SoLuong`.
+Khách không được phát hành `offer`; AI không cấp quyền mua thuốc cần tư vấn.
+Dược sĩ chọn tối đa 30 đơn vị trong một thẻ. Tên/ảnh/giá luôn lấy từ Backend.
+
+AI dùng cùng cấu hình và dịch vụ Web: lưu vào `TinNhan`/`NoiDungTinNhan`, phân
+loại hội thoại AI riêng và lưu cặp hỏi/đáp cùng giao dịch. Không gửi ảnh cho AI.
+Lịch sử AI không xuất hiện trong hộp thư dược sĩ. Thẻ AI chỉ mở chi tiết sản phẩm.
+Thẻ dược sĩ có thêm giỏ và Mua ngay; Mua ngay dùng quy trình xác nhận đơn, kiểm
+giá/ưu đãi/tồn kho/quyền tư vấn và phục hồi theo request ID của Mobile. Mã thẻ
+được đưa vào fingerprint để không tái sử dụng cùng request cho thẻ khác.
+
+Mobile polling 5 giây ở tiền cảnh; dừng khi rời màn/ứng dụng hoặc mất phiên.
+Phản hồi phiên/kênh cũ không được ghi vào màn mới. Không tự POST lại khi timeout.
+Gửi lại tin theo lựa chọn người dùng giữ nguyên UUID và nội dung để Backend chống
+trùng. Gửi ảnh phải upload thành công trước khi lưu tin. Nếu thêm giỏ mất phản hồi,
+yêu cầu kiểm tra giỏ và khóa thao tác thẻ trong khung chat hiện tại.

@@ -15,6 +15,8 @@ import '../customer/customer_cart_screen.dart';
 import '../customer/customer_checkout_screen.dart';
 import '../customer/customer_home_controller.dart';
 import '../customer/customer_messages_screen.dart';
+import '../customer/customer_product_detail_screen.dart';
+import '../chat/chat_screen.dart';
 import '../customer/customer_order_screen.dart';
 import '../customer/customer_rewards_screen.dart';
 import '../customer/customer_orders_screen.dart';
@@ -177,7 +179,38 @@ class _AccountScreenState extends State<AccountScreen> {
         onBuy: buy,
         onCart: cart,
         onCartChanged: () => home.loadCart(),
-        onConsult: () => push(const CustomerMessagesScreen()),
+        onConsult: consult,
+      ),
+    );
+  }
+
+  Future<void> consult() async {
+    final channel = await showSupportOptions(context);
+    if (!mounted || !active || channel == null) return;
+    await push(
+      ChatScreen(
+        auth: widget.auth,
+        initialAi: channel == SupportChannel.ai,
+        onCartChanged: home.loadCart,
+        onProduct: (id) => push(
+          CustomerProductDetailScreen(
+            home: home,
+            productId: id,
+            onCart: cart,
+            onConsult: () async {
+              navigation.pop();
+            },
+          ),
+        ),
+        onBuyOffer: (id) => push(
+          CustomerCheckoutScreen(
+            api: CheckoutApi(widget.auth.api, offerId: id),
+            units: const [],
+            user: widget.auth.user!,
+            storage: CheckoutStorage(widget.auth.checkoutStore, owner),
+            onCreated: home.loadCart,
+          ),
+        ),
       ),
     );
   }
