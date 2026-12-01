@@ -24,6 +24,8 @@ void main() {
       await tester.pumpAndSettle();
       if (role == 0) {
         await tester.tap(find.byKey(const ValueKey('customer-tab-4')));
+      } else if (role == 1) {
+        await tester.tap(find.byKey(const ValueKey('employee-tab-4')));
       } else {
         await tester.tap(find.widgetWithText(OutlinedButton, 'Tài khoản'));
       }

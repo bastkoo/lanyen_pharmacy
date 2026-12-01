@@ -31,6 +31,8 @@ class AccountColors {
   static const header = AppColors.appBarBackground;
   // Tên, số điện thoại và xu trên Appbar.
   static const headerText = AppColors.appBarForeground;
+  // Nút về trang chủ khi tài khoản được mở trong shell nhân viên.
+  static const homeIcon = AppColors.appBarForeground;
   // Bề mặt các nhóm tài khoản và chính sách.
   static const surface = AppColors.surface;
   // Tiêu đề mục và nội dung chính.
@@ -52,9 +54,11 @@ class AccountScreen extends StatefulWidget {
     required this.auth,
     this.onOrders,
     this.locations,
+    this.onHome,
   });
   final AuthController auth;
   final ProvinceApi? locations;
+  final VoidCallback? onHome;
   final ValueChanged<String>? onOrders;
   @override
   State<AccountScreen> createState() => _AccountScreenState();
@@ -195,6 +199,19 @@ class _AccountScreenState extends State<AccountScreen> {
         return Scaffold(
           backgroundColor: AppColors.resolve(context, AccountColors.background),
           appBar: AppBar(
+            leading: widget.onHome == null
+                ? null
+                : IconButton(
+                    tooltip: 'Trang chủ nhân viên',
+                    onPressed: widget.onHome,
+                    icon: Icon(
+                      Icons.home_outlined,
+                      color: AppColors.resolveHeader(
+                        context,
+                        AccountColors.homeIcon,
+                      ),
+                    ),
+                  ),
             backgroundColor: AppColors.resolveHeader(
               context,
               AccountColors.header,

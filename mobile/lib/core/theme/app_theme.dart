@@ -8,6 +8,9 @@ import 'app_typography.dart';
 
 // Một Theme chung cho cả ba vai trò, không sinh palette cạnh tranh.
 abstract final class AppTheme {
+  static const appBarShape = Border(
+    bottom: BorderSide(color: AppColors.appBarDivider),
+  );
   static ThemeData get dark {
     final base = light;
     const scheme = ColorScheme.dark(
@@ -54,7 +57,13 @@ abstract final class AppTheme {
       focusColor: AppColors.darkPrimaryContainer,
       appBarTheme: base.appBarTheme.copyWith(
         backgroundColor: AppColors.darkSurface,
-        foregroundColor: AppColors.darkText,
+        foregroundColor: AppColors.darkPrimaryStrong,
+        shape: const Border(
+          bottom: BorderSide(color: AppColors.darkAppBarDivider),
+        ),
+        titleTextStyle: base.appBarTheme.titleTextStyle?.copyWith(
+          color: AppColors.darkPrimaryStrong,
+        ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: base.textButtonTheme.style?.copyWith(
@@ -134,6 +143,18 @@ abstract final class AppTheme {
         surfaceTintColor: AppColors.appBarSurfaceTint,
         scrolledUnderElevation: 0,
         elevation: 0,
+        shape: appBarShape,
+        toolbarHeight: 72,
+        centerTitle: false,
+        titleSpacing: 20,
+        actionsPadding: EdgeInsets.only(right: 8),
+        titleTextStyle: TextStyle(
+          fontFamily: 'BeVietnamPro',
+          fontSize: 20,
+          height: 1.3,
+          fontWeight: FontWeight.w600,
+          color: AppColors.appBarForeground,
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(

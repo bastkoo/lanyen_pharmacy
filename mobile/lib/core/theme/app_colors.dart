@@ -27,11 +27,11 @@ abstract final class AppColors {
   // Bề mặt lỗi trên nền tối.
   static const darkErrorBackground = Color(0xFF43272C);
 
-  // Appbar tối dùng bề mặt tối; giữ slot riêng cho từng chữ và biểu tượng.
+  // Appbar dùng bề mặt trung tính, chữ xanh nhận diện theo độ sáng hiện tại.
   static Color resolveHeader(BuildContext context, Color color) {
     if (Theme.of(context).brightness != Brightness.dark) return color;
     if (color == appBarBackground) return darkSurface;
-    if (color == appBarForeground) return darkText;
+    if (color == appBarForeground) return darkPrimaryStrong;
     return resolve(context, color);
   }
 
@@ -57,10 +57,14 @@ abstract final class AppColors {
     return mapped?.withValues(alpha: color.a) ?? color;
   }
 
-  // Màu nền cố định cho Appbar ngoài trang chủ.
-  static const appBarBackground = primaryDark;
-  // Chữ và biểu tượng trên Appbar ngoài trang chủ.
-  static const appBarForeground = surface;
+  // Bề mặt sáng, nhẹ cho Appbar.
+  static const appBarBackground = surface;
+  // Tiêu đề và biểu tượng xanh trên Appbar.
+  static const appBarForeground = primaryDark;
+  // Đường phân cách mảnh dưới Appbar sáng.
+  static const appBarDivider = border;
+  // Đường phân cách dưới Appbar tối.
+  static const darkAppBarDivider = darkBorder;
   // Không phủ màu khác khi cuộn Appbar.
   static const appBarSurfaceTint = Color(0x00000000);
   // Màu thương hiệu cho hành động chính.

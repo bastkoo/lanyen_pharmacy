@@ -154,7 +154,7 @@ void main() {
         MaterialPageRoute<void>(builder: (_) => const AppSettingsScreen()),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Lớn'));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Lớn'));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(SwitchListTile));
       await tester.pumpAndSettle();
@@ -178,6 +178,11 @@ void main() {
       }
 
       await capture('settings-dark-large');
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.pumpAndSettle();
+      await capture('settings-light-large');
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.pumpAndSettle();
       navigation.pop();
       await tester.pumpAndSettle();
       expect(find.byType(AppSettingsScreen), findsNothing);
@@ -209,7 +214,7 @@ void main() {
   );
 
   for (final scale in [1.0, 2.0]) {
-    testWidgets('Tư vấn và nút sắp diễn ra khi hết tồn, cỡ chữ $scale', (
+    testWidgets('Chỉ cho nhắn tin khi ưu đãi bắt đầu, cỡ chữ $scale', (
       tester,
     ) async {
       final auth = testController(catalogFixture());
@@ -248,17 +253,19 @@ void main() {
         tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
         isNull,
       );
-      await tester.tap(find.text('Nhắn tin'));
-      expect(consultations, 1);
+      expect(find.text('Nhắn tin'), findsNothing);
+      expect(consultations, 0);
       data['KhuyenMai'] = {'TrangThai': 'ACTIVE'};
       data['DonViGia'][0]['SoLuongKhuyenMai'] = 0;
       await render();
       expect(find.text('Hết hàng'), findsOneWidget);
       expect(
         tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
-        isNull,
+        isNotNull,
       );
       expect(find.text('Nhắn tin'), findsOneWidget);
+      await tester.tap(find.text('Nhắn tin'));
+      expect(consultations, 1);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       home.dispose();

@@ -194,8 +194,12 @@ void main() {
         await submit(tester, 'otp-input', '123456');
         expect(controller.user!.role.value, role);
         expect(find.text('Xin chào, Nguyễn An'), findsOneWidget);
-        if (role == 0) {
-          await tester.tap(find.byKey(const ValueKey('customer-tab-4')));
+        if (role == 0 || role == 1) {
+          await tester.tap(
+            find.byKey(
+              ValueKey(role == 0 ? 'customer-tab-4' : 'employee-tab-4'),
+            ),
+          );
           await tester.pumpAndSettle();
           await tester.scrollUntilVisible(
             find.text('Đăng xuất'),

@@ -308,10 +308,10 @@ class CustomerPurchaseControlsState extends State<CustomerPurchaseControls> {
     final exhausted = product.hasOffer && (price?.quota ?? 0) <= 0;
     final label = product.upcomingOffer
         ? 'Sắp diễn ra'
-        : !available
-        ? 'Hết hàng'
         : product.consultation
         ? 'Nhắn tin'
+        : !available
+        ? 'Hết hàng'
         : exhausted
         ? 'Hết ưu đãi'
         : 'Chọn mua';
@@ -356,13 +356,21 @@ class CustomerPurchaseControlsState extends State<CustomerPurchaseControls> {
                 const SizedBox(height: 6),
               ],
             ],
-            if (widget.showAction &&
-                (product.upcomingOffer || !available) &&
-                product.consultation)
-              OutlinedButton.icon(
-                onPressed: widget.onConsult,
-                icon: const Icon(Icons.chat_outlined),
-                label: const Text('Nhắn tin'),
+            if (widget.showDetails &&
+                !product.upcomingOffer &&
+                product.consultation &&
+                !available)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'Hết hàng',
+                  style: TextStyle(
+                    color: AppColors.resolve(
+                      context,
+                      CustomerProductColors.productStock,
+                    ),
+                  ),
+                ),
               ),
             if (widget.showAction)
               FilledButton(
@@ -386,8 +394,6 @@ class CustomerPurchaseControlsState extends State<CustomerPurchaseControls> {
                   ),
                 ),
                 onPressed: product.upcomingOffer
-                    ? null
-                    : !available
                     ? null
                     : product.consultation
                     ? widget.onConsult

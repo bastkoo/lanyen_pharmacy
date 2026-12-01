@@ -228,6 +228,14 @@ class HomeColors {
 
   // Màu nền của banner lời chào của nhà thuốc.
   static const brandBackground = AppColors.primaryLight;
+  // Nhãn dược sĩ phía trên lời chào.
+  static const brandEyebrow = AppColors.primaryDark;
+  // Lời nhắn ngắn bên dưới thông điệp chính.
+  static const brandSupporting = AppColors.textSecondary;
+  // Đường viền nhẹ của khối lời chào.
+  static final brandBorder = AppColors.primaryDark.withValues(alpha: .12);
+  // Nền tròn nâng ảnh dược sĩ khỏi khối lời chào.
+  static const brandPortraitBackground = AppColors.surface;
 
   // Màu hiển thị của banner lời chào của nhà thuốc.
   static const brandPharmacist = AppColors.primaryDark;
@@ -502,7 +510,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             pinned: true,
             delegate: _SearchHeaderDelegate(
               height:
-                  76 +
+                  84 +
                   math.max(0, MediaQuery.textScalerOf(context).scale(16) - 16) *
                       1.5,
               child: _SearchBar(
@@ -665,13 +673,15 @@ class _SearchBar extends StatelessWidget {
   final VoidCallback onBack;
   final ValueChanged<String> onSearch;
   @override
-  Widget build(BuildContext context) => ColoredBox(
+  Widget build(BuildContext context) => Material(
     color: AppColors.resolve(context, HomeColors.searchContainer),
+    shape: Theme.of(context).appBarTheme.shape,
+    clipBehavior: Clip.antiAlias,
     child: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 792),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             children: [
               if (collapsed) ...[
@@ -819,39 +829,115 @@ class _BrandBanner extends StatelessWidget {
   const _BrandBanner();
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+    padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
       color: AppColors.resolve(context, HomeColors.brandBackground),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(
+        color: AppColors.resolve(context, HomeColors.brandBorder),
+      ),
     ),
-    child: Row(
-      children: [
-        _PharmacistIllustration(),
-        SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            'Sự quan tâm bắt đầu\ntừ những điều nhỏ nhất.',
-            style: TextStyle(
-              color: AppColors.resolve(context, HomeColors.brandMessage),
-              fontWeight: FontWeight.w600,
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final stacked =
+            constraints.maxWidth < 280 ||
+            MediaQuery.textScalerOf(context).scale(16) > 21;
+        final heading = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'DƯỢC SĨ LAN YẾN',
+              style: TextStyle(
+                color: AppColors.resolve(context, HomeColors.brandEyebrow),
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 1.2,
+              ),
             ),
+            const SizedBox(height: 10),
+            Text(
+              'Chút quan tâm.\nThêm an tâm.',
+              style: TextStyle(
+                color: AppColors.resolve(context, HomeColors.brandMessage),
+                fontSize: stacked ? 23 : 21,
+                height: 1.35,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        );
+        final supporting = Text(
+          'Chăm sóc bắt đầu\ntừ sự lắng nghe.',
+          style: TextStyle(
+            color: AppColors.resolve(context, HomeColors.brandSupporting),
+            fontSize: 13,
+            height: 1.6,
           ),
-        ),
-      ],
+        );
+        if (stacked) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              heading,
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(child: supporting),
+                  const SizedBox(width: 12),
+                  const _PharmacistIllustration(size: 104),
+                ],
+              ),
+            ],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [heading, const SizedBox(height: 12), supporting],
+              ),
+            ),
+            const SizedBox(width: 8),
+            const _PharmacistIllustration(size: 116),
+          ],
+        );
+      },
     ),
   );
 }
 
 // Ảnh dược sĩ do nhà thuốc cung cấp, giữ nguyên tỷ lệ.
 class _PharmacistIllustration extends StatelessWidget {
-  const _PharmacistIllustration();
+  const _PharmacistIllustration({required this.size});
+  final double size;
   @override
-  Widget build(BuildContext context) => Image.asset(
-    'assets/images/hinhanh_duocsi.png',
-    width: 100,
-    height: 104,
-    fit: BoxFit.contain,
-    semanticLabel: 'Dược sĩ Lan Yến',
+  Widget build(BuildContext context) => SizedBox(
+    width: size,
+    height: size + 16,
+    child: Stack(
+      alignment: Alignment.bottomCenter,
+      children: [
+        Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: AppColors.resolve(
+              context,
+              HomeColors.brandPortraitBackground,
+            ),
+            shape: BoxShape.circle,
+          ),
+        ),
+        Image.asset(
+          'assets/images/hinhanh_duocsi.png',
+          width: size,
+          height: size + 16,
+          fit: BoxFit.contain,
+          semanticLabel: 'Dược sĩ Lan Yến',
+        ),
+      ],
+    ),
   );
 }
 

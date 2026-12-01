@@ -37,6 +37,8 @@ class CustomerProductsColors {
   static const searchIcon = AppColors.textSecondary;
   // Gợi ý Tên, danh mục hoặc mô tả trong ô tìm kiếm.
   static const searchHint = AppColors.textSecondary;
+  // Nhãn thường trực của ô tìm kiếm, đọc rõ trên nền AppBar.
+  static const searchLabel = AppColors.appBarForeground;
   // Nền khối chứa hai bộ lọc.
   static const filterPanel = AppColors.surface;
   // Chữ Bộ lọc sản phẩm phía trên hai ô lựa chọn.
@@ -110,6 +112,7 @@ class _CustomerProductsScreenState extends State<CustomerProductsScreen> {
         CustomerProductsColors.background,
       ),
       appBar: AppBar(
+        clipBehavior: Clip.antiAlias,
         backgroundColor: AppColors.resolveHeader(
           context,
           CustomerProductsColors.appBarBackground,
@@ -143,12 +146,12 @@ class _CustomerProductsScreenState extends State<CustomerProductsScreen> {
         ],
         bottom: PreferredSize(
           preferredSize: Size.fromHeight(
-            80 +
+            104 +
                 (MediaQuery.textScalerOf(context).scale(16) - 16).clamp(
                       0,
                       100,
                     ) *
-                    1.7,
+                    3,
           ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
@@ -227,82 +230,124 @@ class _ProductsSearch extends StatelessWidget {
   final TextEditingController search;
   final ValueChanged<String> onSearch;
   @override
-  Widget build(
-    BuildContext context,
-  ) => ValueListenableBuilder<TextEditingValue>(
-    valueListenable: search,
-    builder: (context, value, _) => TextField(
-      key: const ValueKey('products-search'),
-      controller: search,
-      maxLength: 255,
-      textInputAction: TextInputAction.search,
-      onSubmitted: onSearch,
-      style: TextStyle(
-        color: AppColors.resolve(context, CustomerProductsColors.fieldText),
-      ),
-      decoration: _field(context, 'Tìm sản phẩm').copyWith(
-        counterText: '',
-        hintText: 'Tên, danh mục hoặc mô tả',
-        hintStyle: TextStyle(
-          color: AppColors.resolve(context, CustomerProductsColors.searchHint),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(100),
-          borderSide: BorderSide(
-            color: AppColors.resolve(
-              context,
-              CustomerProductsColors.fieldBorder,
-            ),
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(100),
-          borderSide: BorderSide(
-            color: AppColors.resolve(
-              context,
-              CustomerProductsColors.fieldFocus,
-            ),
-            width: 2,
-          ),
-        ),
-        prefixIcon: Icon(
-          Icons.search,
-          color: AppColors.resolve(context, CustomerProductsColors.searchIcon),
-        ),
-        suffixIcon: Row(
+  Widget build(BuildContext context) =>
+      ValueListenableBuilder<TextEditingValue>(
+        valueListenable: search,
+        builder: (context, value, _) => Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (value.text.isNotEmpty)
-              IconButton(
-                tooltip: 'Xóa từ khóa',
-                onPressed: () {
-                  search.clear();
-                  onSearch('');
-                },
-                icon: Icon(
-                  Icons.close,
-                  color: AppColors.resolve(
-                    context,
-                    CustomerProductsColors.searchIcon,
+            Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 8),
+              child: ExcludeSemantics(
+                child: Text(
+                  'Tìm sản phẩm',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.resolveHeader(
+                      context,
+                      CustomerProductsColors.searchLabel,
+                    ),
                   ),
                 ),
               ),
-            IconButton(
-              tooltip: 'Tìm kiếm',
-              onPressed: () => onSearch(search.text),
-              icon: Icon(
-                Icons.arrow_forward,
-                color: AppColors.resolve(
-                  context,
-                  CustomerProductsColors.searchIcon,
+            ),
+            Semantics(
+              label: 'Tìm sản phẩm',
+              child: TextField(
+                key: const ValueKey('products-search'),
+                controller: search,
+                maxLength: 255,
+                textInputAction: TextInputAction.search,
+                onSubmitted: onSearch,
+                style: TextStyle(
+                  color: AppColors.resolve(
+                    context,
+                    CustomerProductsColors.fieldText,
+                  ),
+                ),
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: AppColors.resolve(
+                    context,
+                    CustomerProductsColors.fieldBackground,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 16,
+                  ),
+                  counterText: '',
+                  hintText: 'Tên, danh mục hoặc mô tả',
+                  hintStyle: TextStyle(
+                    color: AppColors.resolve(
+                      context,
+                      CustomerProductsColors.searchHint,
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(100),
+                    borderSide: BorderSide(
+                      color: AppColors.resolve(
+                        context,
+                        CustomerProductsColors.fieldBorder,
+                      ),
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(100),
+                    borderSide: BorderSide(
+                      color: AppColors.resolve(
+                        context,
+                        CustomerProductsColors.fieldFocus,
+                      ),
+                      width: 2,
+                    ),
+                  ),
+                  prefixIcon: Icon(
+                    Icons.search,
+                    color: AppColors.resolve(
+                      context,
+                      CustomerProductsColors.searchIcon,
+                    ),
+                  ),
+                  suffixIcon: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (value.text.isNotEmpty)
+                        IconButton(
+                          tooltip: 'Xóa từ khóa',
+                          onPressed: () {
+                            search.clear();
+                            onSearch('');
+                          },
+                          icon: Icon(
+                            Icons.close,
+                            color: AppColors.resolve(
+                              context,
+                              CustomerProductsColors.searchIcon,
+                            ),
+                          ),
+                        ),
+                      IconButton(
+                        tooltip: 'Tìm kiếm',
+                        onPressed: () => onSearch(search.text),
+                        icon: Icon(
+                          Icons.arrow_forward,
+                          color: AppColors.resolve(
+                            context,
+                            CustomerProductsColors.searchIcon,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ],
         ),
-      ),
-    ),
-  );
+      );
 }
 
 // Huy hiệu luôn đếm các sản phẩm riêng biệt; dấu ! biểu thị giỏ chưa đọc được thay vì giả số 0.
