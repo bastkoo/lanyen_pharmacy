@@ -114,8 +114,9 @@ class _RoleIntroduction extends StatelessWidget {
     children: [
       Text(
         'DEMO LOCAL / ${role.label}',
-        style: Theme.of(context).textTheme.labelLarge
-            ?.copyWith(color: PreviewColors.brandText),
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+          color: AppColors.resolve(context, PreviewColors.brandText),
+        ),
       ),
       const SizedBox(height: AppSpacing.sm),
       Semantics(
@@ -143,7 +144,7 @@ class _BrandSpecimen extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(AppSpacing.lg),
     decoration: BoxDecoration(
-      color: PreviewColors.brandSurface,
+      color: AppColors.resolve(context, PreviewColors.brandSurface),
       borderRadius: BorderRadius.circular(AppRadius.lg),
     ),
     child: Column(
@@ -151,8 +152,9 @@ class _BrandSpecimen extends StatelessWidget {
       children: [
         Text(
           'Green 1.0',
-          style: Theme.of(context).textTheme.headlineSmall
-              ?.copyWith(color: PreviewColors.brandText),
+          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+            color: AppColors.resolve(context, PreviewColors.brandText),
+          ),
         ),
         const SizedBox(height: AppSpacing.sm),
         const Text(
@@ -225,24 +227,24 @@ class _StatusSpecimen extends StatelessWidget {
         ),
       ),
       const SizedBox(height: AppSpacing.md),
-      const _StatusLine(
+      _StatusLine(
         icon: Icons.check_circle_outline,
-        color: PreviewColors.success,
+        color: AppColors.resolve(context, PreviewColors.success),
         text: 'Thành công · Mẫu phản hồi cục bộ',
       ),
-      const _StatusLine(
+      _StatusLine(
         icon: Icons.info_outline,
-        color: PreviewColors.information,
+        color: AppColors.resolve(context, PreviewColors.information),
         text: 'Thông tin · Chế độ trình diễn',
       ),
-      const _StatusLine(
+      _StatusLine(
         icon: Icons.warning_amber_outlined,
-        color: PreviewColors.warning,
+        color: AppColors.resolve(context, PreviewColors.warning),
         text: 'Chưa triển khai · Kết nối Backend',
       ),
-      const _StatusLine(
+      _StatusLine(
         icon: Icons.error_outline,
-        color: PreviewColors.error,
+        color: AppColors.resolve(context, PreviewColors.error),
         text: 'Lỗi mẫu · Có hướng dẫn thử lại',
       ),
       const Divider(height: AppSpacing.xl),

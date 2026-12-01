@@ -144,8 +144,12 @@ class CustomerProductColors {
           ).defaultStyleOf(context),
           Theme.of(context).textButtonTheme.style,
         ),
-        foreground: selected ? unitSelectedText : unitText,
-        background: selected ? unitSelectedBackground : unitBackground,
+        foreground: selected
+            ? AppColors.resolve(context, unitSelectedText)
+            : AppColors.resolve(context, unitText),
+        background: selected
+            ? AppColors.resolve(context, unitSelectedBackground)
+            : AppColors.resolve(context, unitBackground),
         disabledText: unitDisabledText,
         disabledBackground: unitDisabledBackground,
         overlay: unitOverlay,
@@ -157,7 +161,11 @@ class CustomerProductColors {
           EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         ),
         side: WidgetStatePropertyAll(
-          BorderSide(color: selected ? unitSelectedBorder : unitBorder),
+          BorderSide(
+            color: selected
+                ? AppColors.resolve(context, unitSelectedBorder)
+                : AppColors.resolve(context, unitBorder),
+          ),
         ),
       );
 
@@ -170,8 +178,8 @@ class CustomerProductColors {
       ).defaultStyleOf(context),
       Theme.of(context).filledButtonTheme.style,
     ),
-    foreground: purchaseText,
-    background: purchaseBackground,
+    foreground: AppColors.resolve(context, purchaseText),
+    background: AppColors.resolve(context, purchaseBackground),
     disabledText: purchaseDisabledText,
     disabledBackground: purchaseDisabledBackground,
     overlay: purchaseOverlay,
@@ -198,7 +206,7 @@ class CustomerProductCard extends StatelessWidget {
   final bool dense;
   @override
   Widget build(BuildContext context) => Material(
-    color: CustomerProductColors.productBackground,
+    color: AppColors.resolve(context, CustomerProductColors.productBackground),
     borderRadius: BorderRadius.circular(12),
     child: Padding(
       padding: EdgeInsets.all(dense ? 6 : 10),
@@ -228,7 +236,10 @@ class CustomerProductCard extends StatelessWidget {
                     overflow: compact ? TextOverflow.ellipsis : null,
                     style: TextStyle(
                       fontSize: dense ? 12 : 13,
-                      color: CustomerProductColors.productName,
+                      color: AppColors.resolve(
+                        context,
+                        CustomerProductColors.productName,
+                      ),
                       height: 1.4,
                       fontWeight: FontWeight.w600,
                     ),
@@ -295,12 +306,12 @@ class CustomerPurchaseControlsState extends State<CustomerPurchaseControls> {
         product.displayPrice;
     final available = price?.available == true;
     final exhausted = product.hasOffer && (price?.quota ?? 0) <= 0;
-    final label = product.consultation
-        ? 'Nhắn tin'
-        : product.upcomingOffer
+    final label = product.upcomingOffer
         ? 'Sắp diễn ra'
         : !available
         ? 'Hết hàng'
+        : product.consultation
+        ? 'Nhắn tin'
         : exhausted
         ? 'Hết ưu đãi'
         : 'Chọn mua';
@@ -324,7 +335,10 @@ class CustomerPurchaseControlsState extends State<CustomerPurchaseControls> {
                       : 'Còn ${price.quota} ${price.unit} ưu đãi',
                   style: TextStyle(
                     fontSize: widget.dense ? 10 : 12,
-                    color: CustomerProductColors.productQuota,
+                    color: AppColors.resolve(
+                      context,
+                      CustomerProductColors.productQuota,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -342,6 +356,14 @@ class CustomerPurchaseControlsState extends State<CustomerPurchaseControls> {
                 const SizedBox(height: 6),
               ],
             ],
+            if (widget.showAction &&
+                (product.upcomingOffer || !available) &&
+                product.consultation)
+              OutlinedButton.icon(
+                onPressed: widget.onConsult,
+                icon: const Icon(Icons.chat_outlined),
+                label: const Text('Nhắn tin'),
+              ),
             if (widget.showAction)
               FilledButton(
                 style: CustomerProductColors.purchaseStyle(context).copyWith(
@@ -363,7 +385,11 @@ class CustomerPurchaseControlsState extends State<CustomerPurchaseControls> {
                             ),
                   ),
                 ),
-                onPressed: product.consultation
+                onPressed: product.upcomingOffer
+                    ? null
+                    : !available
+                    ? null
+                    : product.consultation
                     ? widget.onConsult
                     : !available ||
                           exhausted ||
@@ -475,11 +501,14 @@ class CustomerProductImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final uri = Uri.tryParse(product.image);
-    const placeholder = Center(
+    final placeholder = Center(
       child: Icon(
         Icons.medication_outlined,
         size: 44,
-        color: CustomerProductColors.productImagePlaceholder,
+        color: AppColors.resolve(
+          context,
+          CustomerProductColors.productImagePlaceholder,
+        ),
       ),
     );
     return Stack(
@@ -504,13 +533,19 @@ class CustomerProductImage extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: CustomerProductColors.productBadgeBackground,
+                color: AppColors.resolve(
+                  context,
+                  CustomerProductColors.productBadgeBackground,
+                ),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
                 product.offerBadge!,
                 style: TextStyle(
-                  color: CustomerProductColors.productBadgeText,
+                  color: AppColors.resolve(
+                    context,
+                    CustomerProductColors.productBadgeText,
+                  ),
                   fontSize: dense ? 9 : 11,
                   fontWeight: FontWeight.w600,
                 ),
@@ -530,19 +565,24 @@ class _PriceLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (product.consultation) {
-      return const Text(
+      return Text(
         'Cần dược sĩ tư vấn',
         style: TextStyle(
-          color: CustomerProductColors.productConsultation,
+          color: AppColors.resolve(
+            context,
+            CustomerProductColors.productConsultation,
+          ),
           fontWeight: FontWeight.w600,
         ),
       );
     }
     final price = selectedPrice ?? product.displayPrice;
     if (price == null) {
-      return const Text(
+      return Text(
         'Chưa công bố giá',
-        style: TextStyle(color: CustomerProductColors.productStock),
+        style: TextStyle(
+          color: AppColors.resolve(context, CustomerProductColors.productStock),
+        ),
       );
     }
     final discounted =
@@ -555,8 +595,11 @@ class _PriceLabel extends StatelessWidget {
       children: [
         Text(
           '${formatVnd(discounted ? price.sale! : price.original)} / ${price.unit}',
-          style: const TextStyle(
-            color: CustomerProductColors.productPrice,
+          style: TextStyle(
+            color: AppColors.resolve(
+              context,
+              CustomerProductColors.productPrice,
+            ),
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -564,18 +607,27 @@ class _PriceLabel extends StatelessWidget {
           Text(
             formatVnd(price.original),
             semanticsLabel: 'Giá gốc ${formatVnd(price.original)}',
-            style: const TextStyle(
+            style: TextStyle(
               decoration: TextDecoration.lineThrough,
-              color: CustomerProductColors.productOriginalPrice,
-              decorationColor: CustomerProductColors.productOriginalPrice,
+              color: AppColors.resolve(
+                context,
+                CustomerProductColors.productOriginalPrice,
+              ),
+              decorationColor: AppColors.resolve(
+                context,
+                CustomerProductColors.productOriginalPrice,
+              ),
             ),
           ),
         if (product.upcomingOffer && discounted)
-          const Text(
+          Text(
             'Giá ưu đãi dự kiến',
             style: TextStyle(
               fontSize: 12,
-              color: CustomerProductColors.productOfferCaption,
+              color: AppColors.resolve(
+                context,
+                CustomerProductColors.productOfferCaption,
+              ),
             ),
           ),
       ],

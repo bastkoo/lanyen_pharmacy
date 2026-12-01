@@ -169,11 +169,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
       canPop: !controller.busy,
       child: Scaffold(
         key: const ValueKey('account-profile'),
-        backgroundColor: ProfileColors.background,
+        backgroundColor: AppColors.resolve(context, ProfileColors.background),
         appBar: AppBar(
           title: const Text('Thông tin cá nhân'),
-          backgroundColor: ProfileColors.header,
-          foregroundColor: ProfileColors.headerText,
+          backgroundColor: AppColors.resolveHeader(
+            context,
+            ProfileColors.header,
+          ),
+          foregroundColor: AppColors.resolveHeader(
+            context,
+            ProfileColors.headerText,
+          ),
         ),
         body: Form(
           key: form,
@@ -230,10 +236,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                 ],
               ),
-              const Text(
+              Text(
                 'JPEG, PNG, WebP · Tối đa 5 MB',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: ProfileColors.secondary, fontSize: 12),
+                style: TextStyle(
+                  color: AppColors.resolve(context, ProfileColors.secondary),
+                  fontSize: 12,
+                ),
               ),
               if (controller.image case final selected?) ...[
                 const SizedBox(height: 12),
@@ -241,17 +250,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   'Đã chọn: ${selected.filename}',
                   key: const ValueKey('profile-selected-image'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: ProfileColors.primary,
+                  style: TextStyle(
+                    color: AppColors.resolve(context, ProfileColors.primary),
                     fontSize: 13,
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Nhấn “Lưu thay đổi” để cập nhật ảnh đại diện.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: ProfileColors.secondary,
+                    color: AppColors.resolve(context, ProfileColors.secondary),
                     fontSize: 12,
                   ),
                 ),
@@ -264,7 +273,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 enabled: !controller.busy && !controller.uncertain,
                 validator: AuthController.validateName,
                 textInputAction: TextInputAction.done,
-                style: const TextStyle(color: ProfileColors.text),
+                style: TextStyle(
+                  color: AppColors.resolve(context, ProfileColors.text),
+                ),
                 decoration: const InputDecoration(
                   labelText: 'Họ và tên',
                   prefixIcon: Icon(Icons.person_outline),
@@ -273,7 +284,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 16),
               Text(
                 'Số điện thoại: ${widget.auth.user?.displayPhone ?? ''}',
-                style: const TextStyle(color: ProfileColors.secondary),
+                style: TextStyle(
+                  color: AppColors.resolve(context, ProfileColors.secondary),
+                ),
               ),
               const SizedBox(height: 20),
               if (pickerError != null || controller.error != null)
@@ -281,7 +294,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   padding: const EdgeInsets.only(bottom: 16),
                   child: Text(
                     pickerError ?? controller.error!,
-                    style: const TextStyle(color: ProfileColors.error),
+                    style: TextStyle(
+                      color: AppColors.resolve(context, ProfileColors.error),
+                    ),
                   ),
                 ),
               if (controller.uncertain)

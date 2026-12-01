@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 
-import 'dart:async';
 import 'dart:math' as math;
 
 import '../../models/catalog.dart';
@@ -402,7 +401,7 @@ class HomeColors {
       ).defaultStyleOf(context),
       Theme.of(context).textButtonTheme.style,
     ),
-    foreground: ordersText,
+    foreground: AppColors.resolve(context, ordersText),
     background: ordersBackground,
     disabledText: ordersDisabledText,
     disabledBackground: ordersDisabledBackground,
@@ -521,7 +520,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         ],
         body: RefreshIndicator(
           onRefresh: widget.home.load,
-          color: HomeColors.homeRefreshForeground,
+          color: AppColors.resolve(context, HomeColors.homeRefreshForeground),
           backgroundColor: HomeColors.homeRefreshBackground,
           child: ListView(
             key: const ValueKey('customer-home-content'),
@@ -575,7 +574,7 @@ class _BrandHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.titleLarge!.copyWith(
       fontSize: 22,
-      color: HomeColors.headerTitle,
+      color: AppColors.resolve(context, HomeColors.headerTitle),
       fontWeight: FontWeight.w600,
     );
     final measure = TextPainter(
@@ -584,7 +583,7 @@ class _BrandHeader extends StatelessWidget {
       textScaler: MediaQuery.textScalerOf(context),
     )..layout();
     return ColoredBox(
-      color: HomeColors.headerBackground,
+      color: AppColors.resolve(context, HomeColors.headerBackground),
       child: Center(
         child: FittedBox(
           fit: BoxFit.scaleDown,
@@ -614,7 +613,10 @@ class _BrandHeader extends StatelessWidget {
                           fontSize: 11,
                           letterSpacing: 2.4,
                           fontWeight: FontWeight.w600,
-                          color: HomeColors.headerSubtitle,
+                          color: AppColors.resolve(
+                            context,
+                            HomeColors.headerSubtitle,
+                          ),
                         ),
                       ),
                     ),
@@ -664,7 +666,7 @@ class _SearchBar extends StatelessWidget {
   final ValueChanged<String> onSearch;
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: HomeColors.searchContainer,
+    color: AppColors.resolve(context, HomeColors.searchContainer),
     child: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 792),
@@ -685,8 +687,13 @@ class _SearchBar extends StatelessWidget {
               Expanded(
                 child: TextField(
                   key: const ValueKey('home-search'),
-                  style: const TextStyle(color: HomeColors.searchText),
-                  cursorColor: HomeColors.searchCursor,
+                  style: TextStyle(
+                    color: AppColors.resolve(context, HomeColors.searchText),
+                  ),
+                  cursorColor: AppColors.resolve(
+                    context,
+                    HomeColors.searchCursor,
+                  ),
                   controller: search,
                   textInputAction: TextInputAction.search,
                   maxLength: 255,
@@ -697,28 +704,43 @@ class _SearchBar extends StatelessWidget {
                     labelStyle: WidgetStateTextStyle.resolveWith(
                       (states) => TextStyle(
                         color: states.contains(WidgetState.error)
-                            ? HomeColors.searchError
+                            ? AppColors.resolve(context, HomeColors.searchError)
                             : states.contains(WidgetState.focused)
-                            ? HomeColors.searchFocusedLabel
-                            : HomeColors.searchLabel,
+                            ? AppColors.resolve(
+                                context,
+                                HomeColors.searchFocusedLabel,
+                              )
+                            : AppColors.resolve(
+                                context,
+                                HomeColors.searchLabel,
+                              ),
                       ),
                     ),
                     counterText: '',
                     filled: true,
-                    fillColor: HomeColors.searchBackground,
+                    fillColor: AppColors.resolve(
+                      context,
+                      HomeColors.searchBackground,
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(100),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(100),
-                      borderSide: const BorderSide(
-                        color: HomeColors.searchBorder,
+                      borderSide: BorderSide(
+                        color: AppColors.resolve(
+                          context,
+                          HomeColors.searchBorder,
+                        ),
                       ),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(100),
-                      borderSide: const BorderSide(
-                        color: HomeColors.searchFocusBorder,
+                      borderSide: BorderSide(
+                        color: AppColors.resolve(
+                          context,
+                          HomeColors.searchFocusBorder,
+                        ),
                         width: 2,
                       ),
                     ),
@@ -761,16 +783,16 @@ class _Greeting extends StatelessWidget {
             : 'Xin chào, $name',
         style: Theme.of(context).textTheme.titleMedium?.copyWith(
           fontWeight: FontWeight.w600,
-          color: HomeColors.greetingText,
+          color: AppColors.resolve(context, HomeColors.greetingText),
         ),
       );
       final orders = TextButton.icon(
         style: HomeColors.ordersStyle(context),
         onPressed: onOrders,
-        icon: const Icon(
+        icon: Icon(
           Icons.receipt_long_outlined,
           size: 20,
-          color: HomeColors.ordersIcon,
+          color: AppColors.resolve(context, HomeColors.ordersIcon),
         ),
         label: const Text('Đơn của tôi'),
       );
@@ -799,10 +821,10 @@ class _BrandBanner extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
     decoration: BoxDecoration(
-      color: HomeColors.brandBackground,
+      color: AppColors.resolve(context, HomeColors.brandBackground),
       borderRadius: BorderRadius.circular(12),
     ),
-    child: const Row(
+    child: Row(
       children: [
         _PharmacistIllustration(),
         SizedBox(width: 12),
@@ -810,7 +832,7 @@ class _BrandBanner extends StatelessWidget {
           child: Text(
             'Sự quan tâm bắt đầu\ntừ những điều nhỏ nhất.',
             style: TextStyle(
-              color: HomeColors.brandMessage,
+              color: AppColors.resolve(context, HomeColors.brandMessage),
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -820,99 +842,25 @@ class _BrandBanner extends StatelessWidget {
   );
 }
 
-// Minh họa trò chuyện nhẹ bằng SDK, dừng khi người dùng giảm chuyển động.
-
-// Minh họa chuyển động nhẹ trên banner.
-class _PharmacistIllustration extends StatefulWidget {
+// Ảnh dược sĩ do nhà thuốc cung cấp, giữ nguyên tỷ lệ.
+class _PharmacistIllustration extends StatelessWidget {
   const _PharmacistIllustration();
   @override
-  State<_PharmacistIllustration> createState() =>
-      _PharmacistIllustrationState();
-}
-
-// Điều khiển chuyển động, dừng theo thiết lập giảm chuyển động.
-class _PharmacistIllustrationState extends State<_PharmacistIllustration> {
-  Timer? timer;
-  bool speaking = false;
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    timer?.cancel();
-    if (!MediaQuery.disableAnimationsOf(context) &&
-        TickerMode.valuesOf(context).enabled) {
-      timer = Timer.periodic(
-        const Duration(milliseconds: 1600),
-        (_) => setState(() => speaking = !speaking),
-      );
-    }
-  }
-
-  @override
-  void dispose() {
-    timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: SizedBox(
-      width: 66,
-      height: 58,
-      child: Stack(
-        children: [
-          const Positioned(
-            left: 0,
-            bottom: 0,
-            child: Icon(
-              Icons.support_agent,
-              size: 32,
-              color: HomeColors.brandPharmacist,
-            ),
-          ),
-          const Positioned(
-            right: 0,
-            bottom: 0,
-            child: Icon(
-              Icons.person_outline,
-              size: 28,
-              color: HomeColors.brandCustomer,
-            ),
-          ),
-          Positioned(
-            left: 23,
-            top: 0,
-            child: AnimatedSlide(
-              offset: speaking ? const Offset(.12, 0) : const Offset(-.12, .1),
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 280),
-              child: Container(
-                padding: const EdgeInsets.all(4),
-                decoration: const BoxDecoration(
-                  color: HomeColors.brandBubble,
-                  borderRadius: BorderRadius.all(Radius.circular(8)),
-                ),
-                child: const Icon(
-                  Icons.more_horiz,
-                  size: 19,
-                  color: HomeColors.brandBubbleIcon,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
+  Widget build(BuildContext context) => Image.asset(
+    'assets/images/hinhanh_duocsi.png',
+    width: 100,
+    height: 104,
+    fit: BoxFit.contain,
+    semanticLabel: 'Dược sĩ Lan Yến',
   );
 }
 
-// Lối mở sang trang tư vấn/nhắn tin.
 class _ConsultBanner extends StatelessWidget {
   const _ConsultBanner({required this.onTap});
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Material(
-    color: HomeColors.consultBackground,
+    color: AppColors.resolve(context, HomeColors.consultBackground),
     borderRadius: BorderRadius.circular(12),
     child: InkWell(
       focusColor: HomeColors.consultFocus,
@@ -925,9 +873,12 @@ class _ConsultBanner extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.support_agent,
-              color: HomeColors.consultPharmacistIcon,
+              color: AppColors.resolve(
+                context,
+                HomeColors.consultPharmacistIcon,
+              ),
               size: 30,
             ),
             const SizedBox(width: 12),
@@ -935,25 +886,32 @@ class _ConsultBanner extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Tư vấn thuốc',
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
-                      color: HomeColors.consultTitle,
+                      color: AppColors.resolve(
+                        context,
+                        HomeColors.consultTitle,
+                      ),
                     ),
                   ),
                   Text(
                     'Dược sĩ đồng hành cùng bạn',
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: HomeColors.consultSubtitle),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppColors.resolve(
+                        context,
+                        HomeColors.consultSubtitle,
+                      ),
+                    ),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 4),
-            const Icon(
+            Icon(
               Icons.forum_outlined,
-              color: HomeColors.consultChatIcon,
+              color: AppColors.resolve(context, HomeColors.consultChatIcon),
               size: 24,
             ),
           ],
@@ -979,27 +937,29 @@ class _PromotionsSection extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: HomeColors.promotionBackground,
+      color: AppColors.resolve(context, HomeColors.promotionBackground),
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: HomeColors.promotionBorder),
+      border: Border.all(
+        color: AppColors.resolve(context, HomeColors.promotionBorder),
+      ),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Padding(
+        Padding(
           padding: EdgeInsets.fromLTRB(4, 4, 4, 12),
           child: Row(
             children: [
               Icon(
                 Icons.local_offer_rounded,
-                color: HomeColors.promotionIcon,
+                color: AppColors.resolve(context, HomeColors.promotionIcon),
                 size: 24,
               ),
               SizedBox(width: 8),
               Expanded(
                 child: CustomerHeading(
                   'Ưu đãi từ Lan Yến',
-                  color: HomeColors.promotionTitle,
+                  color: AppColors.resolve(context, HomeColors.promotionTitle),
                 ),
               ),
             ],
@@ -1102,8 +1062,8 @@ class _PromotionClock extends StatelessWidget {
                   : state == 'ACTIVE'
                   ? 'Kết thúc sau'
                   : 'Đã kết thúc',
-              style: const TextStyle(
-                color: HomeColors.countdownLabel,
+              style: TextStyle(
+                color: AppColors.resolve(context, HomeColors.countdownLabel),
                 fontWeight: FontWeight.w600,
                 fontSize: 13,
               ),
@@ -1126,7 +1086,10 @@ class _PromotionClock extends StatelessWidget {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: HomeColors.countdownCellBackground,
+                          color: AppColors.resolve(
+                            context,
+                            HomeColors.countdownCellBackground,
+                          ),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Column(
@@ -1134,17 +1097,23 @@ class _PromotionClock extends StatelessWidget {
                           children: [
                             Text(
                               parts[index].toString().padLeft(2, '0'),
-                              style: const TextStyle(
-                                color: HomeColors.countdownDigit,
+                              style: TextStyle(
+                                color: AppColors.resolve(
+                                  context,
+                                  HomeColors.countdownDigit,
+                                ),
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                             Text(
                               const ['ngày', 'giờ', 'phút', 'giây'][index],
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 10,
                                 height: 1.2,
-                                color: HomeColors.countdownUnit,
+                                color: AppColors.resolve(
+                                  context,
+                                  HomeColors.countdownUnit,
+                                ),
                               ),
                             ),
                           ],
@@ -1218,9 +1187,9 @@ class _CategoriesSection extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const CustomerHeading(
+      CustomerHeading(
         'Danh mục sản phẩm',
-        color: HomeColors.categoryTitle,
+        color: AppColors.resolve(context, HomeColors.categoryTitle),
       ),
       const SizedBox(height: 12),
       if (home.categoriesLoading)
@@ -1285,7 +1254,7 @@ class _CategoryTile extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Material(
-    color: HomeColors.categoryBackground,
+    color: AppColors.resolve(context, HomeColors.categoryBackground),
     borderRadius: BorderRadius.circular(12),
     child: InkWell(
       focusColor: HomeColors.categoryFocus,
@@ -1301,13 +1270,15 @@ class _CategoryTile extends StatelessWidget {
             Icon(
               _categoryIcon(category.name),
               size: 32,
-              color: HomeColors.categoryIcon,
+              color: AppColors.resolve(context, HomeColors.categoryIcon),
             ),
             const SizedBox(height: 12),
             Text(
               category.name,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: HomeColors.categoryText),
+              style: TextStyle(
+                color: AppColors.resolve(context, HomeColors.categoryText),
+              ),
             ),
           ],
         ),
@@ -1340,40 +1311,43 @@ class _BrandQuestions extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const Divider(color: HomeColors.footerDivider),
+      Divider(color: AppColors.resolve(context, HomeColors.footerDivider)),
       const SizedBox(height: 24),
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
+          Icon(
             Icons.spa_outlined,
             size: 40,
-            color: HomeColors.footerLeafIcon,
+            color: AppColors.resolve(context, HomeColors.footerLeafIcon),
           ),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'LAN YẾN PHARMACY',
                   style: TextStyle(
                     fontSize: 12,
                     letterSpacing: 1.5,
-                    color: HomeColors.footerEyebrow,
+                    color: AppColors.resolve(context, HomeColors.footerEyebrow),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 12),
                 Text(
                   'Trao sự tận tâm,\ngửi trọn an tâm.',
-                  style: Theme.of(context).textTheme.headlineSmall
-                      ?.copyWith(color: HomeColors.footerHeading),
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    color: AppColors.resolve(context, HomeColors.footerHeading),
+                  ),
                 ),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Mỗi câu hỏi đều xứng đáng được lắng nghe. Mỗi lựa chọn sức khỏe đều cần sự thấu hiểu.',
-                  style: TextStyle(color: HomeColors.footerBody),
+                  style: TextStyle(
+                    color: AppColors.resolve(context, HomeColors.footerBody),
+                  ),
                 ),
               ],
             ),
@@ -1381,18 +1355,21 @@ class _BrandQuestions extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 24),
-      const Row(
+      Row(
         children: [
           Icon(
             Icons.favorite_outline,
-            color: HomeColors.footerHeartIcon,
+            color: AppColors.resolve(context, HomeColors.footerHeartIcon),
             size: 20,
           ),
           SizedBox(width: 10),
           Expanded(
             child: Text(
               'Quan tâm mỗi ngày. An tâm mỗi lựa chọn.',
-              style: TextStyle(fontSize: 14, color: HomeColors.footerTagline),
+              style: TextStyle(
+                fontSize: 14,
+                color: AppColors.resolve(context, HomeColors.footerTagline),
+              ),
             ),
           ),
         ],
@@ -1418,32 +1395,59 @@ class _PromotionTab extends StatelessWidget {
     final active = program.active;
     final background = active
         ? (selected
-              ? HomeColors.activeProgramSelectedBackground
-              : HomeColors.activeProgramBackground)
+              ? AppColors.resolve(
+                  context,
+                  HomeColors.activeProgramSelectedBackground,
+                )
+              : AppColors.resolve(context, HomeColors.activeProgramBackground))
         : (selected
-              ? HomeColors.upcomingProgramSelectedBackground
-              : HomeColors.upcomingProgramBackground);
+              ? AppColors.resolve(
+                  context,
+                  HomeColors.upcomingProgramSelectedBackground,
+                )
+              : AppColors.resolve(
+                  context,
+                  HomeColors.upcomingProgramBackground,
+                ));
     final title = active
         ? (selected
-              ? HomeColors.activeProgramSelectedTitle
-              : HomeColors.activeProgramTitle)
+              ? AppColors.resolve(
+                  context,
+                  HomeColors.activeProgramSelectedTitle,
+                )
+              : AppColors.resolve(context, HomeColors.activeProgramTitle))
         : (selected
-              ? HomeColors.upcomingProgramSelectedTitle
-              : HomeColors.upcomingProgramTitle);
+              ? AppColors.resolve(
+                  context,
+                  HomeColors.upcomingProgramSelectedTitle,
+                )
+              : AppColors.resolve(context, HomeColors.upcomingProgramTitle));
     final dates = active
         ? (selected
-              ? HomeColors.activeProgramSelectedDates
-              : HomeColors.activeProgramDates)
+              ? AppColors.resolve(
+                  context,
+                  HomeColors.activeProgramSelectedDates,
+                )
+              : AppColors.resolve(context, HomeColors.activeProgramDates))
         : (selected
-              ? HomeColors.upcomingProgramSelectedDates
-              : HomeColors.upcomingProgramDates);
+              ? AppColors.resolve(
+                  context,
+                  HomeColors.upcomingProgramSelectedDates,
+                )
+              : AppColors.resolve(context, HomeColors.upcomingProgramDates));
     final status = active
         ? (selected
-              ? HomeColors.activeProgramSelectedStatus
-              : HomeColors.activeProgramStatus)
+              ? AppColors.resolve(
+                  context,
+                  HomeColors.activeProgramSelectedStatus,
+                )
+              : AppColors.resolve(context, HomeColors.activeProgramStatus))
         : (selected
-              ? HomeColors.upcomingProgramSelectedStatus
-              : HomeColors.upcomingProgramStatus);
+              ? AppColors.resolve(
+                  context,
+                  HomeColors.upcomingProgramSelectedStatus,
+                )
+              : AppColors.resolve(context, HomeColors.upcomingProgramStatus));
     return SizedBox(
       width: scale > 1.4 ? 292 : 230,
       child: Semantics(

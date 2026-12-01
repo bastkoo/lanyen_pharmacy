@@ -29,8 +29,9 @@ class SessionLanding extends StatelessWidget {
               Text(
                 user.role.label,
                 key: ValueKey('shell-${user.role.name}'),
-                style: Theme.of(context).textTheme.labelLarge
-                    ?.copyWith(color: SessionLandingColors.role),
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: AppColors.resolve(context, SessionLandingColors.role),
+                ),
               ),
               const SizedBox(height: AppSpacing.md),
               Semantics(

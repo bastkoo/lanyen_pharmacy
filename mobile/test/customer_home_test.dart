@@ -386,7 +386,12 @@ void main() {
         await tester.scrollUntilVisible(
           find.text('Đăng xuất'),
           120,
-          scrollable: find.byType(Scrollable).last,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const ValueKey('customer-account')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
         );
         await tester.pumpAndSettle();
         expect(find.text('Đăng xuất'), findsOneWidget);

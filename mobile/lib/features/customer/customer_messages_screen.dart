@@ -23,11 +23,19 @@ class CustomerMessagesScreen extends StatelessWidget {
   const CustomerMessagesScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: CustomerMessagesColors.background,
+    backgroundColor: AppColors.resolve(
+      context,
+      CustomerMessagesColors.background,
+    ),
     appBar: AppBar(
-      title: const Text(
+      title: Text(
         'Tư vấn thuốc',
-        style: TextStyle(color: CustomerMessagesColors.headerTitle),
+        style: TextStyle(
+          color: AppColors.resolveHeader(
+            context,
+            CustomerMessagesColors.headerTitle,
+          ),
+        ),
       ),
     ),
     body: const _ConsultationIntroduction(),
@@ -44,22 +52,28 @@ class _ConsultationIntroduction extends StatelessWidget {
       Container(
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: CustomerMessagesColors.introductionBackground,
+          color: AppColors.resolve(
+            context,
+            CustomerMessagesColors.introductionBackground,
+          ),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: const Column(
+        child: Column(
           children: [
             Icon(
               Icons.support_agent,
               size: 56,
-              color: CustomerMessagesColors.pharmacistIcon,
+              color: AppColors.resolve(
+                context,
+                CustomerMessagesColors.pharmacistIcon,
+              ),
             ),
             SizedBox(height: 16),
             Text(
               'Dược sĩ đồng hành cùng bạn',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: CustomerMessagesColors.title,
+                color: AppColors.resolve(context, CustomerMessagesColors.title),
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -67,9 +81,11 @@ class _ConsultationIntroduction extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 20),
-      const Text(
+      Text(
         'Kênh nhắn tin tư vấn đang được chuẩn bị. Bạn sẽ có thể trò chuyện tại đây khi tính năng sẵn sàng.',
-        style: TextStyle(color: CustomerMessagesColors.description),
+        style: TextStyle(
+          color: AppColors.resolve(context, CustomerMessagesColors.description),
+        ),
       ),
     ],
   );

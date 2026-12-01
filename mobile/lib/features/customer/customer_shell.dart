@@ -266,7 +266,10 @@ class _CustomerShellState extends State<CustomerShell>
       },
       child: Scaffold(
         key: const ValueKey('shell-customer'),
-        backgroundColor: CustomerShellColors.background,
+        backgroundColor: AppColors.resolve(
+          context,
+          CustomerShellColors.background,
+        ),
         body: SafeArea(
           bottom: false,
           child: switch (tab) {
@@ -358,15 +361,29 @@ class _LoginRoute extends StatelessWidget {
         return const SizedBox.shrink();
       }
       return Scaffold(
-        backgroundColor: CustomerShellColors.loginBackground,
+        backgroundColor: AppColors.resolve(
+          context,
+          CustomerShellColors.loginBackground,
+        ),
         appBar: AppBar(
-          backgroundColor: CustomerShellColors.loginHeaderBackground,
-          iconTheme: const IconThemeData(
-            color: CustomerShellColors.loginBackIcon,
+          backgroundColor: AppColors.resolveHeader(
+            context,
+            CustomerShellColors.loginHeaderBackground,
           ),
-          title: const Text(
+          iconTheme: IconThemeData(
+            color: AppColors.resolveHeader(
+              context,
+              CustomerShellColors.loginBackIcon,
+            ),
+          ),
+          title: Text(
             'Đăng nhập',
-            style: TextStyle(color: CustomerShellColors.loginHeaderTitle),
+            style: TextStyle(
+              color: AppColors.resolveHeader(
+                context,
+                CustomerShellColors.loginHeaderTitle,
+              ),
+            ),
           ),
         ),
         body: LoginScreen(controller: controller),

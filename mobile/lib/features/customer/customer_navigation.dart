@@ -116,7 +116,10 @@ class CustomerNavigationState extends State<CustomerNavigation> {
         Padding(
           padding: const EdgeInsets.only(top: 14),
           child: Material(
-            color: CustomerNavigationColors.navigationBackground,
+            color: AppColors.resolve(
+              context,
+              CustomerNavigationColors.navigationBackground,
+            ),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(4, 6, 4, 4),
@@ -142,10 +145,16 @@ class CustomerNavigationState extends State<CustomerNavigation> {
           selected: widget.selected == 2,
           button: true,
           child: Material(
-            color: CustomerNavigationColors.navigationConsultBackground,
-            shape: const CircleBorder(
+            color: AppColors.resolve(
+              context,
+              CustomerNavigationColors.navigationConsultBackground,
+            ),
+            shape: CircleBorder(
               side: BorderSide(
-                color: CustomerNavigationColors.navigationConsultBorder,
+                color: AppColors.resolve(
+                  context,
+                  CustomerNavigationColors.navigationConsultBorder,
+                ),
                 width: 5,
               ),
             ),
@@ -168,7 +177,10 @@ class CustomerNavigationState extends State<CustomerNavigation> {
                     child: Icon(
                       consultIcons[consultIcon],
                       key: ValueKey(consultIcon),
-                      color: CustomerNavigationColors.navigationConsultIcon,
+                      color: AppColors.resolve(
+                        context,
+                        CustomerNavigationColors.navigationConsultIcon,
+                      ),
                       size: 26,
                     ),
                   ),
@@ -210,11 +222,23 @@ class _NavigationItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = selected == index || index == 2
-        ? CustomerNavigationColors.navigationSelectedIcon
-        : CustomerNavigationColors.navigationUnselectedIcon;
+        ? AppColors.resolve(
+            context,
+            CustomerNavigationColors.navigationSelectedIcon,
+          )
+        : AppColors.resolve(
+            context,
+            CustomerNavigationColors.navigationUnselectedIcon,
+          );
     final labelColor = selected == index || index == 2
-        ? CustomerNavigationColors.navigationSelectedLabel
-        : CustomerNavigationColors.navigationUnselectedLabel;
+        ? AppColors.resolve(
+            context,
+            CustomerNavigationColors.navigationSelectedLabel,
+          )
+        : AppColors.resolve(
+            context,
+            CustomerNavigationColors.navigationUnselectedLabel,
+          );
     final content = Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(
@@ -226,9 +250,14 @@ class _NavigationItem extends StatelessWidget {
                 ? null
                 : Center(
                     child: Badge(
-                      backgroundColor:
-                          CustomerNavigationColors.navigationBadgeBackground,
-                      textColor: CustomerNavigationColors.navigationBadgeText,
+                      backgroundColor: AppColors.resolve(
+                        context,
+                        CustomerNavigationColors.navigationBadgeBackground,
+                      ),
+                      textColor: AppColors.resolve(
+                        context,
+                        CustomerNavigationColors.navigationBadgeText,
+                      ),
                       isLabelVisible: index == 3 && (cartCount ?? 0) > 0,
                       label: Text('${cartCount ?? 0}'),
                       child: Icon(icons[index], color: color),

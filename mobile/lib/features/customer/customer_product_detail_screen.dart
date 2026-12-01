@@ -89,15 +89,29 @@ class _CustomerProductDetailScreenState
   Widget build(BuildContext context) => FutureBuilder<CatalogProduct>(
     future: request,
     builder: (context, snapshot) => Scaffold(
-      backgroundColor: CustomerDetailColors.background,
+      backgroundColor: AppColors.resolve(
+        context,
+        CustomerDetailColors.background,
+      ),
       appBar: AppBar(
-        backgroundColor: CustomerDetailColors.headerBackground,
-        iconTheme: const IconThemeData(
-          color: CustomerDetailColors.headerBackIcon,
+        backgroundColor: AppColors.resolveHeader(
+          context,
+          CustomerDetailColors.headerBackground,
         ),
-        title: const Text(
+        iconTheme: IconThemeData(
+          color: AppColors.resolveHeader(
+            context,
+            CustomerDetailColors.headerBackIcon,
+          ),
+        ),
+        title: Text(
           'Chi tiết sản phẩm',
-          style: TextStyle(color: CustomerDetailColors.headerTitle),
+          style: TextStyle(
+            color: AppColors.resolveHeader(
+              context,
+              CustomerDetailColors.headerTitle,
+            ),
+          ),
         ),
         actions: [
           Padding(
@@ -161,12 +175,21 @@ class _DetailCartAction extends StatelessWidget {
               : 'Giỏ hàng, ${count ?? 0} sản phẩm',
           child: Badge(
             isLabelVisible: failed || (count ?? 0) > 0,
-            backgroundColor: CustomerDetailColors.cartBadgeBackground,
-            textColor: CustomerDetailColors.cartBadgeText,
+            backgroundColor: AppColors.resolve(
+              context,
+              CustomerDetailColors.cartBadgeBackground,
+            ),
+            textColor: AppColors.resolve(
+              context,
+              CustomerDetailColors.cartBadgeText,
+            ),
             label: Text(failed ? '!' : '$count'),
-            child: const Icon(
+            child: Icon(
               Icons.shopping_cart_outlined,
-              color: CustomerDetailColors.cartIcon,
+              color: AppColors.resolveHeader(
+                context,
+                CustomerDetailColors.cartIcon,
+              ),
             ),
           ),
         ),
@@ -190,9 +213,13 @@ class _DetailBottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     key: const ValueKey('detail-bottom-bar'),
-    decoration: const BoxDecoration(
-      color: CustomerDetailColors.bottomBackground,
-      border: Border(top: BorderSide(color: CustomerDetailColors.bottomBorder)),
+    decoration: BoxDecoration(
+      color: AppColors.resolve(context, CustomerDetailColors.bottomBackground),
+      border: Border(
+        top: BorderSide(
+          color: AppColors.resolve(context, CustomerDetailColors.bottomBorder),
+        ),
+      ),
     ),
     child: SafeArea(
       top: false,
@@ -220,8 +247,14 @@ class _DetailBottomBar extends StatelessWidget {
                   tooltip: 'Liên hệ hỗ trợ',
                   onPressed: onConsult,
                   style: IconButton.styleFrom(
-                    backgroundColor: CustomerDetailColors.supportBackground,
-                    foregroundColor: CustomerDetailColors.supportIcon,
+                    backgroundColor: AppColors.resolve(
+                      context,
+                      CustomerDetailColors.supportBackground,
+                    ),
+                    foregroundColor: AppColors.resolve(
+                      context,
+                      CustomerDetailColors.supportIcon,
+                    ),
                     minimumSize: const Size(52, 52),
                     shape: const CircleBorder(),
                   ),
@@ -265,7 +298,10 @@ class _ProductDetailContent extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(16),
                 child: ColoredBox(
-                  color: CustomerDetailColors.imageBackground,
+                  color: AppColors.resolve(
+                    context,
+                    CustomerDetailColors.imageBackground,
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Center(
@@ -286,7 +322,10 @@ class _ProductDetailContent extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: CustomerDetailColors.summaryBackground,
+                  color: AppColors.resolve(
+                    context,
+                    CustomerDetailColors.summaryBackground,
+                  ),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Column(
@@ -294,7 +333,10 @@ class _ProductDetailContent extends StatelessWidget {
                   children: [
                     CustomerHeading(
                       product.displayName,
-                      color: CustomerDetailColors.heading,
+                      color: AppColors.resolve(
+                        context,
+                        CustomerDetailColors.heading,
+                      ),
                     ),
                     const SizedBox(height: 16),
                     CustomerPurchaseControls(
@@ -313,15 +355,21 @@ class _ProductDetailContent extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: CustomerDetailColors.factsBackground,
+                  color: AppColors.resolve(
+                    context,
+                    CustomerDetailColors.factsBackground,
+                  ),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const CustomerHeading(
+                    CustomerHeading(
                       'Thông tin sản phẩm',
-                      color: CustomerDetailColors.heading,
+                      color: AppColors.resolve(
+                        context,
+                        CustomerDetailColors.heading,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     _ProductFacts(product: product),
@@ -382,14 +430,22 @@ class _FactRow extends StatelessWidget {
           builder: (context, constraints) {
             final labelWidget = Text(
               label,
-              style: const TextStyle(
-                color: CustomerDetailColors.fieldLabel,
+              style: TextStyle(
+                color: AppColors.resolve(
+                  context,
+                  CustomerDetailColors.fieldLabel,
+                ),
                 fontSize: 14,
               ),
             );
             final valueWidget = SelectableText(
               value.isEmpty ? 'Chưa cập nhật' : value,
-              style: const TextStyle(color: CustomerDetailColors.fieldValue),
+              style: TextStyle(
+                color: AppColors.resolve(
+                  context,
+                  CustomerDetailColors.fieldValue,
+                ),
+              ),
             );
             if (constraints.maxWidth < 300 ||
                 MediaQuery.textScalerOf(context).scale(16) > 20) {
@@ -409,7 +465,10 @@ class _FactRow extends StatelessWidget {
           },
         ),
         const SizedBox(height: 8),
-        const Divider(color: CustomerDetailColors.divider, height: 1),
+        Divider(
+          color: AppColors.resolve(context, CustomerDetailColors.divider),
+          height: 1,
+        ),
       ],
     ),
   );
@@ -425,17 +484,28 @@ class _InformationSection extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: CustomerDetailColors.informationBackground,
+        color: AppColors.resolve(
+          context,
+          CustomerDetailColors.informationBackground,
+        ),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          CustomerHeading(title, color: CustomerDetailColors.heading),
+          CustomerHeading(
+            title,
+            color: AppColors.resolve(context, CustomerDetailColors.heading),
+          ),
           const SizedBox(height: 8),
           SelectableText(
             content.isEmpty ? 'Chưa cập nhật' : content,
-            style: const TextStyle(color: CustomerDetailColors.fieldValue),
+            style: TextStyle(
+              color: AppColors.resolve(
+                context,
+                CustomerDetailColors.fieldValue,
+              ),
+            ),
           ),
         ],
       ),

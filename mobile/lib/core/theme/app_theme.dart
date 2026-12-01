@@ -8,6 +8,93 @@ import 'app_typography.dart';
 
 // Một Theme chung cho cả ba vai trò, không sinh palette cạnh tranh.
 abstract final class AppTheme {
+  static ThemeData get dark {
+    final base = light;
+    const scheme = ColorScheme.dark(
+      primary: AppColors.darkPrimary,
+      onPrimary: AppColors.darkBackground,
+      primaryContainer: AppColors.darkPrimaryContainer,
+      onPrimaryContainer: AppColors.darkPrimaryStrong,
+      secondary: AppColors.darkPrimaryStrong,
+      onSecondary: AppColors.darkBackground,
+      surface: AppColors.darkSurface,
+      onSurface: AppColors.darkText,
+      onSurfaceVariant: AppColors.darkSecondary,
+      error: AppColors.darkError,
+      onError: AppColors.darkBackground,
+      errorContainer: AppColors.darkErrorBackground,
+      onErrorContainer: AppColors.darkError,
+      outline: AppColors.darkSecondary,
+      outlineVariant: AppColors.darkBorder,
+      surfaceContainerHighest: AppColors.darkPrimaryContainer,
+    );
+    return base.copyWith(
+      brightness: Brightness.dark,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: AppColors.darkBackground,
+      canvasColor: AppColors.darkSurface,
+      cardColor: AppColors.darkSurface,
+      iconTheme: base.iconTheme.copyWith(color: AppColors.darkSecondary),
+      primaryIconTheme: base.primaryIconTheme.copyWith(
+        color: AppColors.darkText,
+      ),
+      hintColor: AppColors.darkSecondary,
+      unselectedWidgetColor: AppColors.darkSecondary,
+      disabledColor: AppColors.darkSecondary.withValues(alpha: .38),
+      textTheme: base.textTheme
+          .apply(
+            bodyColor: AppColors.darkText,
+            displayColor: AppColors.darkText,
+          )
+          .copyWith(
+            bodySmall: base.textTheme.bodySmall?.copyWith(
+              color: AppColors.darkSecondary,
+            ),
+          ),
+      focusColor: AppColors.darkPrimaryContainer,
+      appBarTheme: base.appBarTheme.copyWith(
+        backgroundColor: AppColors.darkSurface,
+        foregroundColor: AppColors.darkText,
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: base.textButtonTheme.style?.copyWith(
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled)
+                ? AppColors.darkSecondary.withValues(alpha: .38)
+                : AppColors.darkPrimaryStrong,
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: base.outlinedButtonTheme.style?.copyWith(
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled)
+                ? AppColors.darkSecondary.withValues(alpha: .38)
+                : AppColors.darkPrimaryStrong,
+          ),
+          side: const WidgetStatePropertyAll(
+            BorderSide(color: AppColors.darkPrimaryStrong),
+          ),
+        ),
+      ),
+      inputDecorationTheme: base.inputDecorationTheme.copyWith(
+        fillColor: AppColors.darkSurface,
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: const BorderSide(color: AppColors.darkSecondary),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: const BorderSide(
+            color: AppColors.darkPrimaryStrong,
+            width: 2,
+          ),
+        ),
+      ),
+      dividerTheme: const DividerThemeData(color: AppColors.darkBorder),
+    );
+  }
+
   static ThemeData get light {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.md),

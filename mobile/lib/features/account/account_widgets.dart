@@ -37,7 +37,7 @@ class AccountAvatar extends StatelessWidget {
     final fallback = Icon(
       Icons.person_rounded,
       size: size * .6,
-      color: AccountWidgetColors.avatarIcon,
+      color: AppColors.resolve(context, AccountWidgetColors.avatarIcon),
     );
     final uri = Uri.tryParse(url ?? '');
     return Semantics(
@@ -50,11 +50,17 @@ class AccountAvatar extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: AccountWidgetColors.avatarBackground,
+            color: AppColors.resolve(
+              context,
+              AccountWidgetColors.avatarBackground,
+            ),
             border: Border.all(
               color: onHeader
-                  ? AccountWidgetColors.headerBorder
-                  : AccountWidgetColors.avatarBorder,
+                  ? AppColors.resolve(context, AccountWidgetColors.headerBorder)
+                  : AppColors.resolve(
+                      context,
+                      AccountWidgetColors.avatarBorder,
+                    ),
               width: 2,
             ),
           ),
@@ -87,20 +93,26 @@ class AccountCoin extends StatelessWidget {
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: AccountWidgetColors.coinBackground,
-        border: Border.all(color: AccountWidgetColors.coinEdge, width: 1.2),
+        color: AppColors.resolve(context, AccountWidgetColors.coinBackground),
+        border: Border.all(
+          color: AppColors.resolve(context, AccountWidgetColors.coinEdge),
+          width: 1.2,
+        ),
       ),
       child: Container(
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: AccountWidgetColors.coinEdge, width: .7),
+          border: Border.all(
+            color: AppColors.resolve(context, AccountWidgetColors.coinEdge),
+            width: .7,
+          ),
         ),
-        child: const Text(
+        child: Text(
           '₫',
           textScaler: TextScaler.noScaling,
           style: TextStyle(
-            color: AccountWidgetColors.coinEdge,
+            color: AppColors.resolve(context, AccountWidgetColors.coinEdge),
             fontSize: 13,
             fontWeight: FontWeight.w600,
             height: 1,

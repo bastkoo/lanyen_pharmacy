@@ -390,6 +390,7 @@ class CustomerHomeController extends ChangeNotifier {
 
   Future<void> loadPromotions() async {
     if (promotionsLoading) return;
+    final selectedId = selectedPromotion?.id;
     promotionsLoading = true;
     promotionsError = null;
     _offersVersion++;
@@ -409,7 +410,13 @@ class CustomerHomeController extends ChangeNotifier {
       promotions = items;
       if (items.isNotEmpty) {
         await selectPromotion(
-          items.firstWhere((item) => item.active, orElse: () => items.first),
+          items.firstWhere(
+            (item) => item.id == selectedId,
+            orElse: () => items.firstWhere(
+              (item) => item.active,
+              orElse: () => items.first,
+            ),
+          ),
         );
       }
     } on ApiException catch (error) {

@@ -86,7 +86,7 @@ class CustomerCartColors {
   static const savingAmount = AppColors.primaryDark;
   // Số xu dự kiến được nhận.
   static const earnedCoins = AppColors.warning;
-  // Nền vàng của đồng xu giống --warning-color trên Website.
+  // Nền vàng của đồng xu giống --AppColors.resolve(context, warning)-color trên Website.
   static const coinBackground = Color(0xFFFFC107);
   // Viền và ký hiệu đồng xu giống --coin-edge trên Website.
   static const coinEdge = Color(0xFF9B6800);
@@ -200,21 +200,32 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
     builder: (context, _) => Scaffold(
-      backgroundColor: CustomerCartColors.page,
+      backgroundColor: AppColors.resolve(context, CustomerCartColors.page),
       appBar: AppBar(
-        backgroundColor: CustomerCartColors.headerBackground,
+        backgroundColor: AppColors.resolveHeader(
+          context,
+          CustomerCartColors.headerBackground,
+        ),
         leading: IconButton(
           key: const ValueKey('cart-back'),
           tooltip: 'Quay lại',
           onPressed: widget.onBack ?? () => Navigator.of(context).maybePop(),
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back,
-            color: CustomerCartColors.backIcon,
+            color: AppColors.resolveHeader(
+              context,
+              CustomerCartColors.backIcon,
+            ),
           ),
         ),
-        title: const Text(
+        title: Text(
           'Giỏ hàng',
-          style: TextStyle(color: CustomerCartColors.headerTitle),
+          style: TextStyle(
+            color: AppColors.resolveHeader(
+              context,
+              CustomerCartColors.headerTitle,
+            ),
+          ),
         ),
       ),
       bottomNavigationBar: empty
@@ -227,7 +238,7 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
       body: empty
           ? _EmptyCart(onContinue: widget.onContinue)
           : RefreshIndicator(
-              color: CustomerCartColors.refresh,
+              color: AppColors.resolve(context, CustomerCartColors.refresh),
               onRefresh: () async {
                 await widget.home.loadCart();
                 await controller.refresh();
@@ -255,14 +266,20 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
                   else if (controller.lines.isNotEmpty) ...[
                     Text(
                       '${widget.home.cart?.productCount ?? 0} sản phẩm',
-                      style: const TextStyle(
-                        color: CustomerCartColors.selectionLabel,
+                      style: TextStyle(
+                        color: AppColors.resolve(
+                          context,
+                          CustomerCartColors.selectionLabel,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 12),
                     if (controller.loading)
-                      const LinearProgressIndicator(
-                        color: CustomerCartColors.refresh,
+                      LinearProgressIndicator(
+                        color: AppColors.resolve(
+                          context,
+                          CustomerCartColors.refresh,
+                        ),
                       ),
                     if (controller.error != null)
                       CustomerStatus(
@@ -308,11 +325,14 @@ class _EmptyCart extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
+          Text(
             'Giỏ hàng hiện tại đang trống',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: CustomerCartColors.emptyMessage,
+              color: AppColors.resolve(
+                context,
+                CustomerCartColors.emptyMessage,
+              ),
               fontSize: 16,
               height: 1.5,
             ),
@@ -322,7 +342,10 @@ class _EmptyCart extends StatelessWidget {
             key: const ValueKey('cart-empty-continue'),
             onPressed: onContinue,
             style: TextButton.styleFrom(
-              foregroundColor: CustomerCartColors.emptyAction,
+              foregroundColor: AppColors.resolve(
+                context,
+                CustomerCartColors.emptyAction,
+              ),
             ),
             child: const Text('Tiếp tục mua sắm'),
           ),
@@ -339,7 +362,10 @@ class _ConfirmCartRemoval extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Dialog(
     key: const ValueKey('cart-delete-dialog'),
-    backgroundColor: CustomerCartColors.confirmBackground,
+    backgroundColor: AppColors.resolve(
+      context,
+      CustomerCartColors.confirmBackground,
+    ),
     insetPadding: const EdgeInsets.all(20),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
     child: ConstrainedBox(
@@ -354,31 +380,43 @@ class _ConfirmCartRemoval extends StatelessWidget {
               child: IconButton(
                 tooltip: 'Đóng',
                 onPressed: () => Navigator.pop(context, false),
-                icon: const Icon(
+                icon: Icon(
                   Icons.close,
-                  color: CustomerCartColors.confirmCloseIcon,
+                  color: AppColors.resolve(
+                    context,
+                    CustomerCartColors.confirmCloseIcon,
+                  ),
                 ),
               ),
             ),
             Container(
               width: 72,
               height: 72,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: CustomerCartColors.confirmIconBackground,
+                color: AppColors.resolve(
+                  context,
+                  CustomerCartColors.confirmIconBackground,
+                ),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.delete_outline,
                 size: 36,
-                color: CustomerCartColors.confirmIcon,
+                color: AppColors.resolve(
+                  context,
+                  CustomerCartColors.confirmIcon,
+                ),
               ),
             ),
             const SizedBox(height: 20),
-            const Text(
+            Text(
               'Xóa sản phẩm?',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: CustomerCartColors.confirmTitle,
+                color: AppColors.resolve(
+                  context,
+                  CustomerCartColors.confirmTitle,
+                ),
                 fontSize: 22,
                 fontWeight: FontWeight.w600,
               ),
@@ -387,8 +425,11 @@ class _ConfirmCartRemoval extends StatelessWidget {
             Text(
               'Bạn có muốn xóa “$name” khỏi giỏ hàng không?',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: CustomerCartColors.confirmDescription,
+              style: TextStyle(
+                color: AppColors.resolve(
+                  context,
+                  CustomerCartColors.confirmDescription,
+                ),
                 fontSize: 14,
                 height: 1.5,
               ),
@@ -403,8 +444,14 @@ class _ConfirmCartRemoval extends StatelessWidget {
                   key: const ValueKey('cart-delete-cancel'),
                   onPressed: () => Navigator.pop(context, false),
                   style: TextButton.styleFrom(
-                    backgroundColor: CustomerCartColors.confirmCancelBackground,
-                    foregroundColor: CustomerCartColors.confirmCancelText,
+                    backgroundColor: AppColors.resolve(
+                      context,
+                      CustomerCartColors.confirmCancelBackground,
+                    ),
+                    foregroundColor: AppColors.resolve(
+                      context,
+                      CustomerCartColors.confirmCancelText,
+                    ),
                     minimumSize: const Size(120, 48),
                   ),
                   child: const Text('Giữ lại'),
@@ -413,8 +460,14 @@ class _ConfirmCartRemoval extends StatelessWidget {
                   key: const ValueKey('cart-delete-confirm'),
                   onPressed: () => Navigator.pop(context, true),
                   style: FilledButton.styleFrom(
-                    backgroundColor: CustomerCartColors.confirmDeleteBackground,
-                    foregroundColor: CustomerCartColors.confirmDeleteText,
+                    backgroundColor: AppColors.resolve(
+                      context,
+                      CustomerCartColors.confirmDeleteBackground,
+                    ),
+                    foregroundColor: AppColors.resolve(
+                      context,
+                      CustomerCartColors.confirmDeleteText,
+                    ),
                     minimumSize: const Size(120, 48),
                   ),
                   child: const Text('Xóa sản phẩm'),
@@ -447,10 +500,15 @@ class _CartSelection extends StatelessWidget {
               value: controller.allSelected,
               onChanged: controller.busy ? null : (_) => controller.selectAll(),
             ),
-            const Flexible(
+            Flexible(
               child: Text(
                 'Chọn tất cả',
-                style: TextStyle(color: CustomerCartColors.selectionLabel),
+                style: TextStyle(
+                  color: AppColors.resolve(
+                    context,
+                    CustomerCartColors.selectionLabel,
+                  ),
+                ),
               ),
             ),
           ],
@@ -458,7 +516,10 @@ class _CartSelection extends StatelessWidget {
         TextButton(
           onPressed: onContinue,
           style: TextButton.styleFrom(
-            foregroundColor: CustomerCartColors.continueText,
+            foregroundColor: AppColors.resolve(
+              context,
+              CustomerCartColors.continueText,
+            ),
           ),
           child: const Text('Tiếp tục mua sắm'),
         ),
@@ -489,16 +550,22 @@ class _CartCheck extends StatelessWidget {
           onChanged: onChanged,
           semanticLabel: semanticLabel,
           shape: const CircleBorder(),
-          activeColor: CustomerCartColors.selection,
-          checkColor: CustomerCartColors.selectionNativeCheck,
+          activeColor: AppColors.resolve(context, CustomerCartColors.selection),
+          checkColor: AppColors.resolve(
+            context,
+            CustomerCartColors.selectionNativeCheck,
+          ),
         ),
         if (value)
-          const IgnorePointer(
+          IgnorePointer(
             child: ExcludeSemantics(
               child: Icon(
                 Icons.check,
                 size: 11,
-                color: CustomerCartColors.selectionCheck,
+                color: AppColors.resolve(
+                  context,
+                  CustomerCartColors.selectionCheck,
+                ),
               ),
             ),
           ),
@@ -541,8 +608,11 @@ class _SwipeCartLineState extends State<_SwipeCartLine> {
           Positioned.fill(
             child: ColoredBox(
               color: reveal == 0
-                  ? CustomerCartColors.card
-                  : CustomerCartColors.deleteBackground,
+                  ? AppColors.resolve(context, CustomerCartColors.card)
+                  : AppColors.resolve(
+                      context,
+                      CustomerCartColors.deleteBackground,
+                    ),
               child: Align(
                 alignment: Alignment.centerRight,
                 child: SizedBox(
@@ -553,7 +623,10 @@ class _SwipeCartLineState extends State<_SwipeCartLine> {
                     onPressed: widget.disabled || reveal == 0
                         ? null
                         : widget.onDelete,
-                    color: CustomerCartColors.deleteForeground,
+                    color: AppColors.resolve(
+                      context,
+                      CustomerCartColors.deleteForeground,
+                    ),
                     icon: const Icon(Icons.delete_outline, size: 30),
                   ),
                 ),
@@ -599,7 +672,7 @@ class _CartProductCard extends StatelessWidget {
   final ValueChanged<int> onQuantity, onUnit;
   @override
   Widget build(BuildContext context) => Container(
-    color: CustomerCartColors.card,
+    color: AppColors.resolve(context, CustomerCartColors.card),
     padding: const EdgeInsets.fromLTRB(4, 12, 12, 12),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -630,15 +703,21 @@ class _CartProductCard extends StatelessWidget {
                             ),
                             margin: const EdgeInsets.only(bottom: 8),
                             decoration: BoxDecoration(
-                              color: CustomerCartColors.offerBackground,
+                              color: AppColors.resolve(
+                                context,
+                                CustomerCartColors.offerBackground,
+                              ),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               line.discountPercent == null
                                   ? 'Đang ưu đãi'
                                   : 'Đang ưu đãi · -${line.discountPercent}%',
-                              style: const TextStyle(
-                                color: CustomerCartColors.offerText,
+                              style: TextStyle(
+                                color: AppColors.resolve(
+                                  context,
+                                  CustomerCartColors.offerText,
+                                ),
                                 fontWeight: FontWeight.w600,
                                 fontSize: 11,
                               ),
@@ -648,8 +727,11 @@ class _CartProductCard extends StatelessWidget {
                           line.packaging.isEmpty
                               ? line.name
                               : '${line.name} (${line.packaging})',
-                          style: const TextStyle(
-                            color: CustomerCartColors.productName,
+                          style: TextStyle(
+                            color: AppColors.resolve(
+                              context,
+                              CustomerCartColors.productName,
+                            ),
                             fontWeight: FontWeight.w600,
                             fontSize: 13,
                             height: 1.45,
@@ -657,9 +739,14 @@ class _CartProductCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         if (line.consultation)
-                          const Text(
+                          Text(
                             'Cần dược sĩ tư vấn',
-                            style: TextStyle(color: CustomerCartColors.warning),
+                            style: TextStyle(
+                              color: AppColors.resolve(
+                                context,
+                                CustomerCartColors.warning,
+                              ),
+                            ),
                           )
                         else
                           Wrap(
@@ -672,8 +759,11 @@ class _CartProductCard extends StatelessWidget {
                                     ? 'Chưa tính được giá'
                                     : formatVnd(line.price!),
                                 key: ValueKey('cart-price-${line.unitId}'),
-                                style: const TextStyle(
-                                  color: CustomerCartColors.productPrice,
+                                style: TextStyle(
+                                  color: AppColors.resolve(
+                                    context,
+                                    CustomerCartColors.productPrice,
+                                  ),
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -682,23 +772,31 @@ class _CartProductCard extends StatelessWidget {
                                 Text(
                                   formatVnd(line.original!),
                                   key: ValueKey('cart-original-${line.unitId}'),
-                                  style: const TextStyle(
-                                    color: CustomerCartColors.originalPrice,
+                                  style: TextStyle(
+                                    color: AppColors.resolve(
+                                      context,
+                                      CustomerCartColors.originalPrice,
+                                    ),
                                     fontSize: 11,
-                                    decorationColor:
-                                        CustomerCartColors.originalPrice,
+                                    decorationColor: AppColors.resolve(
+                                      context,
+                                      CustomerCartColors.originalPrice,
+                                    ),
                                     decoration: TextDecoration.lineThrough,
                                   ),
                                 ),
                             ],
                           ),
                         if (!line.available)
-                          const Padding(
+                          Padding(
                             padding: EdgeInsets.only(top: 6),
                             child: Text(
                               'Cần kiểm tra lại tồn kho',
                               style: TextStyle(
-                                color: CustomerCartColors.warning,
+                                color: AppColors.resolve(
+                                  context,
+                                  CustomerCartColors.warning,
+                                ),
                               ),
                             ),
                           ),
@@ -730,15 +828,21 @@ class _CartProductCard extends StatelessWidget {
                   margin: const EdgeInsets.only(top: 14),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: CustomerCartColors.promotionBackground,
+                    color: AppColors.resolve(
+                      context,
+                      CustomerCartColors.promotionBackground,
+                    ),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.sell_outlined,
-                        color: CustomerCartColors.promotionIcon,
+                        color: AppColors.resolve(
+                          context,
+                          CustomerCartColors.promotionIcon,
+                        ),
                         size: 22,
                       ),
                       const SizedBox(width: 8),
@@ -750,8 +854,11 @@ class _CartProductCard extends StatelessWidget {
                               line.discountPercent == null
                                   ? 'Chương trình khuyến mãi'
                                   : 'Giảm ${line.discountPercent}% · Chương trình khuyến mãi',
-                              style: const TextStyle(
-                                color: CustomerCartColors.promotionTitle,
+                              style: TextStyle(
+                                color: AppColors.resolve(
+                                  context,
+                                  CustomerCartColors.promotionTitle,
+                                ),
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -760,8 +867,11 @@ class _CartProductCard extends StatelessWidget {
                               const SizedBox(height: 4),
                               Text(
                                 line.promotionName,
-                                style: const TextStyle(
-                                  color: CustomerCartColors.promotionText,
+                                style: TextStyle(
+                                  color: AppColors.resolve(
+                                    context,
+                                    CustomerCartColors.promotionText,
+                                  ),
                                   fontSize: 11,
                                   height: 1.45,
                                 ),
@@ -771,8 +881,11 @@ class _CartProductCard extends StatelessWidget {
                                 line.promotionalQuantity < line.quantity)
                               Text(
                                 'Áp dụng ${line.promotionalQuantity}/${line.quantity} ${line.unit}',
-                                style: const TextStyle(
-                                  color: CustomerCartColors.promotionText,
+                                style: TextStyle(
+                                  color: AppColors.resolve(
+                                    context,
+                                    CustomerCartColors.promotionText,
+                                  ),
                                   fontSize: 11,
                                 ),
                               ),
@@ -796,9 +909,9 @@ class _CartImage extends StatelessWidget {
   final CartLine line;
   @override
   Widget build(BuildContext context) {
-    const placeholder = Icon(
+    final placeholder = Icon(
       Icons.medication_outlined,
-      color: CustomerCartColors.imagePlaceholder,
+      color: AppColors.resolve(context, CustomerCartColors.imagePlaceholder),
       size: 32,
     );
     final uri = Uri.tryParse(line.image);
@@ -807,7 +920,7 @@ class _CartImage extends StatelessWidget {
       height: 56,
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: CustomerCartColors.imageBackground,
+        color: AppColors.resolve(context, CustomerCartColors.imageBackground),
         borderRadius: BorderRadius.circular(10),
       ),
       child: uri?.scheme == 'https' && uri!.host.isNotEmpty
@@ -837,8 +950,10 @@ class _QuantityControl extends StatelessWidget {
     key: ValueKey('cart-quantity-control-${line.unitId}'),
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
-      color: CustomerCartColors.quantityBackground,
-      border: Border.all(color: CustomerCartColors.controlBorder),
+      color: AppColors.resolve(context, CustomerCartColors.quantityBackground),
+      border: Border.all(
+        color: AppColors.resolve(context, CustomerCartColors.controlBorder),
+      ),
       borderRadius: BorderRadius.circular(24),
     ),
     child: SizedBox(
@@ -859,16 +974,22 @@ class _QuantityControl extends StatelessWidget {
                   ? 'Xóa ${line.name}'
                   : 'Giảm số lượng',
               onPressed: busy ? null : () => onChanged(line.quantity - 1),
-              icon: const Icon(
+              icon: Icon(
                 Icons.remove,
-                color: CustomerCartColors.quantityIcon,
+                color: AppColors.resolve(
+                  context,
+                  CustomerCartColors.quantityIcon,
+                ),
               ),
             ),
           ),
-          const VerticalDivider(
+          VerticalDivider(
             width: 1,
             thickness: 1,
-            color: CustomerCartColors.quantityDivider,
+            color: AppColors.resolve(
+              context,
+              CustomerCartColors.quantityDivider,
+            ),
           ),
           SizedBox(
             width: 30,
@@ -880,8 +1001,11 @@ class _QuantityControl extends StatelessWidget {
                   child: Text(
                     '${line.quantity}',
                     key: ValueKey('cart-quantity-${line.unitId}'),
-                    style: const TextStyle(
-                      color: CustomerCartColors.quantityText,
+                    style: TextStyle(
+                      color: AppColors.resolve(
+                        context,
+                        CustomerCartColors.quantityText,
+                      ),
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                     ),
@@ -890,10 +1014,13 @@ class _QuantityControl extends StatelessWidget {
               ),
             ),
           ),
-          const VerticalDivider(
+          VerticalDivider(
             width: 1,
             thickness: 1,
-            color: CustomerCartColors.quantityDivider,
+            color: AppColors.resolve(
+              context,
+              CustomerCartColors.quantityDivider,
+            ),
           ),
           SizedBox(
             width: 34,
@@ -905,9 +1032,12 @@ class _QuantityControl extends StatelessWidget {
               onPressed: busy || !line.available
                   ? null
                   : () => onChanged(line.quantity + 1),
-              icon: const Icon(
+              icon: Icon(
                 Icons.add,
-                color: CustomerCartColors.quantityIcon,
+                color: AppColors.resolve(
+                  context,
+                  CustomerCartColors.quantityIcon,
+                ),
               ),
             ),
           ),
@@ -942,7 +1072,9 @@ class _UnitSelector extends StatelessWidget {
       alignment: Alignment.center,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
-        border: Border.all(color: CustomerCartColors.controlBorder),
+        border: Border.all(
+          color: AppColors.resolve(context, CustomerCartColors.controlBorder),
+        ),
         borderRadius: BorderRadius.circular(24),
       ),
       child: DropdownButtonHideUnderline(
@@ -952,8 +1084,10 @@ class _UnitSelector extends StatelessWidget {
           isExpanded: true,
           isDense: true,
           iconSize: 16,
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(color: CustomerCartColors.unitText, fontSize: 12),
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: AppColors.resolve(context, CustomerCartColors.unitText),
+            fontSize: 12,
+          ),
           onChanged: busy || units.length < 2
               ? null
               : (id) {
@@ -984,10 +1118,10 @@ class _CartTotal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final summary = controller.summary;
-    const label = Text(
+    final label = Text(
       'Thành tiền',
       style: TextStyle(
-        color: CustomerCartColors.totalLabel,
+        color: AppColors.resolve(context, CustomerCartColors.totalLabel),
         fontSize: 14,
         fontWeight: FontWeight.w600,
       ),
@@ -1009,11 +1143,17 @@ class _CartTotal extends StatelessWidget {
               key: const ValueKey('cart-original-total'),
               semanticsLabel:
                   'Tổng giá gốc ${formatVnd(summary.originalTotal)}',
-              style: const TextStyle(
-                color: CustomerCartColors.totalOriginalAmount,
+              style: TextStyle(
+                color: AppColors.resolve(
+                  context,
+                  CustomerCartColors.totalOriginalAmount,
+                ),
                 fontSize: 11,
                 decoration: TextDecoration.lineThrough,
-                decorationColor: CustomerCartColors.totalOriginalAmount,
+                decorationColor: AppColors.resolve(
+                  context,
+                  CustomerCartColors.totalOriginalAmount,
+                ),
               ),
             ),
             const SizedBox(width: 8),
@@ -1025,8 +1165,8 @@ class _CartTotal extends StatelessWidget {
                 ? 'Chưa tính được'
                 : formatVnd(summary!.total!),
             key: const ValueKey('cart-total'),
-            style: const TextStyle(
-              color: CustomerCartColors.totalAmount,
+            style: TextStyle(
+              color: AppColors.resolve(context, CustomerCartColors.totalAmount),
               fontSize: 18,
               fontWeight: FontWeight.w600,
             ),
@@ -1065,10 +1205,12 @@ class _CartSummary extends StatelessWidget {
     return Container(
       key: const ValueKey('cart-summary'),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      decoration: const BoxDecoration(
-        color: CustomerCartColors.summaryBackground,
+      decoration: BoxDecoration(
+        color: AppColors.resolve(context, CustomerCartColors.summaryBackground),
         border: Border(
-          top: BorderSide(color: CustomerCartColors.summaryBorder),
+          top: BorderSide(
+            color: AppColors.resolve(context, CustomerCartColors.summaryBorder),
+          ),
         ),
       ),
       child: SafeArea(
@@ -1096,14 +1238,20 @@ class _CartSummary extends StatelessWidget {
                           children: [
                             TextSpan(
                               text: formatVnd(summary.savings),
-                              style: const TextStyle(
-                                color: CustomerCartColors.savingAmount,
+                              style: TextStyle(
+                                color: AppColors.resolve(
+                                  context,
+                                  CustomerCartColors.savingAmount,
+                                ),
                               ),
                             ),
                           ],
                         ),
-                        style: const TextStyle(
-                          color: CustomerCartColors.savingLabel,
+                        style: TextStyle(
+                          color: AppColors.resolve(
+                            context,
+                            CustomerCartColors.savingLabel,
+                          ),
                           fontSize: 13,
                         ),
                       ),
@@ -1121,8 +1269,11 @@ class _CartSummary extends StatelessWidget {
                                     controller.loading
                                 ? 'Xu dự kiến: —'
                                 : 'Dự kiến +${summary!.estimatedPoints} xu',
-                            style: const TextStyle(
-                              color: CustomerCartColors.earnedCoins,
+                            style: TextStyle(
+                              color: AppColors.resolve(
+                                context,
+                                CustomerCartColors.earnedCoins,
+                              ),
                               fontSize: 13,
                             ),
                           ),
@@ -1135,8 +1286,14 @@ class _CartSummary extends StatelessWidget {
                   key: const ValueKey('cart-buy'),
                   onPressed: controller.canBuy ? onCheckout : null,
                   style: FilledButton.styleFrom(
-                    backgroundColor: CustomerCartColors.buyBackground,
-                    foregroundColor: CustomerCartColors.buyText,
+                    backgroundColor: AppColors.resolve(
+                      context,
+                      CustomerCartColors.buyBackground,
+                    ),
+                    foregroundColor: AppColors.resolve(
+                      context,
+                      CustomerCartColors.buyText,
+                    ),
                     minimumSize: const Size(130, 48),
                     shape: const StadiumBorder(),
                   ),
@@ -1164,19 +1321,25 @@ class _RewardCoin extends StatelessWidget {
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: CustomerCartColors.coinBackground,
-        border: Border.all(color: CustomerCartColors.coinEdge, width: 1.4),
+        color: AppColors.resolve(context, CustomerCartColors.coinBackground),
+        border: Border.all(
+          color: AppColors.resolve(context, CustomerCartColors.coinEdge),
+          width: 1.4,
+        ),
       ),
       child: Container(
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: CustomerCartColors.coinEdge, width: .8),
+          border: Border.all(
+            color: AppColors.resolve(context, CustomerCartColors.coinEdge),
+            width: .8,
+          ),
         ),
-        child: const Text(
+        child: Text(
           '₫',
           style: TextStyle(
-            color: CustomerCartColors.coinEdge,
+            color: AppColors.resolve(context, CustomerCartColors.coinEdge),
             fontSize: 13,
             fontWeight: FontWeight.w700,
             height: 1,

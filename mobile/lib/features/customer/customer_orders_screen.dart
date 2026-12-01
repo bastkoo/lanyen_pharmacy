@@ -93,15 +93,22 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
       context: context,
       builder: (context) => AlertDialog(
         key: const ValueKey('orders-cancel-dialog'),
-        backgroundColor: CustomerOrdersColors.surface,
-        title: const Text(
+        backgroundColor: AppColors.resolve(
+          context,
+          CustomerOrdersColors.surface,
+        ),
+        title: Text(
           'Hủy đơn hàng?',
-          style: TextStyle(color: CustomerOrdersColors.text),
+          style: TextStyle(
+            color: AppColors.resolve(context, CustomerOrdersColors.text),
+          ),
         ),
         content: Text(
           'Bạn có muốn hủy đơn #${order.id} không?'
           '${order.paymentStatus == 1 ? '\n\nLưu ý: Vui lòng liên hệ nhà thuốc để được hỗ trợ hoàn tiền.' : ''}',
-          style: const TextStyle(color: CustomerOrdersColors.secondary),
+          style: TextStyle(
+            color: AppColors.resolve(context, CustomerOrdersColors.secondary),
+          ),
         ),
         actions: [
           TextButton(
@@ -124,7 +131,7 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: CustomerOrdersColors.surface,
+      backgroundColor: AppColors.resolve(context, CustomerOrdersColors.surface),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -150,16 +157,25 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
     listenable: controller,
     builder: (context, _) => Scaffold(
       key: const ValueKey('customer-orders'),
-      backgroundColor: CustomerOrdersColors.background,
+      backgroundColor: AppColors.resolve(
+        context,
+        CustomerOrdersColors.background,
+      ),
       appBar: AppBar(
-        backgroundColor: CustomerOrdersColors.header,
-        foregroundColor: CustomerOrdersColors.headerText,
+        backgroundColor: AppColors.resolveHeader(
+          context,
+          CustomerOrdersColors.header,
+        ),
+        foregroundColor: AppColors.resolveHeader(
+          context,
+          CustomerOrdersColors.headerText,
+        ),
         title: const Text('Đơn của tôi'),
       ),
       body: Column(
         children: [
           Material(
-            color: CustomerOrdersColors.surface,
+            color: AppColors.resolve(context, CustomerOrdersColors.surface),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
@@ -187,8 +203,14 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
                               bottom: BorderSide(
                                 width: 3,
                                 color: controller.status == filter.$1
-                                    ? CustomerOrdersColors.primary
-                                    : CustomerOrdersColors.surface,
+                                    ? AppColors.resolve(
+                                        context,
+                                        CustomerOrdersColors.primary,
+                                      )
+                                    : AppColors.resolve(
+                                        context,
+                                        CustomerOrdersColors.surface,
+                                      ),
                               ),
                             ),
                           ),
@@ -199,8 +221,14 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
                                 filter.$2,
                                 style: TextStyle(
                                   color: controller.status == filter.$1
-                                      ? CustomerOrdersColors.primary
-                                      : CustomerOrdersColors.secondary,
+                                      ? AppColors.resolve(
+                                          context,
+                                          CustomerOrdersColors.primary,
+                                        )
+                                      : AppColors.resolve(
+                                          context,
+                                          CustomerOrdersColors.secondary,
+                                        ),
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -216,15 +244,21 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
                                     minHeight: 24,
                                   ),
                                   padding: const EdgeInsets.all(5),
-                                  decoration: const BoxDecoration(
+                                  decoration: BoxDecoration(
                                     shape: BoxShape.circle,
-                                    color: CustomerOrdersColors.error,
+                                    color: AppColors.resolve(
+                                      context,
+                                      CustomerOrdersColors.error,
+                                    ),
                                   ),
                                   child: Text(
                                     '${controller.processing}',
                                     textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      color: CustomerOrdersColors.onAccent,
+                                    style: TextStyle(
+                                      color: AppColors.resolve(
+                                        context,
+                                        CustomerOrdersColors.onAccent,
+                                      ),
                                       fontSize: 12,
                                     ),
                                   ),
@@ -242,7 +276,7 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
           Expanded(
             child: RefreshIndicator(
               onRefresh: () => controller.load(reset: true),
-              color: CustomerOrdersColors.primary,
+              color: AppColors.resolve(context, CustomerOrdersColors.primary),
               child: ListView(
                 key: const ValueKey('orders-list'),
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -255,8 +289,11 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
                         children: [
                           Text(
                             controller.error!,
-                            style: const TextStyle(
-                              color: CustomerOrdersColors.error,
+                            style: TextStyle(
+                              color: AppColors.resolve(
+                                context,
+                                CustomerOrdersColors.error,
+                              ),
                             ),
                           ),
                           TextButton(
@@ -284,23 +321,31 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
                       onReorder: () => reorder(order),
                     ),
                   if (controller.loading)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.all(24),
                       child: Center(
                         child: CircularProgressIndicator(
-                          color: CustomerOrdersColors.primary,
+                          color: AppColors.resolve(
+                            context,
+                            CustomerOrdersColors.primary,
+                          ),
                         ),
                       ),
                     ),
                   if (!controller.loading &&
                       controller.items.isEmpty &&
                       controller.error == null)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.all(32),
                       child: Text(
                         'Chưa có đơn hàng trong mục này.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: CustomerOrdersColors.secondary),
+                        style: TextStyle(
+                          color: AppColors.resolve(
+                            context,
+                            CustomerOrdersColors.secondary,
+                          ),
+                        ),
                       ),
                     ),
                   if (!controller.loading &&
@@ -344,14 +389,14 @@ class _OrderCard extends StatelessWidget {
         ? '#${order.id}'
         : '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
     final statusColor = order.status <= 1
-        ? CustomerOrdersColors.warning
+        ? AppColors.resolve(context, CustomerOrdersColors.warning)
         : order.status == 4
-        ? CustomerOrdersColors.error
-        : CustomerOrdersColors.primary;
+        ? AppColors.resolve(context, CustomerOrdersColors.error)
+        : AppColors.resolve(context, CustomerOrdersColors.primary);
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(20),
-      color: CustomerOrdersColors.surface,
+      color: AppColors.resolve(context, CustomerOrdersColors.surface),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -362,8 +407,8 @@ class _OrderCard extends StatelessWidget {
             children: [
               Text(
                 'Đơn hàng $dateLabel',
-                style: const TextStyle(
-                  color: CustomerOrdersColors.text,
+                style: TextStyle(
+                  color: AppColors.resolve(context, CustomerOrdersColors.text),
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                 ),
@@ -392,8 +437,8 @@ class _OrderCard extends StatelessWidget {
                 : order.receipt == 'pickup'
                 ? 'Nhận tại nhà thuốc · '
                 : ''}#${order.id}',
-            style: const TextStyle(
-              color: CustomerOrdersColors.secondary,
+            style: TextStyle(
+              color: AppColors.resolve(context, CustomerOrdersColors.secondary),
               fontSize: 12,
             ),
           ),
@@ -412,8 +457,11 @@ class _OrderCard extends StatelessWidget {
                       children: [
                         Text(
                           item.title,
-                          style: const TextStyle(
-                            color: CustomerOrdersColors.text,
+                          style: TextStyle(
+                            color: AppColors.resolve(
+                              context,
+                              CustomerOrdersColors.text,
+                            ),
                             fontWeight: FontWeight.w600,
                             fontSize: 14,
                             height: 1.5,
@@ -422,8 +470,11 @@ class _OrderCard extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           '${item.quantity} ${item.unit}',
-                          style: const TextStyle(
-                            color: CustomerOrdersColors.secondary,
+                          style: TextStyle(
+                            color: AppColors.resolve(
+                              context,
+                              CustomerOrdersColors.secondary,
+                            ),
                             fontSize: 12,
                           ),
                         ),
@@ -446,15 +497,21 @@ class _OrderCard extends StatelessWidget {
               Text.rich(
                 TextSpan(
                   text: 'Thành tiền: ',
-                  style: const TextStyle(
-                    color: CustomerOrdersColors.secondary,
+                  style: TextStyle(
+                    color: AppColors.resolve(
+                      context,
+                      CustomerOrdersColors.secondary,
+                    ),
                     fontSize: 13,
                   ),
                   children: [
                     TextSpan(
                       text: formatVnd(order.total),
-                      style: const TextStyle(
-                        color: CustomerOrdersColors.primary,
+                      style: TextStyle(
+                        color: AppColors.resolve(
+                          context,
+                          CustomerOrdersColors.primary,
+                        ),
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -465,7 +522,10 @@ class _OrderCard extends StatelessWidget {
             ],
           ),
           if (order.pendingPayment || order.canCancel || order.canReorder) ...[
-            const Divider(color: CustomerOrdersColors.border, height: 24),
+            Divider(
+              color: AppColors.resolve(context, CustomerOrdersColors.border),
+              height: 24,
+            ),
             Align(
               alignment: Alignment.centerRight,
               child: order.pendingPayment
@@ -582,9 +642,9 @@ class _OrderImage extends StatelessWidget {
   final OrderLine item;
   @override
   Widget build(BuildContext context) {
-    const fallback = Icon(
+    final fallback = Icon(
       Icons.medication_outlined,
-      color: CustomerOrdersColors.secondary,
+      color: AppColors.resolve(context, CustomerOrdersColors.secondary),
     );
     final uri = Uri.tryParse(item.image);
     return Container(
@@ -593,9 +653,11 @@ class _OrderImage extends StatelessWidget {
       height: 64,
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: CustomerOrdersColors.imageBackground,
+        color: AppColors.resolve(context, CustomerOrdersColors.imageBackground),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: CustomerOrdersColors.border),
+        border: Border.all(
+          color: AppColors.resolve(context, CustomerOrdersColors.border),
+        ),
       ),
       child: uri?.scheme == 'https' && uri!.host.isNotEmpty
           ? Image.network(
@@ -668,8 +730,11 @@ class _ReorderSheetState extends State<_ReorderSheet> {
                     Expanded(
                       child: Text(
                         'Mua lại đơn #${widget.order.id}',
-                        style: const TextStyle(
-                          color: CustomerOrdersColors.text,
+                        style: TextStyle(
+                          color: AppColors.resolve(
+                            context,
+                            CustomerOrdersColors.text,
+                          ),
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
                         ),
@@ -680,32 +745,44 @@ class _ReorderSheetState extends State<_ReorderSheet> {
                       onPressed: controller.busy
                           ? null
                           : () => Navigator.pop(context),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.close,
-                        color: CustomerOrdersColors.secondary,
+                        color: AppColors.resolve(
+                          context,
+                          CustomerOrdersColors.secondary,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-              const Divider(height: 1, color: CustomerOrdersColors.border),
+              Divider(
+                height: 1,
+                color: AppColors.resolve(context, CustomerOrdersColors.border),
+              ),
               Expanded(
                 child: controller.loading
-                    ? const Center(
+                    ? Center(
                         child: CircularProgressIndicator(
-                          color: CustomerOrdersColors.primary,
+                          color: AppColors.resolve(
+                            context,
+                            CustomerOrdersColors.primary,
+                          ),
                         ),
                       )
                     : ListView(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         children: [
                           if (controller.items.isEmpty)
-                            const Padding(
+                            Padding(
                               padding: EdgeInsets.all(20),
                               child: Text(
                                 'Chưa có sản phẩm có thể mua lại.',
                                 style: TextStyle(
-                                  color: CustomerOrdersColors.secondary,
+                                  color: AppColors.resolve(
+                                    context,
+                                    CustomerOrdersColors.secondary,
+                                  ),
                                 ),
                               ),
                             ),
@@ -714,8 +791,14 @@ class _ReorderSheetState extends State<_ReorderSheet> {
                               checked: controller.selected.contains(item.id),
                               child: Material(
                                 color: controller.selected.contains(item.id)
-                                    ? CustomerOrdersColors.selected
-                                    : CustomerOrdersColors.surface,
+                                    ? AppColors.resolve(
+                                        context,
+                                        CustomerOrdersColors.selected,
+                                      )
+                                    : AppColors.resolve(
+                                        context,
+                                        CustomerOrdersColors.surface,
+                                      ),
                                 child: InkWell(
                                   key: ValueKey('reorder-line-${item.id}'),
                                   onTap: controller.busy || controller.uncertain
@@ -744,7 +827,11 @@ class _ReorderSheetState extends State<_ReorderSheet> {
                                                 controller.selected.contains(
                                                   item.id,
                                                 )
-                                                ? CustomerOrdersColors.primary
+                                                ? AppColors.resolve(
+                                                    context,
+                                                    CustomerOrdersColors
+                                                        .primary,
+                                                  )
                                                 : CustomerOrdersColors
                                                       .secondary,
                                           ),
@@ -759,9 +846,11 @@ class _ReorderSheetState extends State<_ReorderSheet> {
                                             children: [
                                               Text(
                                                 item.title,
-                                                style: const TextStyle(
-                                                  color:
-                                                      CustomerOrdersColors.text,
+                                                style: TextStyle(
+                                                  color: AppColors.resolve(
+                                                    context,
+                                                    CustomerOrdersColors.text,
+                                                  ),
                                                   fontSize: 14,
                                                   fontWeight: FontWeight.w600,
                                                   height: 1.5,
@@ -803,8 +892,11 @@ class _ReorderSheetState extends State<_ReorderSheet> {
                               padding: const EdgeInsets.all(20),
                               child: Text(
                                 controller.error!,
-                                style: const TextStyle(
-                                  color: CustomerOrdersColors.error,
+                                style: TextStyle(
+                                  color: AppColors.resolve(
+                                    context,
+                                    CustomerOrdersColors.error,
+                                  ),
                                 ),
                               ),
                             ),
@@ -832,13 +924,19 @@ class _ReorderSheetState extends State<_ReorderSheet> {
                           child: Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: CustomerOrdersColors.warningBackground,
+                              color: AppColors.resolve(
+                                context,
+                                CustomerOrdersColors.warningBackground,
+                              ),
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: const Text(
+                            child: Text(
                               'Đơn hàng cần dược sĩ tư vấn vì có sản phẩm hết hàng hoặc chỉ bán khi có chỉ định.',
                               style: TextStyle(
-                                color: CustomerOrdersColors.warning,
+                                color: AppColors.resolve(
+                                  context,
+                                  CustomerOrdersColors.warning,
+                                ),
                                 fontSize: 13,
                                 height: 1.5,
                               ),

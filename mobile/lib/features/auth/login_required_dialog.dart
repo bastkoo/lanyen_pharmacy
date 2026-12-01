@@ -46,7 +46,7 @@ class LoginRequiredDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Dialog(
     key: const ValueKey('login-required-dialog'),
-    backgroundColor: LoginRequiredColors.background,
+    backgroundColor: AppColors.resolve(context, LoginRequiredColors.background),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
     insetPadding: const EdgeInsets.all(20),
     child: ConstrainedBox(
@@ -62,29 +62,35 @@ class LoginRequiredDialog extends StatelessWidget {
                 child: IconButton(
                   tooltip: 'Đóng',
                   onPressed: () => Navigator.pop(context, false),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.close,
-                    color: LoginRequiredColors.closeIcon,
+                    color: AppColors.resolve(
+                      context,
+                      LoginRequiredColors.closeIcon,
+                    ),
                   ),
                 ),
               ),
               const _LoginIllustration(),
               const SizedBox(height: 20),
-              const Text(
+              Text(
                 'Thông báo',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w600,
-                  color: LoginRequiredColors.title,
+                  color: AppColors.resolve(context, LoginRequiredColors.title),
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Đăng nhập để sử dụng điểm thưởng, tư vấn và quản lý tài khoản, đơn hàng của bạn.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: LoginRequiredColors.description,
+                  color: AppColors.resolve(
+                    context,
+                    LoginRequiredColors.description,
+                  ),
                   height: 1.5,
                 ),
               ),
@@ -99,8 +105,14 @@ class LoginRequiredDialog extends StatelessWidget {
                   TextButton(
                     onPressed: () => Navigator.pop(context, false),
                     style: TextButton.styleFrom(
-                      foregroundColor: LoginRequiredColors.backText,
-                      backgroundColor: LoginRequiredColors.backBackground,
+                      foregroundColor: AppColors.resolve(
+                        context,
+                        LoginRequiredColors.backText,
+                      ),
+                      backgroundColor: AppColors.resolve(
+                        context,
+                        LoginRequiredColors.backBackground,
+                      ),
                       minimumSize: const Size(120, 48),
                     ),
                     child: const Text('Trở lại'),
@@ -109,8 +121,14 @@ class LoginRequiredDialog extends StatelessWidget {
                     key: const ValueKey('login-required-submit'),
                     onPressed: () => Navigator.pop(context, true),
                     style: FilledButton.styleFrom(
-                      foregroundColor: LoginRequiredColors.loginText,
-                      backgroundColor: LoginRequiredColors.loginBackground,
+                      foregroundColor: AppColors.resolve(
+                        context,
+                        LoginRequiredColors.loginText,
+                      ),
+                      backgroundColor: AppColors.resolve(
+                        context,
+                        LoginRequiredColors.loginBackground,
+                      ),
                       minimumSize: const Size(120, 48),
                     ),
                     child: const Text('Đăng nhập'),
@@ -143,13 +161,23 @@ class _MemberFeatures extends StatelessWidget {
           width: 80,
           child: Column(
             children: [
-              Icon(item.$1, color: LoginRequiredColors.featureIcon, size: 28),
+              Icon(
+                item.$1,
+                color: AppColors.resolve(
+                  context,
+                  LoginRequiredColors.featureIcon,
+                ),
+                size: 28,
+              ),
               const SizedBox(height: 8),
               Text(
                 item.$2,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: LoginRequiredColors.featureLabel,
+                style: TextStyle(
+                  color: AppColors.resolve(
+                    context,
+                    LoginRequiredColors.featureLabel,
+                  ),
                   fontSize: 12,
                 ),
               ),
@@ -167,14 +195,17 @@ class _LoginIllustration extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: 128,
     height: 128,
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       shape: BoxShape.circle,
-      color: LoginRequiredColors.illustrationBackground,
+      color: AppColors.resolve(
+        context,
+        LoginRequiredColors.illustrationBackground,
+      ),
     ),
-    child: const Icon(
+    child: Icon(
       Icons.login_rounded,
       size: 72,
-      color: LoginRequiredColors.illustration,
+      color: AppColors.resolve(context, LoginRequiredColors.illustration),
     ),
   );
 }

@@ -157,7 +157,10 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: false,
-      backgroundColor: CustomerCheckoutColors.addressSheetBackground,
+      backgroundColor: AppColors.resolve(
+        context,
+        CustomerCheckoutColors.addressSheetBackground,
+      ),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -184,10 +187,19 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
       final quote = controller.quote;
       return Scaffold(
         key: const ValueKey('customer-checkout'),
-        backgroundColor: CustomerCheckoutColors.background,
+        backgroundColor: AppColors.resolve(
+          context,
+          CustomerCheckoutColors.background,
+        ),
         appBar: AppBar(
-          backgroundColor: CustomerCheckoutColors.headerBackground,
-          foregroundColor: CustomerCheckoutColors.headerForeground,
+          backgroundColor: AppColors.resolveHeader(
+            context,
+            CustomerCheckoutColors.headerBackground,
+          ),
+          foregroundColor: AppColors.resolveHeader(
+            context,
+            CustomerCheckoutColors.headerForeground,
+          ),
           title: const Text('Xác nhận đơn hàng'),
         ),
         bottomNavigationBar: _CheckoutBottom(controller: controller),
@@ -196,8 +208,8 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
           padding: const EdgeInsets.only(top: 12, bottom: 16),
           children: [
             if (controller.loading || controller.quoting)
-              const LinearProgressIndicator(
-                color: CustomerCheckoutColors.radio,
+              LinearProgressIndicator(
+                color: AppColors.resolve(context, CustomerCheckoutColors.radio),
               ),
             if (controller.error != null)
               Padding(
@@ -207,8 +219,11 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
                   children: [
                     Text(
                       controller.error!,
-                      style: const TextStyle(
-                        color: CustomerCheckoutColors.error,
+                      style: TextStyle(
+                        color: AppColors.resolve(
+                          context,
+                          CustomerCheckoutColors.error,
+                        ),
                       ),
                     ),
                     TextButton(
@@ -251,25 +266,34 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
                 ),
               )
             else
-              const _CheckoutSection(
+              _CheckoutSection(
                 title: 'Nhận tại nhà thuốc',
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(
                     Icons.storefront_outlined,
-                    color: CustomerCheckoutColors.selectedForeground,
+                    color: AppColors.resolve(
+                      context,
+                      CustomerCheckoutColors.selectedForeground,
+                    ),
                   ),
                   title: Text(
                     'Nhà thuốc Lan Yến',
                     style: TextStyle(
-                      color: CustomerCheckoutColors.bodyText,
+                      color: AppColors.resolve(
+                        context,
+                        CustomerCheckoutColors.bodyText,
+                      ),
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   subtitle: Text(
                     '126 Dương Văn An, Phường Vỹ Dạ, TP Huế',
                     style: TextStyle(
-                      color: CustomerCheckoutColors.secondaryText,
+                      color: AppColors.resolve(
+                        context,
+                        CustomerCheckoutColors.secondaryText,
+                      ),
                     ),
                   ),
                 ),
@@ -282,7 +306,12 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
                 maxLines: 3,
                 enabled: !controller.submitting && !controller.uncertain,
                 onChanged: (value) => controller.note = value,
-                style: const TextStyle(color: CustomerCheckoutColors.fieldText),
+                style: TextStyle(
+                  color: AppColors.resolve(
+                    context,
+                    CustomerCheckoutColors.fieldText,
+                  ),
+                ),
                 decoration: const InputDecoration(
                   hintText: 'Ghi chú cho nhà thuốc',
                 ),
@@ -293,13 +322,19 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
                 padding: const EdgeInsets.all(16),
                 margin: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                 decoration: BoxDecoration(
-                  color: CustomerCheckoutColors.deliveryNoteBackground,
+                  color: AppColors.resolve(
+                    context,
+                    CustomerCheckoutColors.deliveryNoteBackground,
+                  ),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Text(
+                child: Text(
                   'Lưu ý khi giao hàng\nĐược miễn phí giao trong Trung tâm thành phố Huế (dự kiến nhận hàng sau 2–3 giờ). Các phường/xã ngoài trung tâm hoặc tỉnh/thành khác có thể nhận hàng từ 3–4 ngày và phát sinh chi phí giao hàng do người đặt chi trả.',
                   style: TextStyle(
-                    color: CustomerCheckoutColors.deliveryNoteText,
+                    color: AppColors.resolve(
+                      context,
+                      CustomerCheckoutColors.deliveryNoteText,
+                    ),
                     fontSize: 13,
                     height: 1.5,
                   ),
@@ -313,8 +348,11 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
                     for (var i = 0; i < quote.lines.length; i++) ...[
                       _CheckoutProduct(line: quote.lines[i]),
                       if (i + 1 < quote.lines.length)
-                        const Divider(
-                          color: CustomerCheckoutColors.divider,
+                        Divider(
+                          color: AppColors.resolve(
+                            context,
+                            CustomerCheckoutColors.divider,
+                          ),
                           height: 24,
                         ),
                     ],
@@ -330,7 +368,10 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
               child: SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: controller.usePoints,
-                activeTrackColor: CustomerCheckoutColors.radio,
+                activeTrackColor: AppColors.resolve(
+                  context,
+                  CustomerCheckoutColors.radio,
+                ),
                 onChanged:
                     controller.submitting ||
                         controller.uncertain ||
@@ -346,16 +387,22 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
                   quote == null
                       ? 'Đang tải số dư xu…'
                       : 'Hiện có ${quote.balance} xu',
-                  style: const TextStyle(
-                    color: CustomerCheckoutColors.bodyText,
+                  style: TextStyle(
+                    color: AppColors.resolve(
+                      context,
+                      CustomerCheckoutColors.bodyText,
+                    ),
                   ),
                 ),
                 subtitle: Text(
                   controller.usePoints && quote != null
                       ? 'Dùng ${quote.redeemed} xu · giảm ${formatVnd(quote.pointsDiscount)}'
                       : 'Chọn dùng xu để giảm tiền hàng',
-                  style: const TextStyle(
-                    color: CustomerCheckoutColors.secondaryText,
+                  style: TextStyle(
+                    color: AppColors.resolve(
+                      context,
+                      CustomerCheckoutColors.secondaryText,
+                    ),
                     fontSize: 12,
                   ),
                 ),
@@ -380,8 +427,11 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
                       value:
                           '${quote.pointsDiscount > BigInt.zero ? '−' : ''}${formatVnd(quote.pointsDiscount)}',
                     ),
-                    const Divider(
-                      color: CustomerCheckoutColors.divider,
+                    Divider(
+                      color: AppColors.resolve(
+                        context,
+                        CustomerCheckoutColors.divider,
+                      ),
                       height: 24,
                     ),
                     _TotalRow(
@@ -403,12 +453,15 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
                       reward: true,
                     ),
                     if (controller.receipt == 'delivery')
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.only(top: 8),
                         child: Text(
                           'Chi phí giao ngoài khu vực miễn phí được xác nhận riêng theo địa chỉ, do người đặt chi trả.',
                           style: TextStyle(
-                            color: CustomerCheckoutColors.secondaryText,
+                            color: AppColors.resolve(
+                              context,
+                              CustomerCheckoutColors.secondaryText,
+                            ),
                             fontSize: 11,
                             height: 1.5,
                           ),
@@ -432,7 +485,7 @@ class _ReceiptSelector extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(4),
     decoration: BoxDecoration(
-      color: CustomerCheckoutColors.receiptTrack,
+      color: AppColors.resolve(context, CustomerCheckoutColors.receiptTrack),
       borderRadius: BorderRadius.circular(12),
     ),
     child: Row(
@@ -449,14 +502,26 @@ class _ReceiptSelector extends StatelessWidget {
                 padding: const EdgeInsets.all(2),
                 child: Material(
                   color: controller.receipt == option.$1
-                      ? CustomerCheckoutColors.selectedBackground
-                      : CustomerCheckoutColors.receiptTrack,
+                      ? AppColors.resolve(
+                          context,
+                          CustomerCheckoutColors.selectedBackground,
+                        )
+                      : AppColors.resolve(
+                          context,
+                          CustomerCheckoutColors.receiptTrack,
+                        ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                     side: BorderSide(
                       color: controller.receipt == option.$1
-                          ? CustomerCheckoutColors.selectedBorder
-                          : CustomerCheckoutColors.receiptTrack,
+                          ? AppColors.resolve(
+                              context,
+                              CustomerCheckoutColors.selectedBorder,
+                            )
+                          : AppColors.resolve(
+                              context,
+                              CustomerCheckoutColors.receiptTrack,
+                            ),
                     ),
                   ),
                   child: InkWell(
@@ -476,8 +541,14 @@ class _ReceiptSelector extends StatelessWidget {
                             option.$3,
                             size: 22,
                             color: controller.receipt == option.$1
-                                ? CustomerCheckoutColors.selectedForeground
-                                : CustomerCheckoutColors.detailIcon,
+                                ? AppColors.resolve(
+                                    context,
+                                    CustomerCheckoutColors.selectedForeground,
+                                  )
+                                : AppColors.resolve(
+                                    context,
+                                    CustomerCheckoutColors.detailIcon,
+                                  ),
                           ),
                           const SizedBox(height: 8),
                           Text(
@@ -485,8 +556,14 @@ class _ReceiptSelector extends StatelessWidget {
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: controller.receipt == option.$1
-                                  ? CustomerCheckoutColors.selectedForeground
-                                  : CustomerCheckoutColors.secondaryText,
+                                  ? AppColors.resolve(
+                                      context,
+                                      CustomerCheckoutColors.selectedForeground,
+                                    )
+                                  : AppColors.resolve(
+                                      context,
+                                      CustomerCheckoutColors.secondaryText,
+                                    ),
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
@@ -520,16 +597,22 @@ class _DeliveryDetails extends StatelessWidget {
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
+          Icon(
             Icons.location_on_outlined,
-            color: CustomerCheckoutColors.selectedForeground,
+            color: AppColors.resolve(
+              context,
+              CustomerCheckoutColors.selectedForeground,
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               address?.full ?? 'Bạn chưa có địa chỉ nhận hàng.',
-              style: const TextStyle(
-                color: CustomerCheckoutColors.bodyText,
+              style: TextStyle(
+                color: AppColors.resolve(
+                  context,
+                  CustomerCheckoutColors.bodyText,
+                ),
                 fontWeight: FontWeight.w600,
                 fontSize: 16,
                 height: 1.5,
@@ -542,17 +625,23 @@ class _DeliveryDetails extends StatelessWidget {
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
+          Icon(
             Icons.person_outline,
-            color: CustomerCheckoutColors.detailIcon,
+            color: AppColors.resolve(
+              context,
+              CustomerCheckoutColors.detailIcon,
+            ),
             size: 20,
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               '${user.name}${user.phone.isEmpty ? '' : ' · ${user.phone}'}',
-              style: const TextStyle(
-                color: CustomerCheckoutColors.secondaryText,
+              style: TextStyle(
+                color: AppColors.resolve(
+                  context,
+                  CustomerCheckoutColors.secondaryText,
+                ),
                 fontSize: 13,
               ),
             ),
@@ -595,7 +684,10 @@ class _AddressSheet extends StatelessWidget {
             width: 36,
             height: 4,
             decoration: BoxDecoration(
-              color: CustomerCheckoutColors.sheetHandle,
+              color: AppColors.resolve(
+                context,
+                CustomerCheckoutColors.sheetHandle,
+              ),
               borderRadius: BorderRadius.circular(4),
             ),
           ),
@@ -606,10 +698,13 @@ class _AddressSheet extends StatelessWidget {
                 Expanded(
                   child: Semantics(
                     header: true,
-                    child: const Text(
+                    child: Text(
                       'Chọn địa chỉ giao hàng',
                       style: TextStyle(
-                        color: CustomerCheckoutColors.sectionTitle,
+                        color: AppColors.resolve(
+                          context,
+                          CustomerCheckoutColors.sectionTitle,
+                        ),
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
                       ),
@@ -618,17 +713,23 @@ class _AddressSheet extends StatelessWidget {
                 ),
                 IconButton(
                   tooltip: 'Đóng',
-                  color: CustomerCheckoutColors.detailIcon,
+                  color: AppColors.resolve(
+                    context,
+                    CustomerCheckoutColors.detailIcon,
+                  ),
                   onPressed: () => Navigator.pop(context),
                   icon: const Icon(Icons.close),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1, color: CustomerCheckoutColors.divider),
+          Divider(
+            height: 1,
+            color: AppColors.resolve(context, CustomerCheckoutColors.divider),
+          ),
           Flexible(
             child: addresses.isEmpty
-                ? const Center(
+                ? Center(
                     heightFactor: 1,
                     child: Padding(
                       padding: EdgeInsets.all(24),
@@ -636,7 +737,10 @@ class _AddressSheet extends StatelessWidget {
                         'Bạn chưa có địa chỉ đã lưu.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: CustomerCheckoutColors.secondaryText,
+                          color: AppColors.resolve(
+                            context,
+                            CustomerCheckoutColors.secondaryText,
+                          ),
                         ),
                       ),
                     ),
@@ -650,8 +754,11 @@ class _AddressSheet extends StatelessWidget {
                       shrinkWrap: true,
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       itemCount: addresses.length,
-                      separatorBuilder: (_, index) => const Divider(
-                        color: CustomerCheckoutColors.divider,
+                      separatorBuilder: (_, index) => Divider(
+                        color: AppColors.resolve(
+                          context,
+                          CustomerCheckoutColors.divider,
+                        ),
                         indent: 20,
                         endIndent: 20,
                       ),
@@ -663,17 +770,25 @@ class _AddressSheet extends StatelessWidget {
                           ),
                           value: address.id,
                           selected: address.id == selectedId,
-                          activeColor: CustomerCheckoutColors.radio,
-                          selectedTileColor:
-                              CustomerCheckoutColors.selectedBackground,
+                          activeColor: AppColors.resolve(
+                            context,
+                            CustomerCheckoutColors.radio,
+                          ),
+                          selectedTileColor: AppColors.resolve(
+                            context,
+                            CustomerCheckoutColors.selectedBackground,
+                          ),
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 16,
                             vertical: 8,
                           ),
                           title: Text(
                             address.full,
-                            style: const TextStyle(
-                              color: CustomerCheckoutColors.bodyText,
+                            style: TextStyle(
+                              color: AppColors.resolve(
+                                context,
+                                CustomerCheckoutColors.bodyText,
+                              ),
                               fontSize: 14,
                               height: 1.5,
                             ),
@@ -741,41 +856,65 @@ class _PaymentChoices extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 8),
             child: Material(
               color: controller.paymentMethod == option.$1
-                  ? CustomerCheckoutColors.selectedBackground
-                  : CustomerCheckoutColors.sectionBackground,
+                  ? AppColors.resolve(
+                      context,
+                      CustomerCheckoutColors.selectedBackground,
+                    )
+                  : AppColors.resolve(
+                      context,
+                      CustomerCheckoutColors.sectionBackground,
+                    ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
                 side: BorderSide(
                   color: controller.paymentMethod == option.$1
-                      ? CustomerCheckoutColors.selectedBorder
-                      : CustomerCheckoutColors.divider,
+                      ? AppColors.resolve(
+                          context,
+                          CustomerCheckoutColors.selectedBorder,
+                        )
+                      : AppColors.resolve(
+                          context,
+                          CustomerCheckoutColors.divider,
+                        ),
                 ),
               ),
               child: RadioListTile<int>(
                 value: option.$1,
                 enabled: !controller.submitting && !controller.uncertain,
-                activeColor: CustomerCheckoutColors.radio,
+                activeColor: AppColors.resolve(
+                  context,
+                  CustomerCheckoutColors.radio,
+                ),
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 8,
                   vertical: 8,
                 ),
                 secondary: Icon(
                   option.$4,
-                  color: CustomerCheckoutColors.selectedForeground,
+                  color: AppColors.resolve(
+                    context,
+                    CustomerCheckoutColors.selectedForeground,
+                  ),
                   size: 26,
                 ),
                 title: Text(
                   option.$2,
-                  style: const TextStyle(
-                    color: CustomerCheckoutColors.bodyText,
+                  style: TextStyle(
+                    color: AppColors.resolve(
+                      context,
+                      CustomerCheckoutColors.bodyText,
+                    ),
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 subtitle: Text(
                   option.$3,
-                  style: const TextStyle(
-                    color: CustomerCheckoutColors.secondaryText,
+                  style: TextStyle(
+                    color: AppColors.resolve(
+                      context,
+                      CustomerCheckoutColors.secondaryText,
+                    ),
                     fontSize: 12,
                     height: 1.5,
                   ),
@@ -802,9 +941,12 @@ class _CheckoutCoin extends StatelessWidget {
         padding: const EdgeInsets.all(2),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: CustomerCheckoutColors.coinBackground,
+          color: AppColors.resolve(
+            context,
+            CustomerCheckoutColors.coinBackground,
+          ),
           border: Border.all(
-            color: CustomerCheckoutColors.coinEdge,
+            color: AppColors.resolve(context, CustomerCheckoutColors.coinEdge),
             width: 1.4,
           ),
         ),
@@ -813,15 +955,21 @@ class _CheckoutCoin extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
-              color: CustomerCheckoutColors.coinEdge,
+              color: AppColors.resolve(
+                context,
+                CustomerCheckoutColors.coinEdge,
+              ),
               width: .8,
             ),
           ),
-          child: const Text(
+          child: Text(
             '₫',
             textScaler: TextScaler.noScaling,
             style: TextStyle(
-              color: CustomerCheckoutColors.coinEdge,
+              color: AppColors.resolve(
+                context,
+                CustomerCheckoutColors.coinEdge,
+              ),
               fontSize: 13,
               height: 1,
               fontWeight: FontWeight.w700,
@@ -847,7 +995,10 @@ class _CheckoutSection extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
     child: Material(
-      color: CustomerCheckoutColors.sectionBackground,
+      color: AppColors.resolve(
+        context,
+        CustomerCheckoutColors.sectionBackground,
+      ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
         child: Column(
@@ -860,8 +1011,11 @@ class _CheckoutSection extends StatelessWidget {
                     header: true,
                     child: Text(
                       title,
-                      style: const TextStyle(
-                        color: CustomerCheckoutColors.sectionTitle,
+                      style: TextStyle(
+                        color: AppColors.resolve(
+                          context,
+                          CustomerCheckoutColors.sectionTitle,
+                        ),
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -891,8 +1045,8 @@ class _CheckoutProduct extends StatelessWidget {
       children: [
         Text(
           line.name,
-          style: const TextStyle(
-            color: CustomerCheckoutColors.bodyText,
+          style: TextStyle(
+            color: AppColors.resolve(context, CustomerCheckoutColors.bodyText),
             fontSize: 14,
             fontWeight: FontWeight.w600,
             height: 1.5,
@@ -902,8 +1056,11 @@ class _CheckoutProduct extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             line.packaging,
-            style: const TextStyle(
-              color: CustomerCheckoutColors.secondaryText,
+            style: TextStyle(
+              color: AppColors.resolve(
+                context,
+                CustomerCheckoutColors.secondaryText,
+              ),
               fontSize: 12,
               height: 1.5,
             ),
@@ -917,8 +1074,11 @@ class _CheckoutProduct extends StatelessWidget {
           children: [
             Text(
               '${line.price == null ? '—' : formatVnd(line.price!)} / ${line.unit}',
-              style: const TextStyle(
-                color: CustomerCheckoutColors.productPrice,
+              style: TextStyle(
+                color: AppColors.resolve(
+                  context,
+                  CustomerCheckoutColors.productPrice,
+                ),
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),
@@ -926,11 +1086,17 @@ class _CheckoutProduct extends StatelessWidget {
             if (line.discounted)
               Text(
                 formatVnd(line.original!),
-                style: const TextStyle(
-                  color: CustomerCheckoutColors.productOriginal,
+                style: TextStyle(
+                  color: AppColors.resolve(
+                    context,
+                    CustomerCheckoutColors.productOriginal,
+                  ),
                   fontSize: 11,
                   decoration: TextDecoration.lineThrough,
-                  decorationColor: CustomerCheckoutColors.productOriginal,
+                  decorationColor: AppColors.resolve(
+                    context,
+                    CustomerCheckoutColors.productOriginal,
+                  ),
                 ),
               ),
           ],
@@ -938,8 +1104,8 @@ class _CheckoutProduct extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           'Số lượng: ${line.quantity} ${line.unit}',
-          style: const TextStyle(
-            color: CustomerCheckoutColors.bodyText,
+          style: TextStyle(
+            color: AppColors.resolve(context, CustomerCheckoutColors.bodyText),
             fontSize: 12,
           ),
         ),
@@ -977,8 +1143,11 @@ class _CheckoutProduct extends StatelessWidget {
             padding: const EdgeInsets.only(top: 10),
             child: Text(
               'Giá thường: ${formatVnd(line.original!)} × ${line.quantity - line.promotionalQuantity} ${line.unit}',
-              style: const TextStyle(
-                color: CustomerCheckoutColors.secondaryText,
+              style: TextStyle(
+                color: AppColors.resolve(
+                  context,
+                  CustomerCheckoutColors.secondaryText,
+                ),
                 fontSize: 12,
               ),
             ),
@@ -988,23 +1157,32 @@ class _CheckoutProduct extends StatelessWidget {
             margin: const EdgeInsets.only(top: 12),
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: CustomerCheckoutColors.selectedBackground,
+              color: AppColors.resolve(
+                context,
+                CustomerCheckoutColors.selectedBackground,
+              ),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
+                Icon(
                   Icons.local_offer_outlined,
                   size: 16,
-                  color: CustomerCheckoutColors.productPromotion,
+                  color: AppColors.resolve(
+                    context,
+                    CustomerCheckoutColors.productPromotion,
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     '${line.discountPercent == null ? 'Ưu đãi' : 'Giảm ${line.discountPercent}%'} · ${line.promotionName}: ${line.promotionalQuantity} ${line.unit} được ưu đãi.',
-                    style: const TextStyle(
-                      color: CustomerCheckoutColors.productPromotion,
+                    style: TextStyle(
+                      color: AppColors.resolve(
+                        context,
+                        CustomerCheckoutColors.productPromotion,
+                      ),
                       fontSize: 12,
                       height: 1.5,
                     ),
@@ -1024,9 +1202,12 @@ class _CheckoutProductImage extends StatelessWidget {
   final CartLine line;
   @override
   Widget build(BuildContext context) {
-    const placeholder = Icon(
+    final placeholder = Icon(
       Icons.medication_outlined,
-      color: CustomerCheckoutColors.productImagePlaceholder,
+      color: AppColors.resolve(
+        context,
+        CustomerCheckoutColors.productImagePlaceholder,
+      ),
       size: 32,
     );
     final uri = Uri.tryParse(line.image);
@@ -1040,9 +1221,14 @@ class _CheckoutProductImage extends StatelessWidget {
           height: 84,
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: CustomerCheckoutColors.productImageBackground,
+            color: AppColors.resolve(
+              context,
+              CustomerCheckoutColors.productImageBackground,
+            ),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: CustomerCheckoutColors.divider),
+            border: Border.all(
+              color: AppColors.resolve(context, CustomerCheckoutColors.divider),
+            ),
           ),
           child: uri?.scheme == 'https' && uri!.host.isNotEmpty
               ? Image.network(
@@ -1080,8 +1266,11 @@ class _TotalRow extends StatelessWidget {
             label,
             style: TextStyle(
               color: strong
-                  ? CustomerCheckoutColors.bodyText
-                  : CustomerCheckoutColors.secondaryText,
+                  ? AppColors.resolve(context, CustomerCheckoutColors.bodyText)
+                  : AppColors.resolve(
+                      context,
+                      CustomerCheckoutColors.secondaryText,
+                    ),
               fontSize: strong ? 15 : 13,
               fontWeight: strong ? FontWeight.w600 : FontWeight.w400,
             ),
@@ -1102,10 +1291,16 @@ class _TotalRow extends StatelessWidget {
                 textAlign: TextAlign.right,
                 style: TextStyle(
                   color: reward
-                      ? CustomerCheckoutColors.rewardText
+                      ? AppColors.resolve(
+                          context,
+                          CustomerCheckoutColors.rewardText,
+                        )
                       : strong
-                      ? CustomerCheckoutColors.total
-                      : CustomerCheckoutColors.bodyText,
+                      ? AppColors.resolve(context, CustomerCheckoutColors.total)
+                      : AppColors.resolve(
+                          context,
+                          CustomerCheckoutColors.bodyText,
+                        ),
                   fontSize: strong ? 18 : 14,
                   fontWeight: strong || reward
                       ? FontWeight.w600
@@ -1127,9 +1322,16 @@ class _CheckoutBottom extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
-    decoration: const BoxDecoration(
-      color: CustomerCheckoutColors.bottomBackground,
-      border: Border(top: BorderSide(color: CustomerCheckoutColors.divider)),
+    decoration: BoxDecoration(
+      color: AppColors.resolve(
+        context,
+        CustomerCheckoutColors.bottomBackground,
+      ),
+      border: Border(
+        top: BorderSide(
+          color: AppColors.resolve(context, CustomerCheckoutColors.divider),
+        ),
+      ),
     ),
     child: SafeArea(
       top: false,
@@ -1142,16 +1344,24 @@ class _CheckoutBottom extends StatelessWidget {
             spacing: 12,
             runSpacing: 4,
             children: [
-              const Text(
+              Text(
                 'Thành tiền',
-                style: TextStyle(color: CustomerCheckoutColors.bodyText),
+                style: TextStyle(
+                  color: AppColors.resolve(
+                    context,
+                    CustomerCheckoutColors.bodyText,
+                  ),
+                ),
               ),
               Text(
                 controller.quote == null
                     ? 'Chưa có báo giá'
                     : formatVnd(controller.quote!.total),
-                style: const TextStyle(
-                  color: CustomerCheckoutColors.total,
+                style: TextStyle(
+                  color: AppColors.resolve(
+                    context,
+                    CustomerCheckoutColors.total,
+                  ),
                   fontWeight: FontWeight.w600,
                   fontSize: 18,
                 ),
@@ -1163,8 +1373,14 @@ class _CheckoutBottom extends StatelessWidget {
             key: const ValueKey('checkout-submit'),
             onPressed: controller.canSubmit ? controller.submit : null,
             style: FilledButton.styleFrom(
-              backgroundColor: CustomerCheckoutColors.submitBackground,
-              foregroundColor: CustomerCheckoutColors.submitText,
+              backgroundColor: AppColors.resolve(
+                context,
+                CustomerCheckoutColors.submitBackground,
+              ),
+              foregroundColor: AppColors.resolve(
+                context,
+                CustomerCheckoutColors.submitText,
+              ),
               minimumSize: const Size(140, 48),
               shape: const StadiumBorder(),
             ),

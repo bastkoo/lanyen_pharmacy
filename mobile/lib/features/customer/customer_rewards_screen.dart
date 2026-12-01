@@ -116,20 +116,34 @@ class _CustomerRewardsScreenState extends State<CustomerRewardsScreen>
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
     builder: (context, _) => Scaffold(
-      backgroundColor: CustomerRewardsColors.background,
+      backgroundColor: AppColors.resolve(
+        context,
+        CustomerRewardsColors.background,
+      ),
       appBar: AppBar(
-        backgroundColor: CustomerRewardsColors.headerBackground,
+        backgroundColor: AppColors.resolveHeader(
+          context,
+          CustomerRewardsColors.headerBackground,
+        ),
         leading: BackButton(
-          color: CustomerRewardsColors.headerTitle,
+          color: AppColors.resolveHeader(
+            context,
+            CustomerRewardsColors.headerTitle,
+          ),
           onPressed: widget.onBack ?? () => Navigator.of(context).maybePop(),
         ),
-        title: const Text(
+        title: Text(
           'Điểm thưởng',
-          style: TextStyle(color: CustomerRewardsColors.headerTitle),
+          style: TextStyle(
+            color: AppColors.resolveHeader(
+              context,
+              CustomerRewardsColors.headerTitle,
+            ),
+          ),
         ),
       ),
       body: RefreshIndicator(
-        color: CustomerRewardsColors.refresh,
+        color: AppColors.resolve(context, CustomerRewardsColors.refresh),
         onRefresh: () => controller.load(),
         child: ListView(
           key: const ValueKey('customer-rewards'),
@@ -165,16 +179,22 @@ class _RewardsBalance extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
-      color: CustomerRewardsColors.balanceBackground,
+      color: AppColors.resolve(
+        context,
+        CustomerRewardsColors.balanceBackground,
+      ),
       borderRadius: BorderRadius.circular(20),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Xu hiện có',
           style: TextStyle(
-            color: CustomerRewardsColors.balanceLabel,
+            color: AppColors.resolve(
+              context,
+              CustomerRewardsColors.balanceLabel,
+            ),
             fontSize: 14,
           ),
         ),
@@ -187,8 +207,11 @@ class _RewardsBalance extends StatelessWidget {
               child: Text(
                 _coins(data.balance),
                 key: const ValueKey('rewards-balance'),
-                style: const TextStyle(
-                  color: CustomerRewardsColors.balanceAmount,
+                style: TextStyle(
+                  color: AppColors.resolve(
+                    context,
+                    CustomerRewardsColors.balanceAmount,
+                  ),
                   fontSize: 32,
                   fontWeight: FontWeight.w600,
                 ),
@@ -210,16 +233,22 @@ class _WeeklyCheckIn extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: CustomerRewardsColors.checkInBackground,
+      color: AppColors.resolve(
+        context,
+        CustomerRewardsColors.checkInBackground,
+      ),
       borderRadius: BorderRadius.circular(18),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
+        Text(
           'Điểm danh mỗi ngày',
           style: TextStyle(
-            color: CustomerRewardsColors.checkInTitle,
+            color: AppColors.resolve(
+              context,
+              CustomerRewardsColors.checkInTitle,
+            ),
             fontWeight: FontWeight.w600,
             fontSize: 18,
           ),
@@ -228,8 +257,11 @@ class _WeeklyCheckIn extends StatelessWidget {
         Text(
           'Tuần ${_day(data.weekStart)} – ${_day(data.days.last.date)}',
           key: const ValueKey('check-in-week'),
-          style: const TextStyle(
-            color: CustomerRewardsColors.checkInDescription,
+          style: TextStyle(
+            color: AppColors.resolve(
+              context,
+              CustomerRewardsColors.checkInDescription,
+            ),
             fontSize: 12,
           ),
         ),
@@ -275,8 +307,14 @@ class _WeeklyCheckIn extends StatelessWidget {
           key: const ValueKey('daily-check-in'),
           onPressed: controller.canClaim ? controller.claim : null,
           style: FilledButton.styleFrom(
-            backgroundColor: CustomerRewardsColors.claimBackground,
-            foregroundColor: CustomerRewardsColors.claimText,
+            backgroundColor: AppColors.resolve(
+              context,
+              CustomerRewardsColors.claimBackground,
+            ),
+            foregroundColor: AppColors.resolve(
+              context,
+              CustomerRewardsColors.claimText,
+            ),
             minimumSize: const Size(0, 48),
             shape: const StadiumBorder(),
           ),
@@ -310,18 +348,27 @@ class _WeeklyCheckIn extends StatelessWidget {
                 controller.message!,
                 style: TextStyle(
                   color: controller.messageConfirmed
-                      ? CustomerRewardsColors.claimMessage
-                      : CustomerRewardsColors.claimError,
+                      ? AppColors.resolve(
+                          context,
+                          CustomerRewardsColors.claimMessage,
+                        )
+                      : AppColors.resolve(
+                          context,
+                          CustomerRewardsColors.claimError,
+                        ),
                   fontSize: 13,
                 ),
               ),
             ),
           ),
         const SizedBox(height: 10),
-        const Text(
+        Text(
           'Nhận xu một lần mỗi ngày. Bảng tuần làm mới vào thứ Hai, theo giờ Việt Nam.',
           style: TextStyle(
-            color: CustomerRewardsColors.checkInDescription,
+            color: AppColors.resolve(
+              context,
+              CustomerRewardsColors.checkInDescription,
+            ),
             fontSize: 11,
             height: 1.5,
           ),
@@ -340,27 +387,27 @@ class _CheckInDay extends StatelessWidget {
   Widget build(BuildContext context) {
     final (background, border, text, caption) = switch (day.status) {
       'claimed' => (
-        CustomerRewardsColors.claimedBackground,
-        CustomerRewardsColors.claimedBorder,
-        CustomerRewardsColors.claimedText,
+        AppColors.resolve(context, CustomerRewardsColors.claimedBackground),
+        AppColors.resolve(context, CustomerRewardsColors.claimedBorder),
+        AppColors.resolve(context, CustomerRewardsColors.claimedText),
         'Đã nhận',
       ),
       'missed' => (
-        CustomerRewardsColors.missedBackground,
-        CustomerRewardsColors.missedBorder,
-        CustomerRewardsColors.missedText,
+        AppColors.resolve(context, CustomerRewardsColors.missedBackground),
+        AppColors.resolve(context, CustomerRewardsColors.missedBorder),
+        AppColors.resolve(context, CustomerRewardsColors.missedText),
         'Chưa nhận',
       ),
       'today' => (
-        CustomerRewardsColors.todayBackground,
-        CustomerRewardsColors.todayBorder,
-        CustomerRewardsColors.todayText,
+        AppColors.resolve(context, CustomerRewardsColors.todayBackground),
+        AppColors.resolve(context, CustomerRewardsColors.todayBorder),
+        AppColors.resolve(context, CustomerRewardsColors.todayText),
         'Hôm nay',
       ),
       _ => (
-        CustomerRewardsColors.futureBackground,
-        CustomerRewardsColors.futureBorder,
-        CustomerRewardsColors.futureText,
+        AppColors.resolve(context, CustomerRewardsColors.futureBackground),
+        AppColors.resolve(context, CustomerRewardsColors.futureBorder),
+        AppColors.resolve(context, CustomerRewardsColors.futureText),
         'Sắp tới',
       ),
     };
@@ -451,25 +498,33 @@ class _RewardsHistory extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const Text(
+      Text(
         'Lịch sử xu',
         style: TextStyle(
-          color: CustomerRewardsColors.historyTitle,
+          color: AppColors.resolve(context, CustomerRewardsColors.historyTitle),
           fontWeight: FontWeight.w600,
           fontSize: 18,
         ),
       ),
       const SizedBox(height: 12),
       if (data.entries.isEmpty)
-        const Text(
+        Text(
           'Chưa có giao dịch xu.',
-          style: TextStyle(color: CustomerRewardsColors.historyTime),
+          style: TextStyle(
+            color: AppColors.resolve(
+              context,
+              CustomerRewardsColors.historyTime,
+            ),
+          ),
         )
       else
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
-            color: CustomerRewardsColors.historyBackground,
+            color: AppColors.resolve(
+              context,
+              CustomerRewardsColors.historyBackground,
+            ),
             borderRadius: BorderRadius.circular(16),
           ),
           child: Column(
@@ -477,9 +532,12 @@ class _RewardsHistory extends StatelessWidget {
               for (var i = 0; i < data.entries.length; i++) ...[
                 _RewardHistoryRow(entry: data.entries[i]),
                 if (i < data.entries.length - 1)
-                  const Divider(
+                  Divider(
                     height: 1,
-                    color: CustomerRewardsColors.historyDivider,
+                    color: AppColors.resolve(
+                      context,
+                      CustomerRewardsColors.historyDivider,
+                    ),
                   ),
               ],
             ],
@@ -520,7 +578,10 @@ class _RewardHistoryRow extends StatelessWidget {
               '${entry.credit ? '+' : '−'}${_coins(entry.amount)}',
               style: TextStyle(
                 color: entry.credit
-                    ? CustomerRewardsColors.historyCredit
+                    ? AppColors.resolve(
+                        context,
+                        CustomerRewardsColors.historyCredit,
+                      )
                     : CustomerRewardsColors.historyDebit,
                 fontWeight: FontWeight.w600,
               ),
@@ -536,8 +597,11 @@ class _RewardHistoryRow extends StatelessWidget {
       children: [
         Text(
           entry.reason,
-          style: const TextStyle(
-            color: CustomerRewardsColors.historyReason,
+          style: TextStyle(
+            color: AppColors.resolve(
+              context,
+              CustomerRewardsColors.historyReason,
+            ),
             fontSize: 13,
             height: 1.5,
           ),
@@ -545,8 +609,11 @@ class _RewardHistoryRow extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           time,
-          style: const TextStyle(
-            color: CustomerRewardsColors.historyTime,
+          style: TextStyle(
+            color: AppColors.resolve(
+              context,
+              CustomerRewardsColors.historyTime,
+            ),
             fontSize: 11,
           ),
         ),
@@ -591,9 +658,9 @@ class _RewardCoin extends StatelessWidget {
       padding: EdgeInsets.all(size * .08),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: CustomerRewardsColors.coinBackground,
+        color: AppColors.resolve(context, CustomerRewardsColors.coinBackground),
         border: Border.all(
-          color: CustomerRewardsColors.coinEdge,
+          color: AppColors.resolve(context, CustomerRewardsColors.coinEdge),
           width: size * .06,
         ),
       ),
@@ -602,7 +669,7 @@ class _RewardCoin extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           border: Border.all(
-            color: CustomerRewardsColors.coinEdge,
+            color: AppColors.resolve(context, CustomerRewardsColors.coinEdge),
             width: size * .035,
           ),
         ),
@@ -610,7 +677,7 @@ class _RewardCoin extends StatelessWidget {
           '₫',
           textScaler: TextScaler.noScaling,
           style: TextStyle(
-            color: CustomerRewardsColors.coinEdge,
+            color: AppColors.resolve(context, CustomerRewardsColors.coinEdge),
             fontSize: size * .62,
             fontWeight: FontWeight.w700,
             height: 1,

@@ -161,14 +161,17 @@ class CustomerStatus extends StatelessWidget {
       child: Column(
         children: [
           if (loading)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(bottom: 12),
               child: SizedBox(
                 width: 24,
                 height: 24,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: CustomerComponentColors.statusProgress,
+                  color: AppColors.resolve(
+                    context,
+                    CustomerComponentColors.statusProgress,
+                  ),
                   backgroundColor: CustomerComponentColors.statusProgressTrack,
                 ),
               ),
@@ -176,7 +179,12 @@ class CustomerStatus extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: CustomerComponentColors.statusText),
+            style: TextStyle(
+              color: AppColors.resolve(
+                context,
+                CustomerComponentColors.statusText,
+              ),
+            ),
           ),
           if (onRetry != null)
             TextButton(
@@ -213,7 +221,12 @@ class CustomerPagination extends StatelessWidget {
       ),
       Text(
         'Trang $page / $pages',
-        style: const TextStyle(color: CustomerComponentColors.paginationText),
+        style: TextStyle(
+          color: AppColors.resolve(
+            context,
+            CustomerComponentColors.paginationText,
+          ),
+        ),
       ),
       IconButton(
         style: CustomerComponentColors.paginationStyle(context),

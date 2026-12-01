@@ -151,11 +151,20 @@ class PharmacyInformationScreen extends StatelessWidget {
   final PharmacyDocument document;
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: PharmacyInformationColors.background,
+    backgroundColor: AppColors.resolve(
+      context,
+      PharmacyInformationColors.background,
+    ),
     appBar: AppBar(
       title: Text(document.title),
-      backgroundColor: PharmacyInformationColors.header,
-      foregroundColor: PharmacyInformationColors.headerText,
+      backgroundColor: AppColors.resolveHeader(
+        context,
+        PharmacyInformationColors.header,
+      ),
+      foregroundColor: AppColors.resolveHeader(
+        context,
+        PharmacyInformationColors.headerText,
+      ),
     ),
     body: SelectionArea(
       child: ListView(
@@ -166,12 +175,18 @@ class PharmacyInformationScreen extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: PharmacyInformationColors.iconBackground,
+                color: AppColors.resolve(
+                  context,
+                  PharmacyInformationColors.iconBackground,
+                ),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Icon(
                 document.icon,
-                color: PharmacyInformationColors.icon,
+                color: AppColors.resolve(
+                  context,
+                  PharmacyInformationColors.icon,
+                ),
                 size: 28,
               ),
             ),
@@ -179,18 +194,21 @@ class PharmacyInformationScreen extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             document.description,
-            style: const TextStyle(
-              color: PharmacyInformationColors.title,
+            style: TextStyle(
+              color: AppColors.resolve(
+                context,
+                PharmacyInformationColors.title,
+              ),
               fontSize: 18,
               fontWeight: FontWeight.w600,
               height: 1.5,
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Cập nhật ngày 29/11/2026 · Lan Yến Pharmacy',
             style: TextStyle(
-              color: PharmacyInformationColors.body,
+              color: AppColors.resolve(context, PharmacyInformationColors.body),
               fontSize: 12,
             ),
           ),
@@ -198,7 +216,10 @@ class PharmacyInformationScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: PharmacyInformationColors.surface,
+              color: AppColors.resolve(
+                context,
+                PharmacyInformationColors.surface,
+              ),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
@@ -210,19 +231,25 @@ class PharmacyInformationScreen extends StatelessWidget {
                   index++
                 ) ...[
                   if (index > 0)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(vertical: 20),
                       child: Divider(
                         height: 1,
-                        color: PharmacyInformationColors.divider,
+                        color: AppColors.resolve(
+                          context,
+                          PharmacyInformationColors.divider,
+                        ),
                       ),
                     ),
                   Semantics(
                     header: true,
                     child: Text(
                       document.sections[index].$1,
-                      style: const TextStyle(
-                        color: PharmacyInformationColors.title,
+                      style: TextStyle(
+                        color: AppColors.resolve(
+                          context,
+                          PharmacyInformationColors.title,
+                        ),
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                         height: 1.5,
@@ -232,8 +259,11 @@ class PharmacyInformationScreen extends StatelessWidget {
                   const SizedBox(height: 10),
                   Text(
                     document.sections[index].$2,
-                    style: const TextStyle(
-                      color: PharmacyInformationColors.body,
+                    style: TextStyle(
+                      color: AppColors.resolve(
+                        context,
+                        PharmacyInformationColors.body,
+                      ),
                       fontSize: 14,
                       height: 1.7,
                     ),

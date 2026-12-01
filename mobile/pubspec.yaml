@@ -58,6 +58,7 @@ dev_dependencies:
 flutter:
   assets:
     - assets/images/logo.png
+    - assets/images/hinhanh_duocsi.png
   fonts:
     - family: BeVietnamPro
       fonts:

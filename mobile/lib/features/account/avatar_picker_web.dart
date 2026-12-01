@@ -14,7 +14,7 @@ class BrowserAvatarPickerColors {
   static const disabled = AppColors.textSecondary;
   // Viền chọn ảnh khi điều hướng bằng bàn phím.
   static const focus = AppColors.primaryDark;
-  // Viền trong suốt khi chưa focus.
+  // Viền trong suốt khi chưa AppColors.resolve(context, focus).
   static const idleBorder = AppColors.appBarSurfaceTint;
 }
 
@@ -82,8 +82,8 @@ class _BrowserAvatarPickerState extends State<BrowserAvatarPicker> {
       borderRadius: BorderRadius.circular(8),
       border: Border.all(
         color: focused
-            ? BrowserAvatarPickerColors.focus
-            : BrowserAvatarPickerColors.idleBorder,
+            ? AppColors.resolve(context, BrowserAvatarPickerColors.focus)
+            : AppColors.resolve(context, BrowserAvatarPickerColors.idleBorder),
         width: 2,
       ),
     ),
@@ -98,8 +98,14 @@ class _BrowserAvatarPickerState extends State<BrowserAvatarPicker> {
                 Icons.add_a_photo_outlined,
                 size: 20,
                 color: widget.disabled
-                    ? BrowserAvatarPickerColors.disabled
-                    : BrowserAvatarPickerColors.foreground,
+                    ? AppColors.resolve(
+                        context,
+                        BrowserAvatarPickerColors.disabled,
+                      )
+                    : AppColors.resolve(
+                        context,
+                        BrowserAvatarPickerColors.foreground,
+                      ),
               ),
               const SizedBox(width: 8),
               Flexible(
@@ -107,8 +113,14 @@ class _BrowserAvatarPickerState extends State<BrowserAvatarPicker> {
                   'Chọn ảnh',
                   style: TextStyle(
                     color: widget.disabled
-                        ? BrowserAvatarPickerColors.disabled
-                        : BrowserAvatarPickerColors.foreground,
+                        ? AppColors.resolve(
+                            context,
+                            BrowserAvatarPickerColors.disabled,
+                          )
+                        : AppColors.resolve(
+                            context,
+                            BrowserAvatarPickerColors.foreground,
+                          ),
                   ),
                 ),
               ),

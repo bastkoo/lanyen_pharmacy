@@ -199,8 +199,14 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
       key: const ValueKey('order-open-payment'),
       onPressed: payment == null || preparing || opening ? null : follow,
       style: FilledButton.styleFrom(
-        backgroundColor: CustomerOrderColors.paymentButton,
-        foregroundColor: CustomerOrderColors.paymentButtonText,
+        backgroundColor: AppColors.resolve(
+          context,
+          CustomerOrderColors.paymentButton,
+        ),
+        foregroundColor: AppColors.resolve(
+          context,
+          CustomerOrderColors.paymentButtonText,
+        ),
       ),
       icon: const Icon(Icons.qr_code_rounded),
       label: Text(preparing ? 'Đang chuẩn bị thanh toán…' : 'Thanh toán QR'),
@@ -224,10 +230,19 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
         : 'Đơn hàng ${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
     return Scaffold(
       key: const ValueKey('customer-order'),
-      backgroundColor: CustomerOrderColors.background,
+      backgroundColor: AppColors.resolve(
+        context,
+        CustomerOrderColors.background,
+      ),
       appBar: AppBar(
-        backgroundColor: CustomerOrderColors.headerBackground,
-        foregroundColor: CustomerOrderColors.headerForeground,
+        backgroundColor: AppColors.resolveHeader(
+          context,
+          CustomerOrderColors.headerBackground,
+        ),
+        foregroundColor: AppColors.resolveHeader(
+          context,
+          CustomerOrderColors.headerForeground,
+        ),
         title: Text(order.statusLabel),
       ),
       bottomNavigationBar: order.pendingPayment
@@ -235,22 +250,25 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
               top: false,
               child: Container(
                 padding: const EdgeInsets.all(16),
-                color: CustomerOrderColors.surface,
+                color: AppColors.resolve(context, CustomerOrderColors.surface),
                 child: paymentButton(),
               ),
             )
           : null,
       body: RefreshIndicator(
         onRefresh: refresh,
-        color: CustomerOrderColors.savedIcon,
+        color: AppColors.resolve(context, CustomerOrderColors.savedIcon),
         child: ListView(
           key: const ValueKey('order-detail-scroll'),
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.only(bottom: 20),
           children: [
             if (reading)
-              const LinearProgressIndicator(
-                color: CustomerOrderColors.savedIcon,
+              LinearProgressIndicator(
+                color: AppColors.resolve(
+                  context,
+                  CustomerOrderColors.savedIcon,
+                ),
               ),
             Padding(
               padding: const EdgeInsets.all(20),
@@ -259,8 +277,11 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
                 children: [
                   Text(
                     dateText,
-                    style: const TextStyle(
-                      color: CustomerOrderColors.title,
+                    style: TextStyle(
+                      color: AppColors.resolve(
+                        context,
+                        CustomerOrderColors.title,
+                      ),
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
@@ -277,8 +298,11 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
                             : receipt.known
                             ? 'Giao hàng tận nơi'
                             : 'Thông tin đơn hàng',
-                        style: const TextStyle(
-                          color: CustomerOrderColors.description,
+                        style: TextStyle(
+                          color: AppColors.resolve(
+                            context,
+                            CustomerOrderColors.description,
+                          ),
                           fontSize: 13,
                         ),
                       ),
@@ -313,7 +337,12 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
                 padding: const EdgeInsets.all(20),
                 child: Text(
                   error ?? linkError!,
-                  style: const TextStyle(color: CustomerOrderColors.error),
+                  style: TextStyle(
+                    color: AppColors.resolve(
+                      context,
+                      CustomerOrderColors.error,
+                    ),
+                  ),
                 ),
               ),
             if (order.pendingPayment && payment == null && !preparing)
@@ -332,7 +361,13 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
                         receipt.recipient ??
                         'Thông tin người nhận chưa được lưu trong đơn.',
                   ),
-                  const Divider(color: CustomerOrderColors.divider, height: 28),
+                  Divider(
+                    color: AppColors.resolve(
+                      context,
+                      CustomerOrderColors.divider,
+                    ),
+                    height: 28,
+                  ),
                   _InfoRow(
                     icon: Icons.location_on_outlined,
                     title: receipt.pickup
@@ -342,7 +377,13 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
                         receipt.address ??
                         'Thông tin nhận hàng chưa được lưu trong đơn.',
                   ),
-                  const Divider(color: CustomerOrderColors.divider, height: 28),
+                  Divider(
+                    color: AppColors.resolve(
+                      context,
+                      CustomerOrderColors.divider,
+                    ),
+                    height: 28,
+                  ),
                   _InfoRow(
                     icon: Icons.local_shipping_outlined,
                     title: 'Trạng thái nhận hàng',
@@ -351,8 +392,11 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
                         : order.statusLabel,
                   ),
                   if (receipt.note.isNotEmpty) ...[
-                    const Divider(
-                      color: CustomerOrderColors.divider,
+                    Divider(
+                      color: AppColors.resolve(
+                        context,
+                        CustomerOrderColors.divider,
+                      ),
                       height: 28,
                     ),
                     _InfoRow(
@@ -390,15 +434,23 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
               child: Column(
                 children: [
                   if (order.items.isEmpty)
-                    const Text(
+                    Text(
                       'Chưa tải được danh sách sản phẩm.',
-                      style: TextStyle(color: CustomerOrderColors.description),
+                      style: TextStyle(
+                        color: AppColors.resolve(
+                          context,
+                          CustomerOrderColors.description,
+                        ),
+                      ),
                     ),
                   for (var i = 0; i < order.items.length; i++) ...[
                     _DetailProduct(item: order.items[i]),
                     if (i + 1 < order.items.length)
-                      const Divider(
-                        color: CustomerOrderColors.divider,
+                      Divider(
+                        color: AppColors.resolve(
+                          context,
+                          CustomerOrderColors.divider,
+                        ),
                         height: 28,
                       ),
                   ],
@@ -435,7 +487,13 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
                     label: 'Phí vận chuyển',
                     value: receipt.pickup ? 'Không áp dụng' : 'Xác nhận riêng',
                   ),
-                  const Divider(color: CustomerOrderColors.divider, height: 28),
+                  Divider(
+                    color: AppColors.resolve(
+                      context,
+                      CustomerOrderColors.divider,
+                    ),
+                    height: 28,
+                  ),
                   _PaymentRow(
                     label: 'Thành tiền',
                     value: formatVnd(order.total),
@@ -456,12 +514,15 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
                     coin: true,
                   ),
                   if (!receipt.pickup)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(top: 12),
                       child: Text(
                         'Thành tiền là tiền hàng. Phí giao hàng nếu có được nhà thuốc xác nhận riêng.',
                         style: TextStyle(
-                          color: CustomerOrderColors.description,
+                          color: AppColors.resolve(
+                            context,
+                            CustomerOrderColors.description,
+                          ),
                           fontSize: 12,
                           height: 1.5,
                         ),
@@ -518,7 +579,7 @@ class _DetailSection extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.only(bottom: 10),
     padding: const EdgeInsets.all(20),
-    color: CustomerOrderColors.surface,
+    color: AppColors.resolve(context, CustomerOrderColors.surface),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -526,8 +587,8 @@ class _DetailSection extends StatelessWidget {
           header: true,
           child: Text(
             title,
-            style: const TextStyle(
-              color: CustomerOrderColors.title,
+            style: TextStyle(
+              color: AppColors.resolve(context, CustomerOrderColors.title),
               fontSize: 16,
               fontWeight: FontWeight.w600,
             ),
@@ -552,7 +613,11 @@ class _InfoRow extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Icon(icon, color: CustomerOrderColors.detailIcon, size: 22),
+      Icon(
+        icon,
+        color: AppColors.resolve(context, CustomerOrderColors.detailIcon),
+        size: 22,
+      ),
       const SizedBox(width: 12),
       Expanded(
         child: Column(
@@ -560,8 +625,11 @@ class _InfoRow extends StatelessWidget {
           children: [
             Text(
               title,
-              style: const TextStyle(
-                color: CustomerOrderColors.description,
+              style: TextStyle(
+                color: AppColors.resolve(
+                  context,
+                  CustomerOrderColors.description,
+                ),
                 fontSize: 13,
                 height: 1.5,
               ),
@@ -569,8 +637,8 @@ class _InfoRow extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               value,
-              style: const TextStyle(
-                color: CustomerOrderColors.title,
+              style: TextStyle(
+                color: AppColors.resolve(context, CustomerOrderColors.title),
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 height: 1.5,
@@ -588,10 +656,10 @@ class _DetailProduct extends StatelessWidget {
   final OrderLine item;
   @override
   Widget build(BuildContext context) {
-    const fallback = Icon(
+    final fallback = Icon(
       Icons.medication_outlined,
       size: 30,
-      color: CustomerOrderColors.description,
+      color: AppColors.resolve(context, CustomerOrderColors.description),
     );
     final uri = Uri.tryParse(item.image);
     return Row(
@@ -603,9 +671,14 @@ class _DetailProduct extends StatelessWidget {
           height: 72,
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: CustomerOrderColors.imageBackground,
+            color: AppColors.resolve(
+              context,
+              CustomerOrderColors.imageBackground,
+            ),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: CustomerOrderColors.divider),
+            border: Border.all(
+              color: AppColors.resolve(context, CustomerOrderColors.divider),
+            ),
           ),
           child: uri?.scheme == 'https' && uri!.host.isNotEmpty
               ? Image.network(
@@ -623,8 +696,8 @@ class _DetailProduct extends StatelessWidget {
             children: [
               Text(
                 item.title,
-                style: const TextStyle(
-                  color: CustomerOrderColors.title,
+                style: TextStyle(
+                  color: AppColors.resolve(context, CustomerOrderColors.title),
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   height: 1.5,
@@ -633,8 +706,8 @@ class _DetailProduct extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 '${item.recordedPrice == null ? 'Chưa có giá đã lưu' : formatVnd(item.recordedPrice!)} × ${item.quantity} ${item.unit}',
-                style: const TextStyle(
-                  color: CustomerOrderColors.total,
+                style: TextStyle(
+                  color: AppColors.resolve(context, CustomerOrderColors.total),
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   height: 1.5,
@@ -668,7 +741,10 @@ class _PaymentRow extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              color: CustomerOrderColors.description,
+              color: AppColors.resolve(
+                context,
+                CustomerOrderColors.description,
+              ),
               fontSize: 13,
               fontWeight: strong ? FontWeight.w600 : FontWeight.w400,
             ),
@@ -689,8 +765,8 @@ class _PaymentRow extends StatelessWidget {
                 textAlign: TextAlign.right,
                 style: TextStyle(
                   color: coin
-                      ? CustomerOrderColors.reward
-                      : CustomerOrderColors.total,
+                      ? AppColors.resolve(context, CustomerOrderColors.reward)
+                      : AppColors.resolve(context, CustomerOrderColors.total),
                   fontSize: strong ? 18 : 14,
                   fontWeight: strong ? FontWeight.w600 : FontWeight.w500,
                 ),
@@ -713,20 +789,26 @@ class _DetailCoin extends StatelessWidget {
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: CustomerOrderColors.coinBackground,
-        border: Border.all(color: CustomerOrderColors.coinEdge, width: 1.2),
+        color: AppColors.resolve(context, CustomerOrderColors.coinBackground),
+        border: Border.all(
+          color: AppColors.resolve(context, CustomerOrderColors.coinEdge),
+          width: 1.2,
+        ),
       ),
       child: Container(
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: CustomerOrderColors.coinEdge, width: .7),
+          border: Border.all(
+            color: AppColors.resolve(context, CustomerOrderColors.coinEdge),
+            width: .7,
+          ),
         ),
-        child: const Text(
+        child: Text(
           '₫',
           textScaler: TextScaler.noScaling,
           style: TextStyle(
-            color: CustomerOrderColors.coinEdge,
+            color: AppColors.resolve(context, CustomerOrderColors.coinEdge),
             fontSize: 12,
             height: 1,
             fontWeight: FontWeight.w600,
@@ -803,8 +885,14 @@ class _OrderProgressState extends State<_OrderProgress>
                           Positioned.fill(
                             child: ColoredBox(
                               color: i < widget.status - 1 || widget.status == 3
-                                  ? CustomerOrderColors.progressComplete
-                                  : CustomerOrderColors.progressTrack,
+                                  ? AppColors.resolve(
+                                      context,
+                                      CustomerOrderColors.progressComplete,
+                                    )
+                                  : AppColors.resolve(
+                                      context,
+                                      CustomerOrderColors.progressTrack,
+                                    ),
                             ),
                           ),
                           if (i == widget.status - 1 && animate)
@@ -818,7 +906,10 @@ class _OrderProgressState extends State<_OrderProgress>
                                       widthFactor: .4,
                                       child: ColoredBox(
                                         key: ValueKey('order-progress-flow-$i'),
-                                        color: CustomerOrderColors.progressFlow,
+                                        color: AppColors.resolve(
+                                          context,
+                                          CustomerOrderColors.progressFlow,
+                                        ),
                                         child: const SizedBox(height: 3),
                                       ),
                                     ),
@@ -855,14 +946,26 @@ class _OrderProgressState extends State<_OrderProgress>
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: widget.status == 3 || i < widget.status
-                                  ? CustomerOrderColors.progressComplete
-                                  : CustomerOrderColors.surface,
+                                  ? AppColors.resolve(
+                                      context,
+                                      CustomerOrderColors.progressComplete,
+                                    )
+                                  : AppColors.resolve(
+                                      context,
+                                      CustomerOrderColors.surface,
+                                    ),
                               border: Border.all(
                                 color:
                                     widget.status == 3 ||
                                         i <= widget.status && widget.status > 0
-                                    ? CustomerOrderColors.progressComplete
-                                    : CustomerOrderColors.progressTrack,
+                                    ? AppColors.resolve(
+                                        context,
+                                        CustomerOrderColors.progressComplete,
+                                      )
+                                    : AppColors.resolve(
+                                        context,
+                                        CustomerOrderColors.progressTrack,
+                                      ),
                                 width: 2,
                               ),
                             ),
@@ -871,7 +974,10 @@ class _OrderProgressState extends State<_OrderProgress>
                                     Icons.check,
                                     key: ValueKey('order-progress-check-$i'),
                                     size: 17,
-                                    color: CustomerOrderColors.progressCheck,
+                                    color: AppColors.resolve(
+                                      context,
+                                      CustomerOrderColors.progressCheck,
+                                    ),
                                   )
                                 : null,
                           ),
@@ -881,8 +987,11 @@ class _OrderProgressState extends State<_OrderProgress>
                             child: Text(
                               labels[i],
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: CustomerOrderColors.title,
+                              style: TextStyle(
+                                color: AppColors.resolve(
+                                  context,
+                                  CustomerOrderColors.title,
+                                ),
                                 fontSize: 12,
                                 height: 1.5,
                                 fontWeight: FontWeight.w600,
@@ -894,8 +1003,11 @@ class _OrderProgressState extends State<_OrderProgress>
                               padding: const EdgeInsets.only(top: 6),
                               child: Text(
                                 '${widget.placedAt!.hour.toString().padLeft(2, '0')}:${widget.placedAt!.minute.toString().padLeft(2, '0')}',
-                                style: const TextStyle(
-                                  color: CustomerOrderColors.description,
+                                style: TextStyle(
+                                  color: AppColors.resolve(
+                                    context,
+                                    CustomerOrderColors.description,
+                                  ),
                                   fontSize: 11,
                                 ),
                               ),

@@ -187,6 +187,10 @@ class CatalogProduct {
   }
 
   CatalogPrice? get displayPrice {
+    if (upcomingOffer) {
+      final planned = prices.where((price) => price.quota > 0).firstOrNull;
+      if (planned != null) return planned;
+    }
     for (final price in prices) {
       if ((activeOffer || price.activeOffer) && price.discounted) return price;
     }
