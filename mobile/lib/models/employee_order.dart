@@ -124,6 +124,14 @@ class EmployeeOrderPreview {
   }
 
   bool get waiting => status == 0 || status == 1;
+  int? get nextStatus => status == 0
+      ? (receipt == 'pickup' ? 3 : null)
+      : status == 1
+      ? 2
+      : status == 2
+      ? 3
+      : null;
+  bool get canCancel => status >= 0 && status <= 2;
   String get statusLabel => switch (status) {
     0 || 1 => 'Đang chờ xử lý',
     2 => 'Đang giao',

@@ -9,6 +9,7 @@ import 'package:lan_yen_pharmacy/core/theme/app_theme.dart';
 import 'package:lan_yen_pharmacy/features/auth/auth_controller.dart';
 import 'package:lan_yen_pharmacy/features/employee/employee_home_screen.dart';
 import 'package:lan_yen_pharmacy/features/employee/employee_shell.dart';
+import 'package:lan_yen_pharmacy/features/employee/employee_order_detail_screen.dart';
 import 'package:lan_yen_pharmacy/models/checkout.dart';
 
 import 'account_test.dart' show AccountStub;
@@ -101,11 +102,11 @@ void main() {
         'Số lượng: 2 Hộp',
         'Thành tiền: 240.000đ',
         'Chưa thanh toán',
-        '340.000đ',
         'Ghi chú kiểm thử: gọi người nhận trước khi giao.',
       ]) {
         expect(find.text(text), findsOneWidget);
       }
+      expect(find.text('340.000đ'), findsNWidgets(2));
       expect(find.text('Đơn giá: 120.000đ'), findsNWidgets(2));
       expect(find.textContaining('999.999'), findsNothing);
       final image = tester.widget<Image>(
@@ -283,6 +284,23 @@ void main() {
     );
     await tester.pumpAndSettle();
     await capture('employee-order-detail-products');
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: MaterialApp(
+          key: const ValueKey('actions-preview-app'),
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          home: EmployeeOrderDetailScreen(
+            order: orderFixture(1),
+            onUpdate: (_) async {},
+            onCancel: (_) async {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await capture('employee-order-detail-actions');
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });

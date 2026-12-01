@@ -112,6 +112,9 @@ class _EmployeeShellState extends State<EmployeeShell> {
   }
 
   void select(_EmployeeDestination value) {
+    if (destination == null && value == _EmployeeDestination.orders) {
+      ordersController?.search = '';
+    }
     setState(() => destination = value);
     if (value == _EmployeeDestination.orders && ordersController != null) {
       if (ordersController!.status != 'processing') {
@@ -135,6 +138,7 @@ class _EmployeeShellState extends State<EmployeeShell> {
           owner: user!.id,
           order: order,
           api: ordersController?.api,
+          actions: ordersController,
           onAccessDenied: ordersController?.handleAccessFailure,
         ),
       ),
@@ -181,6 +185,9 @@ class _EmployeeShellState extends State<EmployeeShell> {
             ? null
             : () => ordersController!.load(),
         onRetry: ordersController?.retry,
+        search: ordersController?.search ?? '',
+        onSearch: ordersController?.searchFor,
+        actionMessage: ordersController?.actionMessage,
       ),
       _EmployeeDestination.messages => const _EmployeeWorkspace(
         key: ValueKey('employee-messages'),
@@ -262,12 +269,14 @@ class _EmployeeOrderRoute extends StatelessWidget {
     required this.order,
     this.api,
     this.onAccessDenied,
+    this.actions,
   });
   final AuthController controller;
   final int owner;
   final EmployeeOrderPreview order;
   final EmployeeOrdersApi? api;
   final ValueChanged<ApiException>? onAccessDenied;
+  final EmployeeOrdersController? actions;
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
@@ -279,6 +288,7 @@ class _EmployeeOrderRoute extends StatelessWidget {
             ? EmployeeOrderDetailScreen(order: order)
             : _EmployeeLiveOrderDetail(
                 api: api!,
+                actions: actions,
                 id: order.id!,
                 onAccessDenied: onAccessDenied,
               );
@@ -298,10 +308,12 @@ class _EmployeeLiveOrderDetail extends StatefulWidget {
     required this.api,
     required this.id,
     this.onAccessDenied,
+    this.actions,
   });
   final EmployeeOrdersApi api;
   final String id;
   final ValueChanged<ApiException>? onAccessDenied;
+  final EmployeeOrdersController? actions;
   @override
   State<_EmployeeLiveOrderDetail> createState() =>
       _EmployeeLiveOrderDetailState();
@@ -310,6 +322,7 @@ class _EmployeeLiveOrderDetail extends StatefulWidget {
 class _EmployeeLiveOrderDetailState extends State<_EmployeeLiveOrderDetail> {
   EmployeeOrderPreview? order;
   String? error;
+  bool loading = false;
   Future<void>? pending;
   @override
   void initState() {
@@ -319,10 +332,16 @@ class _EmployeeLiveOrderDetailState extends State<_EmployeeLiveOrderDetail> {
 
   Future<void> load() => pending ??= fetch().whenComplete(() => pending = null);
   Future<void> fetch() async {
-    setState(() => error = null);
+    setState(() {
+      error = null;
+      loading = true;
+    });
     try {
       final value = await widget.api.detail(widget.id);
-      if (mounted) setState(() => order = value);
+      if (mounted) {
+        setState(() => order = value);
+        widget.actions?.acceptVerifiedRead(value);
+      }
     } on ApiException catch (failure) {
       if (!mounted) return;
       if (failure.status == 401 || failure.status == 403) {
@@ -338,17 +357,44 @@ class _EmployeeLiveOrderDetailState extends State<_EmployeeLiveOrderDetail> {
             ? 'Đơn hàng không còn khả dụng.'
             : failure.message;
       });
+    } finally {
+      if (mounted) setState(() => loading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     if (order != null) {
-      return EmployeeOrderDetailScreen(
+      Widget detail() => EmployeeOrderDetailScreen(
         order: order!,
         onRefresh: load,
         error: error,
+        busy: loading || widget.actions?.mutatingId != null,
+        blocked:
+            error != null ||
+            (widget.actions?.uncertain.contains(widget.id) ?? false),
+        actionMessage: widget.actions?.actionOrderId == widget.id
+            ? widget.actions?.actionMessage
+            : null,
+        onUpdate: widget.actions == null
+            ? null
+            : (value) async {
+                await widget.actions!.updateOrder(value);
+                if (mounted) await load();
+              },
+        onCancel: widget.actions == null
+            ? null
+            : (value) async {
+                await widget.actions!.cancelOrder(value);
+                if (mounted) await load();
+              },
       );
+      return widget.actions == null
+          ? detail()
+          : ListenableBuilder(
+              listenable: widget.actions!,
+              builder: (_, _) => detail(),
+            );
     }
     return Scaffold(
       appBar: AppBar(title: const Text('Chi tiết đơn hàng')),

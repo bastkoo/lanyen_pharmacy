@@ -24,6 +24,12 @@ class EmployeeOrdersApi {
   ]) async {
     Future<Map<String, dynamic>> send() =>
         auth.client.get(path, authorized: true, queryParameters: query);
+    return _authorized(send);
+  }
+
+  Future<Map<String, dynamic>> _authorized(
+    Future<Map<String, dynamic>> Function() send,
+  ) async {
     try {
       return await send();
     } on ApiException catch (failure) {
@@ -36,11 +42,13 @@ class EmployeeOrdersApi {
   Future<EmployeeOrderPage> orders({
     String status = 'processing',
     int page = 1,
+    String search = '',
   }) async {
     final data = await _get('mobile/employee/orders', {
       'status': status,
       'page': '$page',
       'per_page': '20',
+      if (search.isNotEmpty) 'search': search,
     });
     try {
       return EmployeeOrderPage.fromJson(data, page, status);
@@ -72,6 +80,39 @@ class EmployeeOrdersApi {
       if (result.id != id) throw const FormatException();
       return result;
     } on FormatException {
+      throw const ApiException(ApiFailure.response);
+    }
+  }
+
+  Future<void> update(EmployeeOrderPreview order, int target) => _mutate(
+    order.id!,
+    'status',
+    {'from_status': order.status, 'to_status': target},
+    'EMPLOYEE_ORDER_UPDATED',
+    target,
+  );
+  Future<void> cancel(EmployeeOrderPreview order) =>
+      _mutate(order.id!, 'cancel', {}, 'EMPLOYEE_ORDER_CANCELLED', 4);
+  Future<void> _mutate(
+    String id,
+    String action,
+    Map<String, dynamic> body,
+    String code,
+    int target,
+  ) async {
+    final data = await _authorized(
+      () => auth.client.post(
+        'mobile/employee/orders/$id/$action',
+        body,
+        authorized: true,
+      ),
+    );
+    final value = data['order'];
+    if (data['code'] != code ||
+        value is! Map<String, dynamic> ||
+        value['MaDonHang'] != id ||
+        value['TrangThaiDonHang'] != target ||
+        (target == 3 && value['TrangThaiThanhToan'] != 1)) {
       throw const ApiException(ApiFailure.response);
     }
   }

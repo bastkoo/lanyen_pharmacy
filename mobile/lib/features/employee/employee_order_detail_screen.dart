@@ -55,16 +55,92 @@ class EmployeeOrderDetailColors {
   static const readError = AppColors.error;
 }
 
-class EmployeeOrderDetailScreen extends StatelessWidget {
+class EmployeeOrderDetailScreen extends StatefulWidget {
   const EmployeeOrderDetailScreen({
     super.key,
     required this.order,
     this.onRefresh,
     this.error,
+    this.onUpdate,
+    this.onCancel,
+    this.busy = false,
+    this.blocked = false,
+    this.actionMessage,
   });
   final EmployeeOrderPreview order;
   final Future<void> Function()? onRefresh;
-  final String? error;
+  final String? error, actionMessage;
+  final bool busy, blocked;
+  final Future<void> Function(EmployeeOrderPreview)? onUpdate, onCancel;
+  @override
+  State<EmployeeOrderDetailScreen> createState() =>
+      _EmployeeOrderDetailScreenState();
+}
+
+class _EmployeeOrderDetailScreenState extends State<EmployeeOrderDetailScreen> {
+  bool confirming = false;
+  Future<void> confirm(
+    EmployeeOrderPreview order, {
+    required bool cancel,
+  }) async {
+    if (confirming || widget.busy || widget.blocked) return;
+    confirming = true;
+    var decided = false;
+    void finish(BuildContext dialogContext, bool value) {
+      if (decided) return;
+      decided = true;
+      Navigator.pop(dialogContext, value);
+    }
+
+    final target = order.nextStatus;
+    final label = cancel
+        ? 'Hủy đơn'
+        : target == 3
+        ? 'Đã giao'
+        : 'Chuyển sang Đang giao';
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('$label ${order.reference}?'),
+        content: SingleChildScrollView(
+          child: Text(
+            cancel
+                ? 'Đơn sẽ chuyển sang Đã hủy. Hệ thống xử lý hoàn xu, số lượng ưu đãi và tồn kho theo dữ liệu đã lưu của đơn.'
+                : target == 3
+                ? 'Xác nhận khách đã nhận hàng và đã thanh toán. Đơn sẽ được đánh dấu Đã giao và Đã thanh toán.'
+                : 'Xác nhận chuyển đơn sang Đang giao. Trạng thái thanh toán hiện tại được giữ nguyên.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => finish(context, false),
+            child: const Text('Quay lại'),
+          ),
+          FilledButton(
+            onPressed: () => finish(context, true),
+            child: Text(label),
+          ),
+        ],
+      ),
+    );
+    confirming = false;
+    if (!mounted ||
+        approved != true ||
+        widget.busy ||
+        widget.blocked ||
+        widget.order.status != order.status) {
+      return;
+    }
+    if (cancel) {
+      await widget.onCancel?.call(order);
+    } else {
+      await widget.onUpdate?.call(order);
+    }
+  }
+
+  EmployeeOrderPreview get order => widget.order;
+  Future<void> Function()? get onRefresh => widget.onRefresh;
+  String? get error => widget.error;
   @override
   Widget build(BuildContext context) => Scaffold(
     key: const ValueKey('employee-order-detail'),
@@ -83,6 +159,24 @@ class EmployeeOrderDetailScreen extends StatelessWidget {
         EmployeeOrderDetailColors.headerForeground,
       ),
     ),
+    bottomNavigationBar:
+        (order.canCancel && widget.onCancel != null) ||
+            (order.nextStatus != null && widget.onUpdate != null) ||
+            widget.actionMessage != null
+        ? _OrderActions(
+            order: order,
+            busy: widget.busy,
+            blocked: widget.blocked,
+            message: widget.actionMessage,
+            onReload: onRefresh,
+            onCancel: widget.onCancel == null
+                ? null
+                : () => confirm(order, cancel: true),
+            onUpdate: widget.onUpdate == null
+                ? null
+                : () => confirm(order, cancel: false),
+          )
+        : null,
     body: RefreshIndicator(
       onRefresh: onRefresh ?? () async {},
       child: ListView(
@@ -110,6 +204,32 @@ class EmployeeOrderDetailScreen extends StatelessWidget {
                     ),
                   _OrderSummary(order: order),
                   const SizedBox(height: 20),
+                  _DetailSection(
+                    title: order.items == null
+                        ? 'Sản phẩm đã đặt'
+                        : 'Sản phẩm đã đặt (${order.items!.length})',
+                    child: order.items == null || order.items!.isEmpty
+                        ? Text(
+                            order.items == null
+                                ? 'Chi tiết sản phẩm chưa có dữ liệu.'
+                                : 'Đơn hàng không có dòng sản phẩm.',
+                            style: TextStyle(
+                              color: AppColors.resolve(
+                                context,
+                                EmployeeOrderDetailColors.missingItems,
+                              ),
+                            ),
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (var i = 0; i < order.items!.length; i++) ...[
+                                if (i > 0) const SizedBox(height: 12),
+                                _OrderedProduct(item: order.items![i]),
+                              ],
+                            ],
+                          ),
+                  ),
                   _DetailSection(
                     title: 'Khách hàng',
                     child: Column(
@@ -143,39 +263,6 @@ class EmployeeOrderDetailScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                  ),
-                  _DetailSection(
-                    title: order.items == null
-                        ? 'Sản phẩm đã đặt'
-                        : 'Sản phẩm đã đặt (${order.items!.length})',
-                    child: order.items == null || order.items!.isEmpty
-                        ? Text(
-                            order.items == null
-                                ? 'Chi tiết sản phẩm chưa có dữ liệu.'
-                                : 'Đơn hàng không có dòng sản phẩm.',
-                            style: TextStyle(
-                              color: AppColors.resolve(
-                                context,
-                                EmployeeOrderDetailColors.missingItems,
-                              ),
-                            ),
-                          )
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (var i = 0; i < order.items!.length; i++) ...[
-                                if (i > 0)
-                                  Divider(
-                                    height: 32,
-                                    color: AppColors.resolve(
-                                      context,
-                                      EmployeeOrderDetailColors.divider,
-                                    ),
-                                  ),
-                                _OrderedProduct(item: order.items![i]),
-                              ],
-                            ],
-                          ),
                   ),
                   _DetailSection(
                     title: 'Thanh toán',
@@ -239,6 +326,137 @@ class EmployeeOrderDetailScreen extends StatelessWidget {
   );
 }
 
+class _OrderActions extends StatelessWidget {
+  const _OrderActions({
+    required this.order,
+    required this.busy,
+    required this.blocked,
+    this.message,
+    this.onReload,
+    this.onCancel,
+    this.onUpdate,
+  });
+  final EmployeeOrderPreview order;
+  final bool busy, blocked;
+  final String? message;
+  final Future<void> Function()? onReload;
+  final VoidCallback? onCancel, onUpdate;
+  @override
+  Widget build(BuildContext context) => Material(
+    color: AppColors.resolve(
+      context,
+      EmployeeOrderDetailColors.sectionBackground,
+    ),
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(
+            color: AppColors.resolve(
+              context,
+              EmployeeOrderDetailColors.divider,
+            ),
+          ),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (message != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Semantics(liveRegion: true, child: Text(message!)),
+                    ),
+                  if (blocked)
+                    TextButton(
+                      onPressed: busy ? null : onReload,
+                      child: const Text('Tải lại để xác minh trạng thái'),
+                    ),
+                  if (order.canCancel || order.nextStatus != null)
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final buttons = <Widget>[
+                          if (order.canCancel && onCancel != null)
+                            OutlinedButton.icon(
+                              key: ValueKey(
+                                'employee-cancel-${order.reference}',
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 48),
+                                foregroundColor: AppColors.resolve(
+                                  context,
+                                  EmployeeOrderDetailColors.readError,
+                                ),
+                              ),
+                              onPressed: busy || blocked ? null : onCancel,
+                              icon: const Icon(Icons.close_rounded, size: 20),
+                              label: const Text('Hủy đơn'),
+                            ),
+                          if (order.nextStatus != null && onUpdate != null)
+                            FilledButton.icon(
+                              key: ValueKey(
+                                'employee-update-${order.reference}',
+                              ),
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(0, 48),
+                              ),
+                              onPressed: busy || blocked ? null : onUpdate,
+                              icon: Icon(
+                                order.nextStatus == 3
+                                    ? Icons.check_circle_outline
+                                    : Icons.local_shipping_outlined,
+                                size: 20,
+                              ),
+                              label: Text(
+                                order.nextStatus == 3 ? 'Đã giao' : 'Đang giao',
+                              ),
+                            ),
+                        ];
+                        if (MediaQuery.textScalerOf(context).scale(16) > 24 ||
+                            constraints.maxWidth < 330) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (var i = 0; i < buttons.length; i++) ...[
+                                if (i > 0) const SizedBox(height: 8),
+                                buttons[i],
+                              ],
+                            ],
+                          );
+                        }
+                        return Row(
+                          children: [
+                            for (var i = 0; i < buttons.length; i++) ...[
+                              if (i > 0) const SizedBox(width: 12),
+                              Expanded(child: buttons[i]),
+                            ],
+                          ],
+                        );
+                      },
+                    ),
+                  if (busy)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 8),
+                      child: LinearProgressIndicator(),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class _OrderSummary extends StatelessWidget {
   const _OrderSummary({required this.order});
   final EmployeeOrderPreview order;
@@ -266,6 +484,20 @@ class _OrderSummary extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 16),
+      if (order.total != null) ...[
+        Text(
+          formatVnd(order.total!),
+          style: TextStyle(
+            fontSize: 28,
+            fontWeight: FontWeight.w600,
+            color: AppColors.resolve(
+              context,
+              EmployeeOrderDetailColors.paymentTotal,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+      ],
       Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -275,7 +507,7 @@ class _OrderSummary extends StatelessWidget {
                 ? EmployeeOrderDetailColors.waitingBackground
                 : EmployeeOrderDetailColors.shippingBackground,
           ),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -326,7 +558,7 @@ class _DetailSection extends StatelessWidget {
         context,
         EmployeeOrderDetailColors.sectionBackground,
       ),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(16),
       border: Border.all(
         color: AppColors.resolve(context, EmployeeOrderDetailColors.divider),
       ),
@@ -501,25 +733,34 @@ class _OrderedProduct extends StatelessWidget {
         ],
       ],
     );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final image = _OrderedProductImage(item: item);
-        if (MediaQuery.textScalerOf(context).scale(16) > 24 &&
-            constraints.maxWidth < 400) {
-          return Column(
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppColors.resolve(context, EmployeeOrderDetailColors.divider),
+        ),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final image = _OrderedProductImage(item: item);
+          if (MediaQuery.textScalerOf(context).scale(16) > 24 &&
+              constraints.maxWidth < 400) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [image, const SizedBox(height: 12), content],
+            );
+          }
+          return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [image, const SizedBox(height: 12), content],
+            children: [
+              image,
+              const SizedBox(width: 12),
+              Expanded(child: content),
+            ],
           );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            image,
-            const SizedBox(width: 12),
-            Expanded(child: content),
-          ],
-        );
-      },
+        },
+      ),
     );
   }
 }
@@ -540,8 +781,8 @@ class _OrderedProductImage extends StatelessWidget {
     );
     return Container(
       key: ValueKey('employee-product-image-${item.id}'),
-      width: 76,
-      height: 88,
+      width: 104,
+      height: 112,
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(8),

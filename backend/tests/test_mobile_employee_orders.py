@@ -123,6 +123,120 @@ class MobileEmployeeOrderTests(unittest.TestCase):
             session.commit.assert_not_called()
             session.add.assert_not_called()
 
+    def prepare_write(self, state=1, method=0, pickup=False):
+        self.order.MaDonHang = 45
+        self.order.TrangThaiDonHang = state
+        self.order.PhuongThucThanhToan = method
+        self.order.MoiTruongThanhToan = 'sandbox' if method == 1 else None
+        self.order.MaNhanVien = None
+        self.order.GhiChu = 'Người nhận: Khach · 0900000000\n' + (
+            'Nhận tại nhà thuốc: Lan Yen' if pickup else 'Giao tận nơi: Dia chi')
+        self.find = self.mock('app.services.employee_order_service.orders.find', return_value=self.order)
+        self.lock = self.mock('app.services.employee_order_service.carts.lock_user', return_value=self.customer)
+        self.mock('app.services.mobile_employee_order_service.overdue', return_value=False)
+        self.award = self.mock('app.services.employee_order_service.points.award')
+        self.commit = self.mock('app.extensions.db.session.commit')
+        self.rollback = self.mock('app.extensions.db.session.rollback')
+        self.mock('app.services.employee_order_service.detail', side_effect=lambda order_id: {
+            **service.summary(self.order, self.customer), 'items': []})
+
+    def transition(self, source, target):
+        return self.client.post('/api/mobile/employee/orders/45/status', headers=self.headers,
+                                json={'from_status': source, 'to_status': target})
+
+    def test_mobile_pickup_zero_delivers_and_delivery_zero_cannot_change(self):
+        self.prepare_write(state=0, method=1, pickup=False)
+        self.assertEqual(self.transition(0, 3).json['code'], 'INVALID_TRANSITION')
+        self.assertEqual(self.transition(0, 2).json['code'], 'INVALID_TRANSITION')
+        self.commit.assert_not_called()
+        self.order.GhiChu = 'Người nhận: Khach · 0900000000\nNhận tại nhà thuốc: Lan Yen'
+        result = self.transition(0, 3)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual((self.order.TrangThaiDonHang, self.order.TrangThaiThanhToan), (3, 1))
+        self.assertEqual(self.order.MaNhanVien, 42)
+        self.award.assert_called_once()
+        self.lock.assert_called_with(7)
+        self.find.assert_any_call(45, lock=True)
+        self.assertEqual(self.transition(0, 3).json['code'], 'ORDER_STATE_CHANGED')
+        self.award.assert_called_once()
+
+    def test_cod_shipping_preserves_unpaid_then_delivery_confirms_payment_once(self):
+        self.prepare_write()
+        self.assertEqual(self.transition(1, 2).status_code, 200)
+        self.assertEqual(self.order.TrangThaiThanhToan, 0)
+        self.award.assert_not_called()
+        self.assertEqual(self.transition(2, 3).status_code, 200)
+        self.assertEqual(self.order.TrangThaiThanhToan, 1)
+        self.award.assert_called_once()
+        self.assertEqual(self.transition(2, 3).json['code'], 'ORDER_STATE_CHANGED')
+        self.award.assert_called_once()
+
+    def test_qr_delivery_marks_paid_and_errors_roll_back_without_raw_details(self):
+        self.prepare_write(state=2, method=1)
+        self.award.side_effect = SQLAlchemyError('private financial details')
+        result = self.transition(2, 3)
+        self.assertEqual(result.status_code, 503)
+        self.assertEqual(result.json, {'code': 'DATABASE_UNAVAILABLE'})
+        self.commit.assert_not_called()
+        self.rollback.assert_called()
+
+    def test_cancel_reuses_web_refund_stock_quota_and_points_exactly_once(self):
+        self.prepare_write()
+        self.order.DoiDiem = True
+        self.order.DuLieuHoanTra = {'version': 1, 'points': 20,
+            'batches': [{'MaThuoc': 7, 'MaLo': '5', 'SoLuong': 3}],
+            'promotions': [{'MaChuongTrinh': 6, 'MaThuoc': 7, 'SoLuong': 2}]}
+        batch = NS(SoLuongNhap=10, SoLuongTon=7)
+        quota = NS(SoLuong=5)
+        self.mock('app.services.order_service.batches.find_by_id', return_value=batch)
+        self.mock('app.services.order_service.promotion_items.find_by_id', return_value=quota)
+        refund = self.mock('app.services.order_service.points.refund')
+        result = self.client.post('/api/mobile/employee/orders/45/cancel', json={}, headers=self.headers)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual((batch.SoLuongTon, quota.SoLuong), (10, 7))
+        self.assertEqual(refund.call_args.args[:3], (7, 20, 45))
+        self.assertEqual((self.order.TrangThaiDonHang, self.order.MaNhanVien), (4, 42))
+        repeated = self.client.post('/api/mobile/employee/orders/45/cancel', json={}, headers=self.headers)
+        self.assertEqual(repeated.status_code, 409)
+        self.assertEqual((batch.SoLuongTon, quota.SoLuong), (10, 7))
+        refund.assert_called_once()
+
+    def test_mutations_validate_payload_and_recheck_current_employee_role(self):
+        self.prepare_write()
+        for payload in ({'from_status': True, 'to_status': 2}, {'from_status': 1.0, 'to_status': 2},
+                        {'from_status': 1, 'to_status': 2, 'TrangThaiThanhToan': 1},
+                        {'from_status': 1, 'to_status': 4}):
+            self.assertEqual(self.client.post('/api/mobile/employee/orders/45/status', json=payload,
+                                              headers=self.headers).status_code, 400)
+        self.assertEqual(self.client.post('/api/mobile/employee/orders/45/cancel', json={'owner': 7},
+                                          headers=self.headers).status_code, 400)
+        for role in (0, 2):
+            self.user.VaiTro = role
+            self.assertEqual(self.transition(1, 2).status_code, 403)
+            self.assertEqual(self.client.post('/api/mobile/employee/orders/45/cancel', json={}, headers=self.headers).status_code, 403)
+        self.commit.assert_not_called()
+
+    def test_search_uses_name_phone_variants_and_escaped_bound_parameters(self):
+        listing = self.mock('app.repositories.mobile_employee_order_repository.list_orders', return_value=([], 0))
+        for term in ('Nguyễn An', '0901234567', '#123'):
+            response = self.client.get('/api/mobile/employee/orders', query_string={'search': term}, headers=self.headers)
+            self.assertEqual(response.status_code, 200)
+            listing.assert_called_with((0, 1), 1, 20, term)
+        for term in ('x' * 101, 'abc\x00def'):
+            self.assertEqual(self.client.get('/api/mobile/employee/orders', query_string={'search': term},
+                                             headers=self.headers).status_code, 400)
+        with self.app.app_context():
+            for term in ('Nguyễn%', '090-123', '#123'):
+                session = Mock()
+                session.execute.side_effect = [Mock(scalar_one=Mock(return_value=0)), Mock(all=Mock(return_value=[]))]
+                with patch('app.repositories.mobile_employee_order_repository.db.session', session):
+                    real_list_orders((0, 1), 1, 20, term)
+                query = session.execute.call_args_list[1].args[0].compile(dialect=postgresql.dialect())
+                self.assertIn('HoTen', str(query))
+                self.assertNotIn(term, str(query))
+                if term == '090-123':
+                    self.assertIn('+8490123', query.params.values())
+
 
 if __name__ == '__main__':
     unittest.main()

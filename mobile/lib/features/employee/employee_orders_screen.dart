@@ -44,6 +44,16 @@ class EmployeeOrdersColors {
   static const readError = AppColors.error;
   // Chỉ báo tải danh sách và kéo làm mới.
   static const readProgress = AppColors.primary;
+  // Nền ô tìm kiếm đơn hàng.
+  static const searchBackground = AppColors.surface;
+  // Nội dung và nhãn ô tìm kiếm.
+  static const searchText = AppColors.textPrimary;
+  // Viền và biểu tượng ô tìm kiếm.
+  static const searchBorder = AppColors.textSecondary;
+  // Viền khi đang nhập tìm kiếm.
+  static const searchFocus = AppColors.primaryDark;
+  // Chữ nút hủy đơn.
+  static const cancelText = AppColors.error;
 }
 
 enum _OrderGroup { waiting, shipping }
@@ -61,6 +71,9 @@ class EmployeeOrdersScreen extends StatefulWidget {
     this.onRefresh,
     this.onMore,
     this.onRetry,
+    this.search = '',
+    this.onSearch,
+    this.actionMessage,
   });
   final List<EmployeeOrderPreview>? orders;
   final ValueChanged<EmployeeOrderPreview> onOrder;
@@ -69,11 +82,21 @@ class EmployeeOrdersScreen extends StatefulWidget {
   final int? total;
   final ValueChanged<String>? onFilter;
   final Future<void> Function()? onRefresh, onMore, onRetry;
+  final String search;
+  final ValueChanged<String>? onSearch;
+  final String? actionMessage;
   @override
   State<EmployeeOrdersScreen> createState() => _EmployeeOrdersScreenState();
 }
 
 class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
+  late final search = TextEditingController(text: widget.search);
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
   _OrderGroup group = _OrderGroup.waiting;
   @override
   Widget build(BuildContext context) {
@@ -122,6 +145,87 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
+                  TextField(
+                    key: const ValueKey('employee-order-search'),
+                    controller: search,
+                    maxLength: 100,
+                    textInputAction: TextInputAction.search,
+                    onSubmitted: (value) {
+                      FocusScope.of(context).unfocus();
+                      widget.onSearch?.call(value);
+                    },
+                    style: TextStyle(
+                      color: AppColors.resolve(
+                        context,
+                        EmployeeOrdersColors.searchText,
+                      ),
+                    ),
+                    decoration: InputDecoration(
+                      labelText: 'SĐT, tên khách hoặc mã đơn',
+                      counterText: '',
+                      filled: true,
+                      fillColor: AppColors.resolve(
+                        context,
+                        EmployeeOrdersColors.searchBackground,
+                      ),
+                      labelStyle: TextStyle(
+                        color: AppColors.resolve(
+                          context,
+                          EmployeeOrdersColors.searchText,
+                        ),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(
+                          color: AppColors.resolve(
+                            context,
+                            EmployeeOrdersColors.searchBorder,
+                          ),
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(
+                          color: AppColors.resolve(
+                            context,
+                            EmployeeOrdersColors.searchFocus,
+                          ),
+                          width: 2,
+                        ),
+                      ),
+                      suffixIcon: IconButton(
+                        tooltip: 'Tìm đơn hàng',
+                        onPressed: () {
+                          FocusScope.of(context).unfocus();
+                          widget.onSearch?.call(search.text);
+                        },
+                        icon: Icon(
+                          Icons.search,
+                          color: AppColors.resolve(
+                            context,
+                            EmployeeOrdersColors.searchBorder,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  if (widget.actionMessage != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          widget.actionMessage!,
+                          style: TextStyle(
+                            color: AppColors.resolve(
+                              context,
+                              EmployeeOrdersColors.heading,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   LayoutBuilder(
                     builder: (context, constraints) {
                       final vertical =
@@ -276,7 +380,7 @@ class _OrderCard extends StatelessWidget {
   Widget build(BuildContext context) => Material(
     color: AppColors.resolve(context, EmployeeOrdersColors.card),
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(16),
       side: BorderSide(
         color: AppColors.resolve(context, EmployeeOrdersColors.cardBorder),
       ),
@@ -357,10 +461,32 @@ class _OrderCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             _CardMetadata(
+              icon: Icons.phone_outlined,
+              text: order.customerPhone?.isNotEmpty == true
+                  ? order.customerPhone!
+                  : 'Chưa có số điện thoại',
+            ),
+            const SizedBox(height: 10),
+            _CardMetadata(
               icon: Icons.payments_outlined,
               text: order.paymentLabel,
             ),
-            const SizedBox(height: 16),
+            if (order.paymentMethod == 1) ...[
+              const SizedBox(height: 6),
+              _CardMetadata(
+                icon: order.paymentStatus == 1
+                    ? Icons.check_circle_outline
+                    : Icons.schedule_outlined,
+                text: order.paymentStatusLabel,
+              ),
+            ],
+            Divider(
+              height: 28,
+              color: AppColors.resolve(
+                context,
+                EmployeeOrdersColors.cardBorder,
+              ),
+            ),
             Wrap(
               spacing: 8,
               runSpacing: 4,

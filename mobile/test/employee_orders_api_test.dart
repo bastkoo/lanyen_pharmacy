@@ -230,6 +230,7 @@ void main() {
       await tester.ensureVisible(
         find.byKey(const ValueKey('employee-filter-shipping')),
       );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('employee-filter-shipping')));
       await tester.pumpAndSettle();
       expect(find.text('#20'), findsOneWidget);

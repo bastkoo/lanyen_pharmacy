@@ -1,5 +1,5 @@
-"""Separate JWT read API for role 1; never authenticates with Web cookies."""
-from flask import Blueprint, jsonify, request
+"""Separate employee JWT API; never authenticates with Web cookies."""
+from flask import Blueprint, jsonify, request, g
 from marshmallow import Schema, fields, validate, ValidationError
 
 from app.routes.mobile_auth_routes import mobile_headers
@@ -11,9 +11,16 @@ mobile_employee_order_bp = Blueprint('mobile_employee_orders', __name__,
 
 
 class OrderQuery(Schema):
+    search = fields.String(load_default='', validate=[validate.Length(max=100),
+        validate.Regexp(r'^[^\x00]*$')])
     status = fields.String(load_default='processing', validate=validate.OneOf(['processing', 'shipping']))
     page = fields.Integer(load_default=1, validate=validate.Range(min=1, max=2147483647))
     per_page = fields.Integer(load_default=20, validate=validate.Range(min=1, max=50))
+
+
+class OrderUpdate(Schema):
+    from_status = fields.Integer(strict=True, required=True, validate=validate.OneOf([0, 1, 2]))
+    to_status = fields.Integer(strict=True, required=True, validate=validate.OneOf([2, 3]))
 
 
 @mobile_employee_order_bp.before_request
@@ -27,6 +34,7 @@ def authenticate():
     user = mobile_auth_service.active_user(mobile_auth_service.decode(header[7:].strip(), 'access'))
     if user.VaiTro != 1:
         raise AuthError('FORBIDDEN', 403)
+    g.mobile_employee_user = user
 
 
 @mobile_employee_order_bp.get('/orders')
@@ -52,6 +60,27 @@ def detail(order_id):
     if request.args:
         raise AuthError('INVALID_REQUEST', 400)
     return jsonify(code='EMPLOYEE_ORDER_DETAIL', order=service.detail(order_id))
+
+
+@mobile_employee_order_bp.post('/orders/<int:order_id>/cancel')
+def cancel(order_id):
+    if request.args or not request.is_json or request.get_json(silent=True) != {}:
+        raise AuthError('INVALID_REQUEST', 400)
+    return jsonify(code='EMPLOYEE_ORDER_CANCELLED', order=service.cancel(g.mobile_employee_user, order_id))
+
+
+@mobile_employee_order_bp.post('/orders/<int:order_id>/status')
+def update(order_id):
+    if request.args or not request.is_json:
+        raise AuthError('INVALID_REQUEST', 400)
+    try:
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            raise ValidationError('Expected object')
+        values = OrderUpdate().load(body)
+    except ValidationError:
+        raise AuthError('INVALID_REQUEST', 400) from None
+    return jsonify(code='EMPLOYEE_ORDER_UPDATED', order=service.update(g.mobile_employee_user, order_id, **values))
 
 
 @mobile_employee_order_bp.errorhandler(AuthError)

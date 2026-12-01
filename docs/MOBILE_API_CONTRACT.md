@@ -488,7 +488,7 @@ mobile: script tạo host trong build/navigation_fixture, dùng application ID
 `vn.lanyenpharmacy.navigation_fixture`, assets giống app và SDK integration_test.
 Không sửa pubspec/Gradle của app chính, không gọi Backend hoặc dùng dữ liệu thật.
 
-## Đọc đơn khách hàng cho nhân viên Mobile — 01/12/2026
+## Xử lý đơn khách hàng cho nhân viên Mobile — 01/12/2026
 
 Các endpoint mới dưới đây chỉ dùng `Authorization: Bearer <access_token>`.
 Mỗi request kiểm tra lại tài khoản đang hoạt động và `VaiTro=1` trong Backend;
@@ -500,11 +500,23 @@ API Web `/api/employee/orders` và nghiệp vụ ghi đơn không thay đổi.
 | GET | `/api/mobile/employee/home` | `EMPLOYEE_HOME`, `pending_count` tổng đơn trạng thái 1 và `items` tối đa 5 đơn trạng thái 1 mới nhất |
 | GET | `/api/mobile/employee/orders?status=processing&page=1&per_page=20` | `EMPLOYEE_ORDERS_LISTED`, `items`, `total`, `page`, `per_page`, `pages`, `status` |
 | GET | `/api/mobile/employee/orders/<id>/detail` | `EMPLOYEE_ORDER_DETAIL`, `order` chứa đầy đủ dòng sản phẩm và giá đã lưu |
+| POST | `/api/mobile/employee/orders/<id>/status` | JSON `from_status`, `to_status`; trả `EMPLOYEE_ORDER_UPDATED`, `order` |
+| POST | `/api/mobile/employee/orders/<id>/cancel` | JSON `{}`; trả `EMPLOYEE_ORDER_CANCELLED`, `order` |
 
 `status` chỉ nhận `processing` (0, 1) hoặc `shipping` (2). `page` từ 1 đến
 2147483647, `per_page` từ 1 đến 50; mặc định 20. Danh sách sắp xếp mới nhất trước
 theo `NgayDat`, sau đó `MaDonHang`. Từ chối query lặp/trường lạ và mọi query của
-home/detail. Chỉ có GET/OPTIONS, không thêm mutation hoặc migration.
+home/detail. `search` tùy chọn, tối đa 100 ký tự, tìm tên, SĐT hoặc mã đơn;
+giá trị được bind và escape ký tự wildcard. Không thêm migration.
+
+POST status chỉ cho phép 0→3 khi snapshot nhận tại nhà thuốc, 1→2 và 2→3.
+Đơn 0 giao theo địa chỉ chỉ được hủy. Khi sang 3, Backend xác nhận đã thanh toán
+và cộng xu theo nghiệp vụ hiện có; 1→2 giữ trạng thái thanh toán. Backend khóa
+đơn/người mua và đối chiếu `from_status`, không tin trạng thái từ client.
+Hủy dùng lại dịch vụ Web để hoàn xu, tồn kho và số lượng ưu đãi trong cùng giao dịch.
+Client yêu cầu xác nhận, chặn ghi trùng, không tự phát lại POST khi timeout;
+chỉ đọc GET đối chiếu và khóa thao tác khi chưa xác minh được kết quả.
+Các nút xử lý nằm cố định cuối trang chi tiết đơn, theo trạng thái Backend trả về.
 
 Mỗi đơn dùng serializer nghiệp vụ nhân viên hiện có: `MaDonHang`, các số tiền
 truyền dạng chuỗi để giữ BIGINT; `NgayDat` ISO có offset +07:00; `KhachHang`
