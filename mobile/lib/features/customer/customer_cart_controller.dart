@@ -31,9 +31,7 @@ class CustomerCartController extends ChangeNotifier {
       summary?.total != null &&
       summary!.items.isNotEmpty &&
       summary!.items.length == selected.length &&
-      summary!.items.every(
-        (i) => i.available && !i.consultation && i.total != null,
-      );
+      summary!.items.every((i) => i.available && i.total != null);
   List<CartLine> get lines => displayed?.items ?? home.cart?.items ?? const [];
   void _emit() {
     if (!_disposed) notifyListeners();

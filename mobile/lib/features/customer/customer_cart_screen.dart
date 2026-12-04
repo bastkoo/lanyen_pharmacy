@@ -738,55 +738,44 @@ class _CartProductCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        if (line.consultation)
-                          Text(
-                            'Cần dược sĩ tư vấn',
-                            style: TextStyle(
-                              color: AppColors.resolve(
-                                context,
-                                CustomerCartColors.warning,
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              line.price == null
+                                  ? 'Chưa tính được giá'
+                                  : formatVnd(line.price!),
+                              key: ValueKey('cart-price-${line.unitId}'),
+                              style: TextStyle(
+                                color: AppColors.resolve(
+                                  context,
+                                  CustomerCartColors.productPrice,
+                                ),
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
-                          )
-                        else
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 4,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
+                            if (line.discounted)
                               Text(
-                                line.price == null
-                                    ? 'Chưa tính được giá'
-                                    : formatVnd(line.price!),
-                                key: ValueKey('cart-price-${line.unitId}'),
+                                formatVnd(line.original!),
+                                key: ValueKey('cart-original-${line.unitId}'),
                                 style: TextStyle(
                                   color: AppColors.resolve(
                                     context,
-                                    CustomerCartColors.productPrice,
+                                    CustomerCartColors.originalPrice,
                                   ),
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
+                                  fontSize: 11,
+                                  decorationColor: AppColors.resolve(
+                                    context,
+                                    CustomerCartColors.originalPrice,
+                                  ),
+                                  decoration: TextDecoration.lineThrough,
                                 ),
                               ),
-                              if (line.discounted)
-                                Text(
-                                  formatVnd(line.original!),
-                                  key: ValueKey('cart-original-${line.unitId}'),
-                                  style: TextStyle(
-                                    color: AppColors.resolve(
-                                      context,
-                                      CustomerCartColors.originalPrice,
-                                    ),
-                                    fontSize: 11,
-                                    decorationColor: AppColors.resolve(
-                                      context,
-                                      CustomerCartColors.originalPrice,
-                                    ),
-                                    decoration: TextDecoration.lineThrough,
-                                  ),
-                                ),
-                            ],
-                          ),
+                          ],
+                        ),
                         if (!line.available)
                           Padding(
                             padding: EdgeInsets.only(top: 6),

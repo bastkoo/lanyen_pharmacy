@@ -217,7 +217,12 @@ Quote khách chỉ đọc danh mục/giá/stock, bỏ qua cookie Web, không lư
 Quote tài khoản lấy số lượng đã lưu và owner từ JWT, chỉ dùng các mã đơn vị đã
 chọn trong request. Tổng tiền/giá từ Backend được parse chính xác bằng BigInt;
 số xu dự kiến theo `points_service.earned_points` (1.000đ/1 xu), không có đổi xu.
-Nếu thiếu giá hoặc cần tư vấn, không xác nhận thành tiền/xu và khóa Mua hàng.
+Sản phẩm đã nằm trong giỏ tài khoản đã qua kiểm tra tư vấn khi thêm/đồng bộ:
+trả giá, thành tiền và xu bình thường kể cả `PhanLoai=true`; giao diện giỏ không
+hiện lại yêu cầu tư vấn hoặc khóa mua chỉ vì trường này. Báo giá công khai của
+khách chưa đăng nhập vẫn ẩn giá sản phẩm cần tư vấn. Nếu thiếu giá thực tế,
+không xác nhận thành tiền/xu và khóa Mua hàng; vẫn kiểm tra tồn kho và quyền mua
+tại Backend khi đặt hàng.
 Ưu đãi có thể chỉ áp dụng một phần số lượng: dùng ThanhTien từ Backend, không
 nhân GiaBan đã giảm với toàn bộ SoLuong. Các dòng đang giảm hiển thị Đang ưu đãi,
 tên chương trình và % nếu LoaiGiamGia=true; giảm tiền mặt không tự suy ra %.

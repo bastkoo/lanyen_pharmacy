@@ -119,6 +119,23 @@ class MobileCartTests(unittest.TestCase):
         self.assertIsNone(response.json['items'][0]['GiaBan'])
         self.assertIsNone(response.json['items'][0]['ThanhTien'])
 
+        # Cùng sản phẩm đã có trong giỏ tài khoản phải có giá, kể cả PhanLoai=true.
+        self.mock('app.services.cart_service.carts.list_items', return_value=[
+            NS(MaThuoc=7, MaDonGia=8, SoLuong=3),
+        ])
+        for response in (
+            self.client.get('/api/mobile/cart', headers=self.headers),
+            self.client.post('/api/mobile/cart/quote', headers=self.headers,
+                             json={'items': self.batch()['items']}),
+        ):
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json['total'], '5600')
+            self.assertEqual(response.json['estimated_points'], '5')
+            self.assertTrue(response.json['items'][0]['PhanLoai'])
+            self.assertEqual(response.json['items'][0]['GiaBan'], '1800')
+            self.assertEqual(response.json['items'][0]['ThanhTien'], '5600')
+            self.assertEqual(response.json['items'][0]['DonViGia'][0]['GiaBan'], 2000)
+
     def test_account_quote_uses_saved_quantities_and_jwt_owner(self):
         read = self.mock('app.services.cart_service.get_cart', return_value={'code': 'CART_LISTED'})
         response = self.client.post('/api/mobile/cart/quote', headers=self.headers, json={'items': self.batch()['items']})

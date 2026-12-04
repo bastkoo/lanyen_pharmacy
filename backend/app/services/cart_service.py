@@ -148,7 +148,9 @@ def get_cart(selected_ids=None, lock_promotions=False, entries=None, *, owner_id
             items[-1].update(pricing, GiaGoc=unit.GiaBan)
         if mobile:
             items[-1]['PhanLoai'] = bool(product and product.PhanLoai)
-            if items[-1]['PhanLoai']:
+            # Giỏ tài khoản đã đi qua kiểm tra tư vấn khi thêm/đồng bộ.
+            # Chỉ báo giá công khai của khách chưa đăng nhập mới ẩn giá này.
+            if items[-1]['PhanLoai'] and user_id is None:
                 items[-1].update(GiaBan=None, GiaGoc=None, ThanhTien=None, KhuyenMai=None)
                 for option in items[-1]['DonViGia']:
                     option['GiaBan'] = None

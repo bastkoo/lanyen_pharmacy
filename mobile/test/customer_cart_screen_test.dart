@@ -37,6 +37,97 @@ class _HomeOwnerState extends State<_HomeOwner> {
 }
 
 void main() {
+  testWidgets(
+    'Sản phẩm đã qua tư vấn trong giỏ có giá, tổng tiền và được mua cùng các dòng khác',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 800);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final transport = catalogFixture();
+      final auth = testController(transport);
+      addTearDown(auth.dispose);
+      await loginFixture(auth);
+      transport.catalogData['products/1']!['product'] = {
+        ...productFixture(1),
+        'PhanLoai': true,
+      };
+      for (final id in [1, 2]) {
+        transport.cartItems.add({
+          'MaThuoc': id,
+          'MaDonGia': 100 + id,
+          'SoLuong': 1,
+          'TenThuoc': 'Sản phẩm kiểm thử $id',
+        });
+      }
+      final home = CustomerHomeController(
+        CatalogApi(auth.api.client),
+        cartApi: CartApi(auth.api),
+        guestCart: auth.guestCart,
+        customerId: auth.user!.id,
+      );
+      await home.loadCart();
+      List<int>? checkout;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: _HomeOwner(
+            home: home,
+            child: MediaQuery(
+              data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+              child: CustomerCartScreen(
+                home: home,
+                onContinue: () {},
+                onCheckout: (ids) => checkout = ids,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Chưa tính được'), findsNothing);
+      expect(find.text('Cần dược sĩ tư vấn'), findsNothing);
+      expect(find.text('198.000đ'), findsOneWidget);
+      expect(find.text('Dự kiến +198 xu'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const ValueKey('cart-buy')))
+            .onPressed,
+        isNotNull,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('cart-price-101')),
+        160,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const ValueKey('customer-cart')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('cart-price-101'))).data,
+        '99.000đ',
+      );
+      expect(home.cart!.items.length, 2);
+      expect(transport.cartItems.length, 2);
+      await tester.tap(find.byKey(const ValueKey('cart-buy')));
+      expect(checkout, [101, 102]);
+      expect(
+        transport.requests.where(
+          (r) =>
+              r.uri.path.endsWith('/items/remove') ||
+              r.uri.path.endsWith('/items/update'),
+        ),
+        isEmpty,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
   testWidgets('Điểm thưởng quay lại đúng tab tài khoản', (tester) async {
     final auth = testController(catalogFixture());
     addTearDown(auth.dispose);

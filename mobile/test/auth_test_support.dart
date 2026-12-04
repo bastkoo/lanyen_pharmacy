@@ -184,9 +184,17 @@ class AuthStubTransport implements ApiTransport {
             'HinhAnh': '',
             'QuyCachDongGoi': product?['QuyCachDongGoi'] ?? '',
             'PhanLoai': product?['PhanLoai'] ?? false,
-            'GiaBan': discounted ? sale : original,
-            'GiaGoc': original,
-            'ThanhTien': sum,
+            'GiaBan': !authorized && product?['PhanLoai'] == true
+                ? null
+                : discounted
+                ? sale
+                : original,
+            'GiaGoc': !authorized && product?['PhanLoai'] == true
+                ? null
+                : original,
+            'ThanhTien': !authorized && product?['PhanLoai'] == true
+                ? null
+                : sum,
             'DonViGia': units,
             'SoLuongKhuyenMai': applied,
             if (discounted)
@@ -202,8 +210,10 @@ class AuthStubTransport implements ApiTransport {
             'code': 'CART_LISTED',
             'authenticated': authorized,
             'items': lines,
-            'total': total,
-            'estimated_points': total ~/ 1000,
+            'total': lines.any((i) => i['ThanhTien'] == null) ? null : total,
+            'estimated_points': lines.any((i) => i['ThanhTien'] == null)
+                ? null
+                : total ~/ 1000,
           }),
         );
       }
