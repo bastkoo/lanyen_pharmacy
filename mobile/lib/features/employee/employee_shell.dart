@@ -12,6 +12,7 @@ import 'employee_order_detail_screen.dart';
 import 'employee_orders_controller.dart';
 import '../chat/chat_controller.dart';
 import 'employee_messages_screen.dart';
+import 'employee_returns_screen.dart';
 
 class EmployeeShellColors {
   EmployeeShellColors._();
@@ -214,12 +215,9 @@ class _EmployeeShellState extends State<EmployeeShell> {
         description: 'Không gian tạo đơn bán hàng dành cho nhân viên.',
         preparing: true,
       ),
-      _EmployeeDestination.returns => const _EmployeeWorkspace(
-        key: ValueKey('employee-returns'),
-        icon: Icons.assignment_return_outlined,
-        title: 'Tiếp nhận đổi trả',
-        description: 'Theo dõi và tiếp nhận các yêu cầu đổi trả tại nhà thuốc.',
-        preparing: true,
+      _EmployeeDestination.returns => EmployeeReturnsScreen(
+        key: const ValueKey('employee-returns'),
+        auth: widget.controller,
       ),
       _EmployeeDestination.account => AccountScreen(
         auth: widget.controller,

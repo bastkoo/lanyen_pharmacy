@@ -9,6 +9,7 @@ import '../../models/rewards.dart';
 import '../../models/checkout.dart';
 import '../../models/account.dart';
 import '../../models/employee_order.dart';
+import '../../models/employee_return.dart';
 import '../../models/chat.dart';
 import 'api_client.dart';
 import 'api_exception.dart';
@@ -19,6 +20,57 @@ import 'api_exception.dart';
 class EmployeeOrdersApi {
   EmployeeOrdersApi(this.auth);
   final AuthApi auth;
+  Future<EmployeeReturnDetail> returnDetail(String id) async {
+    final data = await _get('mobile/employee/orders/$id/returns');
+    return _returnResult(data, id, 'EMPLOYEE_RETURN_DETAIL');
+  }
+
+  EmployeeReturnDetail _returnResult(
+    Map<String, dynamic> data,
+    String id,
+    String code,
+  ) {
+    try {
+      if (data['code'] != code || data['order'] is! Map<String, dynamic>) {
+        throw const FormatException();
+      }
+      final result = EmployeeReturnDetail.fromJson(data['order']);
+      if (result.order.id != id) throw const FormatException();
+      return result;
+    } on FormatException {
+      throw const ApiException(ApiFailure.response);
+    } on TypeError {
+      throw const ApiException(ApiFailure.response);
+    }
+  }
+
+  Future<EmployeeReturnDetail> submitReturn(
+    String id,
+    EmployeeReturnLine line,
+    int quantity,
+    String requestId,
+  ) async {
+    final data = await _authorized(
+      () => auth.client.post('mobile/employee/orders/$id/returns', {
+        'MaChiTiet': line.product.id,
+        'SoLuong': quantity,
+        'DaTra': line.returned,
+        'request_id': requestId,
+      }, authorized: true),
+    );
+    final result = _returnResult(data, id, 'EMPLOYEE_RETURNED');
+    if (!result.history.any(
+      (receipt) =>
+          receipt.requestId == requestId &&
+          receipt.lineId == line.product.id &&
+          receipt.quantity == quantity &&
+          receipt.previous == line.returned,
+    )) {
+      throw const ApiException(ApiFailure.response);
+    }
+    return result;
+  }
+
   Future<Map<String, dynamic>> _get(
     String path, [
     Map<String, String>? query,

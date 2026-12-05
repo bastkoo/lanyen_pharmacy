@@ -186,7 +186,14 @@ class EmployeeOrderPage {
       (data['items'] as List).map((item) {
         if (item is! Map<String, dynamic>) throw const FormatException();
         final order = EmployeeOrderPreview.fromJson(item);
-        if (status == 'processing' ? !order.waiting : order.status != 2) {
+        final matches = switch (status) {
+          'processing' => order.waiting,
+          'shipping' => order.status == 2,
+          'delivered' => order.status == 3,
+          'returns' => order.status == 5,
+          _ => false,
+        };
+        if (!matches) {
           throw const FormatException();
         }
         return order;
