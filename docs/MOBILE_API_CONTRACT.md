@@ -508,7 +508,8 @@ API Web `/api/employee/orders` và nghiệp vụ ghi đơn không thay đổi.
 | POST | `/api/mobile/employee/orders/<id>/status` | JSON `from_status`, `to_status`; trả `EMPLOYEE_ORDER_UPDATED`, `order` |
 | POST | `/api/mobile/employee/orders/<id>/cancel` | JSON `{}`; trả `EMPLOYEE_ORDER_CANCELLED`, `order` |
 
-`status` chỉ nhận `processing` (0, 1) hoặc `shipping` (2). `page` từ 1 đến
+`status` nhận `processing` (0, 1), `shipping` (2), `delivered` (3) hoặc
+`returns` (5). Hai bộ lọc cuối được bổ sung ngày 05/12/2026 cho đổi trả. `page` từ 1 đến
 2147483647, `per_page` từ 1 đến 50; mặc định 20. Danh sách sắp xếp mới nhất trước
 theo `NgayDat`, sau đó `MaDonHang`. Từ chối query lặp/trường lạ và mọi query của
 home/detail. `search` tùy chọn, tối đa 100 ký tự, tìm tên, SĐT hoặc mã đơn;
@@ -535,6 +536,73 @@ Mọi phản hồi dùng `Cache-Control: no-store`. Lỗi gồm `UNAUTHENTICATED
 `ORDER_NOT_FOUND`, `DATABASE_UNAVAILABLE`; không trả lỗi DB thô.
 Mobile dùng cơ chế refresh JWT chung, bỏ phản hồi bộ lọc/phiên cũ, hỗ trợ tải lại
 và tải thêm.
+
+## Bán tại quầy cho nhân viên Mobile — 06/12/2026
+
+Theo phê duyệt, tab Tạo đơn dùng lại `counter_order_service` qua JWT role 1;
+không đổi database, quy tắc thanh toán hoặc API Web. Luồng gồm kiểm tra khách
+theo SĐT (khách có tài khoản hiện xu, khách mới nhập tên), chọn thuốc/quy cách/
+số lượng, chọn tiền mặt hoặc chuyển khoản. Nhận hàng luôn tại nhà thuốc.
+
+Các endpoint dưới `/api/mobile/employee/counter`:
+
+Tra cứu khách bổ sung `AnhDaiDien` nullable để hiển thị avatar thật trong thẻ
+khách hàng. Icon xu tái sử dụng AccountCoin; điều hướng bước trước và giỏ kéo
+lên chỉ thay đổi trình bày Mobile, không thay quy tắc giá/thanh toán.
+
+| Method | Suffix | Kết quả |
+|---|---|---|
+| GET | `/customer?phone=...` | `COUNTER_CUSTOMER`: `SDT`, `exists`, `HoTen`, `SoXu` chuỗi |
+| GET | `/products` | `COUNTER_PRODUCTS`: filters theo PublicProductQuerySchema; items, total, page, per_page |
+| POST | `/quote` | `COUNTER_QUOTE`: CounterQuoteSchema; items, TongTien, TongThanhToan, SoXu, XuSuDung, XuSeCong |
+| POST | rỗng | `COUNTER_CREATED`: CounterCreateSchema, order chi tiết |
+| GET | `/pending` | `COUNTER_PENDING`: items theo danh sách đơn tại quầy đang chờ của Web |
+| GET | `/<id>` | `COUNTER_ORDER`: order chi tiết |
+| POST | `/<id>/complete` | JSON `{}`; `COUNTER_COMPLETED`, order |
+| POST | `/<id>/payment` | JSON `{}`; `PAYMENT_LINK_CREATED`, ticket ngắn hạn, path `mobile/checkout/payment` |
+
+Theo cập nhật ngày 06/12/2026, đơn tạo qua Mobile được ghi dấu nội bộ
+`counter_request.auto_complete=true` trong snapshot hiện có. IPN SePay hợp lệ
+hoàn thành những đơn tại quầy này ngay trong cùng giao dịch xác nhận thanh toán,
+cộng xu một lần; không thay luồng đơn online hoặc đơn tại quầy Web.
+Sau tạo đơn QR, app tự mở vé thanh toán và đọc lại trạng thái khi quay về.
+Appbar dùng dấu cộng tạo đơn mới, bỏ hai nút điều hướng ở cuối kết quả.
+
+Tiền mặt chỉ xác nhận tạo sau khi nhân viên đã thu tiền: dịch vụ Web hoàn thành
+đơn trạng thái 3, thanh toán 1. Chuyển khoản tạo trạng thái 0, thanh toán 0;
+callback máy chủ xác nhận thanh toán 1 và hoàn thành sang 3 cho đơn Mobile mới.
+Đơn Web/đơn cũ vẫn dùng bước hoàn tất hiện có từ trạng thái 1.
+Không tin query trả về từ cổng hoặc khai báo thanh toán của client.
+Vé thanh toán dùng bridge Mobile hiện có, được cấp sau kiểm tra quyền nhân viên,
+đơn tại quầy và chủ đơn thật; không đưa JWT vào URL.
+
+Client giữ nguyên payload và UUID khi mất phản hồi tạo đơn; chỉ kiểm tra lại
+bằng thao tác người dùng với cùng khóa chống trùng của Web. Bản nháp và kết quả
+giữ trong shell nhân viên khi chuyển tab, xóa khi kết thúc phiên.
+No-store, CORS và giới hạn JSON 16 KB dùng cấu hình Mobile hiện có.
+
+## Đổi trả từng món cho nhân viên Mobile — 05/12/2026
+
+Được phép bổ sung cổng JWT dùng lại `employee_return_service` của Web;
+không đổi schema, xác thực, quy tắc tính tiền hoặc giao dịch tồn kho.
+
+- `GET /api/mobile/employee/orders/<id>/returns`: `EMPLOYEE_RETURN_DETAIL`,
+  `order` gồm thông tin đơn, `CanReturn`, `items`, `history`. Chỉ đơn 3 hoặc 5.
+- Mỗi dòng có `MaChiTiet` dạng chuỗi, `SoLuong`, `DaTra`, `ConLai`,
+  `TienSauGiam` dạng chuỗi khi dữ liệu đã được kiểm tra. Khi `CanReturn=false`,
+  UI báo cần kiểm tra dữ liệu, không hiển thị các số lượng fallback như đã xác minh.
+- `POST` cùng URL nhận `MaChiTiet`, `SoLuong` nguyên dương, `DaTra` nguyên
+  không âm và `request_id` UUID. Dùng nguyên `ReturnOrderSchema` và dịch vụ Web.
+  Trả `EMPLOYEE_RETURNED`, `order` mới nhất và `receipt`.
+- Mỗi lần gửi trả một món; có thể trả một phần số lượng. Giá trị lần trả được tính
+  bằng hiệu hai phần nguyên lũy kế trên `TienSauGiam / SoLuong` của dòng gốc.
+  Backend kiểm tra lại snapshot và số lượng, ghi lịch sử, cập nhật trạng thái 5.
+- `history` gồm `request_id`, `MaChiTiet`, `SoLuong`, `DaTra`, `amount` chuỗi,
+  `actor`, `at` ISO. Mobile dùng lịch sử xác minh kết quả sau mất phản hồi;
+  không tự gửi lại POST, khóa ghi khi kết quả chưa rõ.
+- Lỗi nghiệp vụ giữ nguyên: `ORDER_NOT_RETURNABLE`, `ORDER_REFUND_REVIEW_REQUIRED`,
+  `RETURN_QUANTITY_CHANGED`, `RETURN_REQUEST_CONFLICT`, `ORDER_NOT_FOUND`.
+  JWT role 1, no-store, giới hạn JSON 16 KB và CORS dùng cơ chế Mobile hiện có.
 
 ## Nhắn tin Mobile cho khách hàng và dược sĩ — 01/12/2026
 

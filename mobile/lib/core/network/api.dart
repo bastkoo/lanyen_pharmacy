@@ -10,6 +10,7 @@ import '../../models/checkout.dart';
 import '../../models/account.dart';
 import '../../models/employee_order.dart';
 import '../../models/employee_return.dart';
+import '../../models/counter_sale.dart';
 import '../../models/chat.dart';
 import 'api_client.dart';
 import 'api_exception.dart';
@@ -20,6 +21,86 @@ import 'api_exception.dart';
 class EmployeeOrdersApi {
   EmployeeOrdersApi(this.auth);
   final AuthApi auth;
+  Future<T> _counter<T>(
+    String path,
+    String code,
+    T Function(Map<String, dynamic>) parse, {
+    Map<String, dynamic>? body,
+    Map<String, String>? query,
+  }) async {
+    final data = await _authorized(
+      () => body == null
+          ? auth.client.get(
+              'mobile/employee/counter$path',
+              authorized: true,
+              queryParameters: query,
+            )
+          : auth.client.post(
+              'mobile/employee/counter$path',
+              body,
+              authorized: true,
+            ),
+    );
+    try {
+      if (data['code'] != code) throw const FormatException();
+      return parse(data);
+    } on FormatException {
+      throw const ApiException(ApiFailure.response);
+    } on TypeError {
+      throw const ApiException(ApiFailure.response);
+    }
+  }
+
+  Future<CounterCustomer> counterCustomer(String phone) => _counter(
+    '/customer',
+    'COUNTER_CUSTOMER',
+    CounterCustomer.fromJson,
+    query: {'phone': phone},
+  );
+  Future<CounterCatalog> counterProducts(String search, int page) => _counter(
+    '/products',
+    'COUNTER_PRODUCTS',
+    CounterCatalog.fromJson,
+    query: {'search': search, 'page': '$page', 'per_page': '12'},
+  );
+  Future<CounterQuote> counterQuote(Map<String, dynamic> body) =>
+      _counter('/quote', 'COUNTER_QUOTE', CounterQuote.fromJson, body: body);
+  Future<EmployeeOrderPreview> counterCreate(Map<String, dynamic> body) =>
+      _counter(
+        '',
+        'COUNTER_CREATED',
+        (data) => EmployeeOrderPreview.fromJson(data['order'], detail: true),
+        body: body,
+      );
+  Future<EmployeeOrderPreview> counterRead(String id) => _counter(
+    '/$id',
+    'COUNTER_ORDER',
+    (data) => EmployeeOrderPreview.fromJson(data['order'], detail: true),
+  );
+  Future<EmployeeOrderPreview> counterComplete(String id) => _counter(
+    '/$id/complete',
+    'COUNTER_COMPLETED',
+    (data) => EmployeeOrderPreview.fromJson(data['order'], detail: true),
+    body: {},
+  );
+  Future<List<EmployeeOrderPreview>> counterPending() => _counter(
+    '/pending',
+    'COUNTER_PENDING',
+    (data) => List.unmodifiable(
+      (data['items'] as List).map((v) => EmployeeOrderPreview.fromJson(v)),
+    ),
+  );
+  Future<Uri> counterPayment(
+    String id,
+  ) => _counter('/$id/payment', 'PAYMENT_LINK_CREATED', (data) {
+    if (data['path'] != 'mobile/checkout/payment' ||
+        data['ticket'] is! String) {
+      throw const FormatException();
+    }
+    return Uri.parse(
+      '${auth.client.baseUrl.replaceFirst(RegExp(r'/$'), '')}/mobile/checkout/payment',
+    ).replace(fragment: data['ticket']);
+  }, body: {});
   Future<EmployeeReturnDetail> returnDetail(String id) async {
     final data = await _get('mobile/employee/orders/$id/returns');
     return _returnResult(data, id, 'EMPLOYEE_RETURN_DETAIL');

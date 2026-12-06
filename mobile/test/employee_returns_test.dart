@@ -20,6 +20,7 @@ Map<String, dynamic> returnOrder({
   int returned = 0,
   List<Map<String, dynamic>> history = const [],
   bool canReturn = true,
+  String image = '',
 }) => {
   ...serverOrder('10', returned > 0 ? 5 : 3, detail: true),
   'CanReturn': canReturn,
@@ -27,6 +28,7 @@ Map<String, dynamic> returnOrder({
     {
       'MaChiTiet': '9007199254740993',
       'TenThuoc': 'Sản phẩm kiểm thử đổi trả',
+      'HinhAnh': image,
       'SoLuong': 3,
       'DonViTinh': 'Hộp',
       'DonGia': '10000',
@@ -41,6 +43,7 @@ Map<String, dynamic> returnOrder({
 class ReturnsTransport extends AuthStubTransport {
   ReturnsTransport() : super(role: 1);
   int returned = 0, writes = 0;
+  String productImage = '';
   bool loseResponse = false, readFails = false, hideHistory = false;
   Completer<void>? holdWrite;
   final history = <Map<String, dynamic>>[];
@@ -105,6 +108,7 @@ class ReturnsTransport extends AuthStubTransport {
         'order': returnOrder(
           returned: returned,
           history: hideHistory ? [] : history,
+          image: productImage,
         ),
       }),
     );
@@ -112,6 +116,31 @@ class ReturnsTransport extends AuthStubTransport {
 }
 
 void main() {
+  testWidgets('Trả toàn bộ cần xác nhận và gửi hết số lượng còn lại', (
+    tester,
+  ) async {
+    final transport = ReturnsTransport();
+    final auth = testController(transport);
+    addTearDown(auth.dispose);
+    await loginFixture(auth);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: EmployeeReturnDetailScreen(auth: auth, id: '10'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Đổi trả toàn bộ sản phẩm'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Đổi trả toàn bộ sản phẩm'));
+    await tester.pumpAndSettle();
+    expect(transport.writes, 0);
+    await tester.tap(find.text('Xác nhận trả toàn bộ'));
+    await tester.pumpAndSettle();
+    expect(transport.returned, 3);
+    expect(transport.writes, 1);
+    expect(find.text('Đổi trả toàn bộ sản phẩm'), findsNothing);
+  });
   test('Hoàn từng phần giữ chính xác tiền và phần lẻ theo API', () {
     final detail = EmployeeReturnDetail.fromJson(returnOrder());
     expect(detail.lines.single.refund(1), BigInt.from(6666));
@@ -172,7 +201,8 @@ void main() {
   testWidgets('Chi tiết và sheet số lượng không tràn ở 320px, chữ 200%', (
     tester,
   ) async {
-    final transport = ReturnsTransport();
+    final transport = ReturnsTransport()
+      ..productImage = 'https://example.invalid/return-product.png';
     final auth = testController(transport);
     addTearDown(auth.dispose);
     await loginFixture(auth);
@@ -192,6 +222,15 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Đơn #10'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('return-product-image-9007199254740993')),
+      250,
+    );
+    await tester.pumpAndSettle();
+    final photo = tester.widget<Image>(find.byType(Image).first);
+    expect((photo.image as NetworkImage).url, transport.productImage);
+    // HTTP ảnh bị test binding chặn: fallback hiển thị, không văng lỗi UI.
+    expect(find.byIcon(Icons.medication_outlined), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Chọn số lượng trả'), 250);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Chọn số lượng trả'));
@@ -241,23 +280,37 @@ void main() {
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light,
-          home: Scaffold(
-            appBar: AppBar(title: const Text('Đổi trả')),
-            body: EmployeeReturnsScreen(auth: auth),
-          ),
+          home: EmployeeReturnsScreen(auth: auth),
         ),
       ),
     );
     await tester.pumpAndSettle();
     expect(find.text('Đã giao'), findsNWidgets(2));
+    expect(find.text('Tiếp nhận đổi trả'), findsNothing);
+    expect(find.text('Xem đơn & tiếp nhận'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byType(TextField),
+      ),
+      findsOneWidget,
+    );
+    final delivered = find.widgetWithText(TextButton, 'Đã giao');
+    final returned = find.widgetWithText(TextButton, 'Đã đổi trả');
+    expect(tester.getSize(delivered).width, 195);
+    expect(tester.getSize(returned).width, 195);
     await capture('employee-returns-list');
     await tester.tap(find.text('Đã đổi trả'));
     await tester.pumpAndSettle();
-    expect(find.text('Đổi trả'), findsNWidgets(2));
-    await tester.tap(find.text('Xem đơn & tiếp nhận'));
+    expect(find.text('Đổi trả'), findsOneWidget);
+    await tester.tap(find.text('#10'));
     await tester.pumpAndSettle();
     await capture('employee-return-detail');
     expect(find.text('Đơn #10'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: find.text('Đơn #10')),
+      findsOneWidget,
+    );
     await tester.scrollUntilVisible(find.text('Chọn số lượng trả'), 250);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Chọn số lượng trả'));
@@ -285,17 +338,11 @@ void main() {
                 .copyWith(textScaler: const TextScaler.linear(2)),
             child: child!,
           ),
-          home: Scaffold(body: EmployeeReturnsScreen(auth: auth)),
+          home: EmployeeReturnsScreen(auth: auth),
         ),
       );
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('Xem đơn & tiếp nhận'),
-        250,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Xem đơn & tiếp nhận'));
+      await tester.tap(find.text('#10'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.text('Chọn số lượng trả'), 250);
       await tester.pumpAndSettle();

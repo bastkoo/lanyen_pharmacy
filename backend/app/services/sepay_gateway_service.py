@@ -191,6 +191,15 @@ def receive_ipn(received_key, data):
         return 'IGNORED'
     if provider_order.get('order_currency') != 'VND' or transaction.get('transaction_currency') != 'VND':
         raise AuthError('IPN_CURRENCY_MISMATCH', 409)
+    # Đơn Mobile tại quầy khóa người mua trước đơn, cùng thứ tự với luồng hoàn tất.
+    initial = orders.find(int(match[2]))
+    snapshot = getattr(initial, 'DuLieuHoanTra', None)
+    auto_complete = (getattr(initial, 'KenhDatHang', False) and isinstance(snapshot, dict)
+                     and isinstance(snapshot.get('counter_request'), dict)
+                     and snapshot['counter_request'].get('auto_complete') is True)
+    if auto_complete:
+        from app.repositories import nguoi_dung_repository
+        nguoi_dung_repository.lock_by_id(initial.MaNguoiMua)
     order = orders.find(int(match[2]), lock=True)
     if order is None:
         raise AuthError('ORDER_NOT_FOUND', 404)
@@ -209,5 +218,8 @@ def receive_ipn(received_key, data):
     require_pending(order)
     order.TrangThaiThanhToan = 1
     order.TrangThaiDonHang = 1
+    if auto_complete:
+        from app.services.counter_order_service import finish_paid
+        finish_paid(order)
     db.session.commit()
     return 'PAID'

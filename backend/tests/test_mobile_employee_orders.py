@@ -80,6 +80,58 @@ class MobileEmployeeOrderTests(unittest.TestCase):
         for method in ('post', 'put', 'delete'):
             self.assertEqual(getattr(self.client, method)('/api/mobile/employee/orders', headers=self.headers).status_code, 405)
 
+    def test_counter_routes_reuse_web_services_and_validate_jwt(self):
+        customer = self.mock('app.services.counter_order_service.customer', return_value={
+            'exists': True, 'SDT': '+84900000000', 'HoTen': 'Fixture', 'SoXu': '25'})
+        path = '/api/mobile/employee/counter'
+        self.assertEqual(self.client.get(path + '/customer?phone=0900000000').status_code, 401)
+        for role in (0, 2):
+            self.user.VaiTro = role
+            self.assertEqual(self.client.get(path + '/customer?phone=0900000000', headers=self.headers).status_code, 403)
+        customer.assert_not_called()
+        self.user.VaiTro = 1
+        result = self.client.get(path + '/customer?phone=0900000000', headers=self.headers)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.json['SoXu'], '25')
+        self.assertEqual(result.headers['Cache-Control'], 'no-store')
+        create = self.mock('app.services.counter_order_service.create', return_value={'MaDonHang': '9'})
+        body = {'SDT': '0900000000', 'HoTen': 'Fixture', 'items': [
+            {'MaThuoc': 1, 'MaDonGia': 2, 'SoLuong': 1}], 'DoiDiem': False,
+            'PhuongThucThanhToan': 0, 'TongThanhToan': '10000',
+            'request_id': '12345678-1234-4234-8234-123456789abc'}
+        result = self.client.post(path, headers=self.headers, json=body)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.json['code'], 'COUNTER_CREATED')
+        self.assertEqual(create.call_args.args[0], self.user)
+        for extra in ({'VaiTro': 1}, {'TrangThaiDonHang': 3}, {'owner': 7}):
+            self.assertEqual(self.client.post(path, headers=self.headers, json={**body, **extra}).status_code, 400)
+        self.assertEqual(create.call_count, 1)
+
+    def test_counter_complete_and_errors_use_existing_business_logic(self):
+        complete = self.mock('app.services.counter_order_service.complete', return_value={'MaDonHang': '9', 'TrangThaiDonHang': 3})
+        path = '/api/mobile/employee/counter/9/complete'
+        self.assertEqual(self.client.post(path, headers=self.headers, json={}).status_code, 200)
+        complete.assert_called_once_with(self.user, 9)
+        self.assertEqual(self.client.post(path, headers=self.headers, json={'paid': True}).status_code, 400)
+        complete.side_effect = AuthError('PAYMENT_PENDING', 409)
+        result = self.client.post(path, headers=self.headers, json={})
+        self.assertEqual(result.status_code, 409)
+        self.assertEqual(result.json['code'], 'PAYMENT_PENDING')
+
+    def test_counter_payment_ticket_uses_real_owner_without_client_override(self):
+        self.mock('app.services.counter_order_service.detail', return_value={})
+        order = NS(KenhDatHang=True, MaNguoiMua=7)
+        self.mock('app.repositories.don_hang_repository.find', return_value=order)
+        ticket = self.mock('app.services.mobile_checkout_service.payment_ticket', return_value='fixture-ticket')
+        path = '/api/mobile/employee/counter/9/payment'
+        result = self.client.post(path, headers=self.headers, json={})
+        self.assertEqual(result.status_code, 200)
+        ticket.assert_called_once_with(7, 9)
+        self.assertEqual(result.json['path'], 'mobile/checkout/payment')
+        self.assertEqual(self.client.post(path, headers=self.headers, json={'owner': 99}).status_code, 400)
+        order.KenhDatHang = False
+        self.assertEqual(self.client.post(path, headers=self.headers, json={}).status_code, 404)
+
     def test_queries_reject_duplicate_unknown_and_invalid_values(self):
         listing = self.mock('app.services.mobile_employee_order_service.list_orders')
         for query in ('status=all', 'status=1', 'page=0', 'page=x', 'per_page=51',
@@ -88,6 +140,64 @@ class MobileEmployeeOrderTests(unittest.TestCase):
         for path in ('home?page=1', 'orders/8/detail?owner=7'):
             self.assertEqual(self.client.get('/api/mobile/employee/' + path, headers=self.headers).status_code, 400)
         listing.assert_not_called()
+
+    def test_return_filters_use_only_delivered_or_returned_states(self):
+        listing = self.mock('app.repositories.mobile_employee_order_repository.list_orders',
+                            return_value=([], 0))
+        for status, state in [('delivered', 3), ('returns', 5)]:
+            response = self.client.get('/api/mobile/employee/orders?status=' + status,
+                                       headers=self.headers)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json['status'], status)
+            listing.assert_called_with((state,), 1, 20)
+
+    def test_return_routes_reuse_service_with_jwt_actor(self):
+        from uuid import UUID
+        detail = self.mock('app.services.employee_return_service.detail', return_value={'items': []})
+        submit = self.mock('app.services.employee_return_service.submit',
+                           return_value={'order': {'items': []}, 'receipt': {}})
+        path = '/api/mobile/employee/orders/8/returns'
+        response = self.client.get(path, headers=self.headers)
+        self.assertEqual(response.json['code'], 'EMPLOYEE_RETURN_DETAIL')
+        detail.assert_called_once_with(8)
+        self.assertEqual(response.headers['Cache-Control'], 'no-store')
+        body = {'MaChiTiet': '9007199254740993', 'SoLuong': 1, 'DaTra': 2,
+                'request_id': '12345678-1234-4234-8234-123456789abc'}
+        response = self.client.post(path, headers=self.headers, json=body)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json['code'], 'EMPLOYEE_RETURNED')
+        submit.assert_called_once_with(self.user, 8, **{**body, 'request_id': UUID(body['request_id'])})
+        self.assertNotIn('Set-Cookie', response.headers)
+
+    def test_returns_reject_web_cookie_wrong_roles_and_invalid_payloads(self):
+        submit = self.mock('app.services.employee_return_service.submit')
+        path = '/api/mobile/employee/orders/8/returns'
+        body = {'MaChiTiet': '9', 'SoLuong': 1, 'DaTra': 0,
+                'request_id': '12345678-1234-4234-8234-123456789abc'}
+        with self.client.session_transaction() as cookie:
+            cookie['user_id'] = 42
+        self.assertEqual(self.client.post(path, json=body).status_code, 401)
+        for role in (0, 2):
+            self.user.VaiTro = role
+            self.assertEqual(self.client.post(path, headers=self.headers, json=body).status_code, 403)
+            self.assertEqual(self.client.get(path, headers=self.headers).status_code, 403)
+        self.user.VaiTro = 1
+        for invalid in ([], {}, {**body, 'SoLuong': True}, {**body, 'SoLuong': 0},
+                        {**body, 'DaTra': -1}, {**body, 'request_id': 'invalid'},
+                        {**body, 'actor': 99}, {**body, 'amount': '1'}):
+            self.assertEqual(self.client.post(path, headers=self.headers, json=invalid).status_code, 400)
+        self.assertEqual(self.client.get(path + '?owner=7', headers=self.headers).status_code, 400)
+        self.assertEqual(self.client.post(path + '?owner=7', headers=self.headers, json=body).status_code, 400)
+        submit.assert_not_called()
+
+    def test_return_conflict_preserves_service_error(self):
+        self.mock('app.services.employee_return_service.submit',
+                  side_effect=AuthError('RETURN_QUANTITY_CHANGED', 409))
+        result = self.client.post('/api/mobile/employee/orders/8/returns', headers=self.headers,
+            json={'MaChiTiet': '9', 'SoLuong': 1, 'DaTra': 0,
+                  'request_id': '12345678-1234-4234-8234-123456789abc'})
+        self.assertEqual(result.status_code, 409)
+        self.assertEqual(result.json, {'code': 'RETURN_QUANTITY_CHANGED'})
 
     def test_detail_preserves_saved_items_images_and_safe_errors(self):
         with self.app.app_context():

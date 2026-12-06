@@ -226,6 +226,10 @@ void main() {
           await tester.tap(tab);
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
+          if (i == 2) {
+            await tester.tap(find.byTooltip('Quay lại bước trước'));
+            await tester.pumpAndSettle();
+          }
         }
         await tester.pumpWidget(const SizedBox());
       });

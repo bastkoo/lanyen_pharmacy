@@ -14,7 +14,8 @@ def summary(order, customer):
 
 @operation
 def list_orders(status, page, per_page, search=''):
-    states = (0, 1) if status == 'processing' else (2,)
+    states = {'processing': (0, 1), 'shipping': (2,),
+              'delivered': (3,), 'returns': (5,)}[status]
     rows, total = repository.list_orders(states, page, per_page, search) if search else repository.list_orders(states, page, per_page)
     return dict(items=[summary(order, customer) for order, customer in rows], total=total,
                 page=page, per_page=per_page, pages=(total + per_page - 1) // per_page,

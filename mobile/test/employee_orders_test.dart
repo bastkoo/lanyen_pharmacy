@@ -168,18 +168,18 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('employee-tab-1')));
       await tester.pumpAndSettle();
-      expect(find.text('DON-TEST-0'), findsOneWidget);
-      expect(find.text('DON-TEST-1'), findsOneWidget);
-      expect(find.text('DON-TEST-2'), findsNothing);
-      expect(find.text('DON-TEST-3'), findsNothing);
+      expect(find.text('#DON-TEST-0'), findsOneWidget);
+      expect(find.text('#DON-TEST-1'), findsOneWidget);
+      expect(find.text('#DON-TEST-2'), findsNothing);
+      expect(find.text('#DON-TEST-3'), findsNothing);
       expect(find.text('10:20 · 01/12/2026'), findsOneWidget);
       expect(find.text('Khách hàng kiểm thử 0'), findsOneWidget);
       expect(find.text('340.000đ'), findsNWidgets(2));
       expect(find.text('Chuyển khoản (QR)'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('employee-filter-shipping')));
       await tester.pumpAndSettle();
-      expect(find.text('DON-TEST-0'), findsNothing);
-      expect(find.text('DON-TEST-2'), findsOneWidget);
+      expect(find.text('#DON-TEST-0'), findsNothing);
+      expect(find.text('#DON-TEST-2'), findsOneWidget);
       await tester.tap(
         find.byKey(const ValueKey('employee-processing-order-DON-TEST-2')),
       );
@@ -203,7 +203,7 @@ void main() {
       }
       expect(find.text('340.000đ'), findsOneWidget);
       expect(find.text('Đơn hàng số #DON-TEST-2'), findsOneWidget);
-      expect(find.text('DON-TEST-2'), findsNothing);
+      expect(find.text('#DON-TEST-2'), findsNothing);
       expect(find.text('Đơn giá: 120.000đ'), findsNWidgets(2));
       expect(find.textContaining('999.999'), findsNothing);
       final image = tester.widget<Image>(
@@ -222,8 +222,8 @@ void main() {
       );
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text('DON-TEST-2'), findsOneWidget);
-      expect(find.text('DON-TEST-0'), findsNothing);
+      expect(find.text('#DON-TEST-2'), findsOneWidget);
+      expect(find.text('#DON-TEST-0'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     },
@@ -304,7 +304,7 @@ void main() {
         );
         await tester.ensureVisible(card);
         await tester.pumpAndSettle();
-        await tester.tap(find.text('DON-TEST-0'));
+        await tester.tap(find.text('#DON-TEST-0'));
         await tester.pumpAndSettle();
         for (final label in [
           'Thông tin nhận hàng',

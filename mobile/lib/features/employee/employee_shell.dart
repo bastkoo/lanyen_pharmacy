@@ -13,6 +13,8 @@ import 'employee_orders_controller.dart';
 import '../chat/chat_controller.dart';
 import 'employee_messages_screen.dart';
 import 'employee_returns_screen.dart';
+import 'employee_counter_screen.dart';
+import 'employee_counter_controller.dart';
 
 class EmployeeShellColors {
   EmployeeShellColors._();
@@ -88,9 +90,13 @@ class EmployeeShell extends StatefulWidget {
 class _EmployeeShellState extends State<EmployeeShell> {
   late final EmployeeOrdersController? ordersController;
   late final ChatInboxController? inbox;
+  late final EmployeeCounterController? counter;
   @override
   void initState() {
     super.initState();
+    counter = widget.homeData == null
+        ? EmployeeCounterController(widget.controller)
+        : null;
     ordersController = widget.homeData == null
         ? EmployeeOrdersController(widget.controller)
         : null;
@@ -102,6 +108,7 @@ class _EmployeeShellState extends State<EmployeeShell> {
 
   @override
   void dispose() {
+    counter?.dispose();
     ordersController?.dispose();
     inbox?.dispose();
     super.dispose();
@@ -205,15 +212,15 @@ class _EmployeeShellState extends State<EmployeeShell> {
                 key: ValueKey('employee-messages'),
                 icon: Icons.forum_outlined,
                 title: 'Hộp thư của bạn',
+                preparing: false,
                 description:
                     'Các cuộc trò chuyện với khách hàng sẽ xuất hiện tại đây.',
               ),
-      _EmployeeDestination.createOrder => const _EmployeeWorkspace(
-        key: ValueKey('employee-create-order'),
-        icon: Icons.add_shopping_cart_outlined,
-        title: 'Tạo đơn mới',
-        description: 'Không gian tạo đơn bán hàng dành cho nhân viên.',
-        preparing: true,
+      _EmployeeDestination.createOrder => EmployeeCounterScreen(
+        key: const ValueKey('employee-create-order'),
+        auth: widget.controller,
+        controller: counter,
+        onExit: home,
       ),
       _EmployeeDestination.returns => EmployeeReturnsScreen(
         key: const ValueKey('employee-returns'),
@@ -237,7 +244,9 @@ class _EmployeeShellState extends State<EmployeeShell> {
         ),
         appBar:
             destination == _EmployeeDestination.account ||
-                destination == _EmployeeDestination.orders
+                destination == _EmployeeDestination.orders ||
+                destination == _EmployeeDestination.createOrder ||
+                destination == _EmployeeDestination.returns
             ? null
             : AppBar(
                 automaticallyImplyLeading: false,
@@ -267,11 +276,13 @@ class _EmployeeShellState extends State<EmployeeShell> {
           bottom: false,
           child: content,
         ),
-        bottomNavigationBar: _EmployeeNavigation(
-          selected: destination,
-          data: data,
-          onSelect: select,
-        ),
+        bottomNavigationBar: destination == _EmployeeDestination.createOrder
+            ? null
+            : _EmployeeNavigation(
+                selected: destination,
+                data: data,
+                onSelect: select,
+              ),
       ),
     );
   }

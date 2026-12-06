@@ -74,6 +74,16 @@ class _EmployeeMessagesScreenState extends State<EmployeeMessagesScreen> {
                 inbox.searchFor(value);
               },
               decoration: InputDecoration(
+                enabledBorder:
+                    (Theme.of(context).inputDecorationTheme.enabledBorder
+                                as OutlineInputBorder? ??
+                            const OutlineInputBorder())
+                        .copyWith(borderRadius: BorderRadius.circular(28)),
+                focusedBorder:
+                    (Theme.of(context).inputDecorationTheme.focusedBorder
+                                as OutlineInputBorder? ??
+                            const OutlineInputBorder())
+                        .copyWith(borderRadius: BorderRadius.circular(28)),
                 labelText: 'Tên khách hàng hoặc số điện thoại',
                 counterText: '',
                 suffixIcon: IconButton(
