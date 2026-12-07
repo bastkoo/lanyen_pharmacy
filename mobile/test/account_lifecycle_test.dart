@@ -27,7 +27,11 @@ void main() {
       } else if (role == 1) {
         await tester.tap(find.byKey(const ValueKey('employee-tab-4')));
       } else {
-        await tester.tap(find.widgetWithText(OutlinedButton, 'Tài khoản'));
+        await tester.tap(
+          role == 2
+              ? find.byKey(const ValueKey('manager-tab-2'))
+              : find.widgetWithText(OutlinedButton, 'Tài khoản'),
+        );
       }
       await tester.pumpAndSettle();
       for (final title in [

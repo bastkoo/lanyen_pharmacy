@@ -11,6 +11,7 @@ import '../../models/account.dart';
 import '../../models/employee_order.dart';
 import '../../models/employee_return.dart';
 import '../../models/counter_sale.dart';
+import '../../models/manager_dashboard.dart';
 import '../../models/chat.dart';
 import 'api_client.dart';
 import 'api_exception.dart';
@@ -18,6 +19,60 @@ import 'api_exception.dart';
 // ============================================================
 // API XÁC THỰC MOBILE JWT — không sử dụng /api/auth của Website.
 // ============================================================
+class ManagerApi {
+  ManagerApi(this.auth);
+  final AuthApi auth;
+  Future<T> _get<T>(
+    String path,
+    Map<String, String> query,
+    String code,
+    T Function(Map<String, dynamic>) parse,
+  ) async {
+    Future<Map<String, dynamic>> send() => auth.client.get(
+      'mobile/manager/$path',
+      authorized: true,
+      queryParameters: query,
+    );
+    Map<String, dynamic> data;
+    try {
+      data = await send();
+    } on ApiException catch (e) {
+      if (e.status != 401 || e.code != 'TOKEN_EXPIRED') rethrow;
+      await auth.refresh();
+      data = await send();
+    }
+    try {
+      if (data['code'] != code) throw const FormatException();
+      return parse(data);
+    } on FormatException {
+      throw const ApiException(ApiFailure.response);
+    } on TypeError {
+      throw const ApiException(ApiFailure.response);
+    }
+  }
+
+  Future<ManagerRevenue> revenue(int days) => _get(
+    'dashboard/revenue',
+    {'days': '$days'},
+    'MANAGER_REVENUE',
+    (data) => ManagerRevenue.fromJson(data, days),
+  );
+  Future<ManagerStockPage> stock({
+    required bool expiring,
+    int page = 1,
+    int perPage = 5,
+  }) => _get(
+    expiring ? 'inventory/expiring' : 'inventory/low-stock',
+    {'page': '$page', 'per_page': '$perPage'},
+    expiring ? 'EXPIRING_BATCHES_LISTED' : 'LOW_STOCK_LISTED',
+    (data) => ManagerStockPage.fromJson(
+      data,
+      expiring: expiring,
+      requestedPage: page,
+    ),
+  );
+}
+
 class EmployeeOrdersApi {
   EmployeeOrdersApi(this.auth);
   final AuthApi auth;

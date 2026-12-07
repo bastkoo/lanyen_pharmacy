@@ -11,6 +11,13 @@ def current_date():
     return datetime.now(timezone(timedelta(hours=7))).date()
 
 
+@database_operation
+def with_product_images(data):
+    # Một truy vấn ảnh cho cả trang; không đổi bộ lọc/sắp xếp của kho Web.
+    images = inventory.product_images({item['MaThuoc'] for item in data['items']})
+    return dict(data, items=[dict(item, HinhAnh=images.get(item['MaThuoc'])) for item in data['items']])
+
+
 def usable_stock(product_ids):
     return inventory.usable_totals(product_ids, current_date())
 

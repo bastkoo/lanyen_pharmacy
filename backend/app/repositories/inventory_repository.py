@@ -14,6 +14,13 @@ def usable_totals(product_ids, today):
     return dict(rows)
 
 
+def product_images(product_ids):
+    if not product_ids:
+        return {}
+    return dict(db.session.execute(select(Thuoc.MaThuoc, Thuoc.HinhAnh)
+                .where(Thuoc.MaThuoc.in_(product_ids))).all())
+
+
 def lock_usable_batches_fifo(product_ids, today):
     if not product_ids:
         return []

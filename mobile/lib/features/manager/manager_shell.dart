@@ -1,12 +1,227 @@
 import 'package:flutter/material.dart';
 
+import '../../core/constants/app_roles.dart';
+import '../../core/theme/app_colors.dart';
 import '../auth/auth_controller.dart';
-import '../../shared/widgets/session_landing.dart';
+import '../account/account_screen.dart';
+import 'manager_dashboard_controller.dart';
+import 'manager_dashboard_screen.dart';
 
-// Điểm đến manager sau xác thực; chưa thêm nghiệp vụ.
-class ManagerShell extends StatelessWidget {
+class ManagerShellColors {
+  ManagerShellColors._();
+  // Nền không gian quản lý.
+  static const background = AppColors.background;
+  // Nền thanh điều hướng.
+  static const navigationBackground = AppColors.surface;
+  // Nhãn và icon mục đã chọn.
+  static const navigationSelected = AppColors.primaryDark;
+  // Nhãn và icon mục chưa chọn.
+  static const navigationText = AppColors.textSecondary;
+  // Nền nhấn mục Dashboard ở giữa.
+  static const dashboardBackground = AppColors.primaryLight;
+  // Viền thanh điều hướng.
+  static const navigationBorder = AppColors.border;
+  // Chữ appbar quản lý.
+  static const headerText = AppColors.appBarForeground;
+  // Nền appbar quản lý.
+  static const headerBackground = AppColors.appBarBackground;
+  // Mô tả phạm vi chức năng khuyến mãi.
+  static const promotionCaption = AppColors.textSecondary;
+}
+
+class ManagerShell extends StatefulWidget {
   const ManagerShell({super.key, required this.controller});
   final AuthController controller;
   @override
-  Widget build(BuildContext context) => SessionLanding(controller: controller);
+  State<ManagerShell> createState() => _ManagerShellState();
+}
+
+class _ManagerShellState extends State<ManagerShell> {
+  late final dashboard = ManagerDashboardController(widget.controller);
+  int selected = 1;
+  @override
+  void initState() {
+    super.initState();
+    dashboard.load();
+  }
+
+  @override
+  void dispose() {
+    dashboard.dispose();
+    super.dispose();
+  }
+
+  void home() => setState(() => selected = 1);
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.controller,
+    builder: (context, _) {
+      if (widget.controller.stage != AuthStage.authenticated ||
+          widget.controller.user?.role != AppRole.manager) {
+        return const SizedBox.shrink();
+      }
+      return PopScope(
+        canPop: selected == 1,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) home();
+        },
+        child: Scaffold(
+          key: const ValueKey('manager-shell'),
+          backgroundColor: AppColors.resolve(
+            context,
+            ManagerShellColors.background,
+          ),
+          appBar: selected == 2
+              ? null
+              : AppBar(
+                  automaticallyImplyLeading: false,
+                  title: Text(
+                    selected == 1
+                        ? 'Dashboard'
+                        : 'Thêm chương trình khuyến mãi',
+                  ),
+                  backgroundColor: AppColors.resolveHeader(
+                    context,
+                    ManagerShellColors.headerBackground,
+                  ),
+                  foregroundColor: AppColors.resolveHeader(
+                    context,
+                    ManagerShellColors.headerText,
+                  ),
+                ),
+          body: SafeArea(
+            top: selected == 2,
+            bottom: false,
+            child: switch (selected) {
+              1 => ManagerDashboardScreen(controller: dashboard),
+              2 => AccountScreen(auth: widget.controller, onHome: home),
+              _ => ListView(
+                padding: const EdgeInsets.all(24),
+                children: [
+                  Icon(
+                    Icons.local_offer_outlined,
+                    size: 48,
+                    color: AppColors.resolve(
+                      context,
+                      ManagerShellColors.navigationSelected,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    'Thêm chương trình khuyến mãi',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.resolve(
+                        context,
+                        ManagerShellColors.navigationSelected,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Mục tạo chương trình khuyến mãi sẽ được xây dựng ở bước tiếp theo.',
+                    style: TextStyle(
+                      height: 1.6,
+                      color: AppColors.resolve(
+                        context,
+                        ManagerShellColors.promotionCaption,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            },
+          ),
+          bottomNavigationBar: Material(
+            color: AppColors.resolve(
+              context,
+              ManagerShellColors.navigationBackground,
+            ),
+            child: Container(
+              decoration: BoxDecoration(
+                border: Border(
+                  top: BorderSide(
+                    color: AppColors.resolve(
+                      context,
+                      ManagerShellColors.navigationBorder,
+                    ),
+                  ),
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final entry in const {
+                        0: ('Khuyến mãi', Icons.add_business_outlined),
+                        1: ('Dashboard', Icons.dashboard_outlined),
+                        2: ('Tài khoản', Icons.person_outline),
+                      }.entries)
+                        Expanded(
+                          child: Semantics(
+                            selected: selected == entry.key,
+                            child: TextButton(
+                              key: ValueKey('manager-tab-${entry.key}'),
+                              onPressed: () =>
+                                  setState(() => selected = entry.key),
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.resolve(
+                                  context,
+                                  selected == entry.key
+                                      ? ManagerShellColors.navigationSelected
+                                      : ManagerShellColors.navigationText,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 8,
+                                ),
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 18,
+                                      vertical: 8,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: entry.key == selected
+                                          ? AppColors.resolve(
+                                              context,
+                                              ManagerShellColors
+                                                  .dashboardBackground,
+                                            )
+                                          : null,
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    child: Icon(entry.value.$2),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    entry.value.$1,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
 }

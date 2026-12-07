@@ -537,6 +537,33 @@ Mọi phản hồi dùng `Cache-Control: no-store`. Lỗi gồm `UNAUTHENTICATED
 Mobile dùng cơ chế refresh JWT chung, bỏ phản hồi bộ lọc/phiên cũ, hỗ trợ tải lại
 và tải thêm.
 
+## Dashboard quản lý Mobile — 07/12/2026
+
+VaiTro=2 qua Bearer JWT, kiểm tra tài khoản hiện hành mỗi request; cookie Web
+không được dùng và các vai trò khác không kế thừa quyền. Theo phê duyệt,
+các API mới chỉ đọc và dùng lại dịch vụ Dashboard/Inventory của Web.
+
+| Method | Endpoint | Kết quả |
+|---|---|---|
+| GET | `/api/mobile/manager/dashboard/revenue?days=7` | `MANAGER_REVENUE`, items theo ngày, total chuỗi tiền, period; days nhận 7/30/90 |
+| GET | `/api/mobile/manager/inventory/low-stock` | `LOW_STOCK_LISTED`, items theo InventorySummarySchema, total/page/per_page/pages |
+| GET | `/api/mobile/manager/inventory/expiring` | `EXPIRING_BATCHES_LISTED`, items theo ExpirySchema, total/page/per_page/pages, as_of, days=30, status=expiring |
+
+Kho mặc định page=1/per_page=5 cho preview; danh sách đầy đủ dùng 20 dòng mỗi
+trang, giới hạn per_page 1–50. Query lặp/lạ bị từ chối. Không có mutation.
+Doanh thu giữ nguyên tiêu chí đơn 3/thanh toán 1, TongThanhToan theo NgayDat,
+khoảng ngày tính theo giờ Việt Nam; ngày không có doanh thu có amount=0.
+Kho thấp và lô còn tồn sắp hết hạn dùng nguyên quy tắc, cách sắp xếp của Web.
+Hai danh sách kho Mobile bổ sung `HinhAnh` nullable theo MaThuoc, lấy ảnh cho cả
+trang trong một truy vấn. Không đổi dữ liệu trả về của API kho Web.
+Không đổi schema/migration. Mọi phản hồi no-store/CORS theo cơ chế Mobile.
+
+Thanh dưới quản lý gồm Khuyến mãi – Dashboard – Tài khoản, mặc định Dashboard.
+Biểu đồ Flutter không thêm dependency, có bảng doanh thu từng ngày để đọc chính
+xác và hỗ trợ tiếp cận. Bảng mở từ dưới lên, mặc định 65% và tối đa 90% chiều cao,
+có thể kéo/đóng, danh sách ngày cuộn độc lập. Chức năng tạo chương trình khuyến mãi chưa được triển khai
+trong đợt xây Dashboard này; Tài khoản tái sử dụng màn hình chung.
+
 ## Bán tại quầy cho nhân viên Mobile — 06/12/2026
 
 Theo phê duyệt, tab Tạo đơn dùng lại `counter_order_service` qua JWT role 1;
