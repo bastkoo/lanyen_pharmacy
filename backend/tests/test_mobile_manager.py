@@ -38,6 +38,18 @@ class MobileManagerTests(unittest.TestCase):
             self.assertEqual(result.headers['Cache-Control'], 'no-store')
             self.assertNotIn('Set-Cookie', result.headers)
 
+    def test_summary_reuses_period_orders_and_current_customer_product_counts(self):
+        summary = self.mock('app.services.dashboard_service.summary', return_value={
+            'orders': 12, 'customers': 45, 'period': {'days': 7}})
+        products = self.mock('app.services.product_service.list_products', return_value={'total': 180})
+        result = self.client.get('/api/mobile/manager/dashboard/summary?days=7', headers=self.headers)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.json['orders'], 12)
+        self.assertEqual(result.json['customers'], 45)
+        self.assertEqual(result.json['products'], 180)
+        summary.assert_called_once_with(days=7)
+        products.assert_called_once_with({'page': 1, 'per_page': 1})
+
     def test_inventory_preview_pagination_and_expiry_window(self):
         low = self.mock('app.services.inventory_service.summary', return_value={'items': [], 'total': 0})
         expiry = self.mock('app.services.inventory_service.expiring', return_value={'items': [], 'total': 0})
@@ -67,3 +79,48 @@ class MobileManagerTests(unittest.TestCase):
         images.assert_called_once_with({7, 9})
         self.assertEqual(result.json['items'][0]['HinhAnh'], 'https://example.invalid/medicine.png')
         self.assertIsNone(result.json['items'][1]['HinhAnh'])
+
+    def test_promotion_mutations_require_manager_jwt_and_reuse_web_validation(self):
+        create = self.mock('app.services.promotion_service.create_promotion', return_value={
+            'MaChuongTrinh': 7, 'TenChuongTrinh': 'Fixture', 'NgayBatDau': '2026-12-01', 'NgayKetThuc': '2026-12-31'})
+        path = '/api/mobile/manager/promotions'
+        body = {'TenChuongTrinh': 'Fixture', 'NgayBatDau': '2026-12-01', 'NgayKetThuc': '2026-12-31'}
+        self.assertEqual(self.client.post(path, json=body).status_code, 401)
+        self.user.VaiTro = 1
+        self.assertEqual(self.client.post(path, headers=self.headers, json=body).status_code, 403)
+        create.assert_not_called()
+        self.user.VaiTro = 2
+        result = self.client.post(path, headers=self.headers, json=body)
+        self.assertEqual(result.status_code, 201)
+        self.assertIn('as_of', result.json)
+        for invalid in ({**body, 'NgayKetThuc': '2026-11-01'}, {**body, 'owner': 99}, {**body, 'TenChuongTrinh': ''}):
+            self.assertEqual(self.client.post(path, headers=self.headers, json=invalid).status_code, 400)
+        self.assertEqual(create.call_count, 1)
+
+    def test_promotion_item_discount_types_quantity_and_service(self):
+        create = self.mock('app.services.promotion_item_service.create_item', return_value={'MaChuongTrinh': 7, 'MaThuoc': 3})
+        path = '/api/mobile/manager/promotions/7/items'
+        body = {'MaThuoc': 3, 'LoaiGiamGia': True, 'GiaTriGiam': 20, 'SoLuong': 10}
+        result = self.client.post(path, headers=self.headers, json=body)
+        self.assertEqual(result.status_code, 201)
+        self.assertEqual(create.call_args.args[0], 7)
+        self.assertEqual(str(create.call_args.args[1]['GiaTriGiam']), '20.00')
+        for invalid in ({**body, 'GiaTriGiam': 101}, {**body, 'GiaTriGiam': 10.5},
+                        {**body, 'SoLuong': -1}, {**body, 'LoaiGiamGia': 'true'},
+                        {**body, 'GiaTriGiam': '10'}, {**body, 'role': 2}):
+            self.assertEqual(self.client.post(path, headers=self.headers, json=invalid).status_code, 400)
+        direct = {**body, 'LoaiGiamGia': False, 'GiaTriGiam': 1250.50, 'SoLuong': 0}
+        self.assertEqual(self.client.post(path, headers=self.headers, json=direct).status_code, 201)
+        self.assertEqual(str(create.call_args.args[1]['GiaTriGiam']), '1250.50')
+
+    def test_promotion_reads_enrich_stock_expiry_without_recalculating_rules(self):
+        from app.services import mobile_promotion_service
+        facts = self.mock('app.repositories.inventory_repository.promotion_facts', return_value={3: {
+            'MaThuoc': 3, 'TenThuoc': 'Fixture', 'HinhAnh': 'https://example.invalid/image.png',
+            'TongSoLuongTon': 15, 'TonConHan': 12, 'HanGanNhat': '2027-01-01'}})
+        with self.app.app_context():
+            value = mobile_promotion_service.enrich({'items': [{'MaThuoc': 3, 'SoLuong': 5}], 'total': 1})
+        self.assertEqual(value['items'][0]['TonConHan'], 12)
+        self.assertEqual(value['items'][0]['SoLuong'], 5)
+        self.assertEqual(value['items'][0]['HanGanNhat'], '2027-01-01')
+        self.assertEqual(facts.call_args.args[0], {3})

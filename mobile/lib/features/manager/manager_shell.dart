@@ -6,6 +6,7 @@ import '../auth/auth_controller.dart';
 import '../account/account_screen.dart';
 import 'manager_dashboard_controller.dart';
 import 'manager_dashboard_screen.dart';
+import 'manager_promotions_screen.dart';
 
 class ManagerShellColors {
   ManagerShellColors._();
@@ -71,7 +72,7 @@ class _ManagerShellState extends State<ManagerShell> {
             context,
             ManagerShellColors.background,
           ),
-          appBar: selected == 2
+          appBar: selected != 1
               ? null
               : AppBar(
                   automaticallyImplyLeading: false,
@@ -95,42 +96,7 @@ class _ManagerShellState extends State<ManagerShell> {
             child: switch (selected) {
               1 => ManagerDashboardScreen(controller: dashboard),
               2 => AccountScreen(auth: widget.controller, onHome: home),
-              _ => ListView(
-                padding: const EdgeInsets.all(24),
-                children: [
-                  Icon(
-                    Icons.local_offer_outlined,
-                    size: 48,
-                    color: AppColors.resolve(
-                      context,
-                      ManagerShellColors.navigationSelected,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Thêm chương trình khuyến mãi',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.resolve(
-                        context,
-                        ManagerShellColors.navigationSelected,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Mục tạo chương trình khuyến mãi sẽ được xây dựng ở bước tiếp theo.',
-                    style: TextStyle(
-                      height: 1.6,
-                      color: AppColors.resolve(
-                        context,
-                        ManagerShellColors.promotionCaption,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              _ => ManagerPromotionsScreen(auth: widget.controller),
             },
           ),
           bottomNavigationBar: Material(

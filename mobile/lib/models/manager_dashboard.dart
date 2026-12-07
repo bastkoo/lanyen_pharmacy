@@ -27,6 +27,18 @@ class RevenuePoint {
   final BigInt amount;
 }
 
+class ManagerSummary {
+  ManagerSummary.fromJson(Map<String, dynamic> data, int days)
+    : orders = managerCount(data['orders']),
+      customers = managerCount(data['customers']),
+      products = managerCount(data['products']) {
+    if ((data['period'] as Map<String, dynamic>)['days'] != days) {
+      throw const FormatException();
+    }
+  }
+  final int orders, customers, products;
+}
+
 class ManagerRevenue {
   ManagerRevenue.fromJson(Map<String, dynamic> data, int requestedDays)
     : total = cartMoney(data['total']) ?? (throw const FormatException()),

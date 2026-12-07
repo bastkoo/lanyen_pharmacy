@@ -16,6 +16,9 @@ class ManagerDashboardController extends ChangeNotifier {
   final ManagerApi api;
   final int owner;
   ManagerRevenue? revenue;
+  ManagerSummary? summary;
+  String? summaryError;
+  bool summaryLoading = false;
   final Map<bool, ManagerStockPage> stock = {};
   final Map<bool, String> stockError = {};
   final Set<bool> stockLoading = {};
@@ -36,6 +39,9 @@ class ManagerDashboardController extends ChangeNotifier {
     version++;
     sessionVersion++;
     revenue = null;
+    summary = null;
+    summaryError = null;
+    summaryLoading = false;
     stock.clear();
     stockError.clear();
     stockLoading.clear();
@@ -49,6 +55,9 @@ class ManagerDashboardController extends ChangeNotifier {
     version++;
     sessionVersion++;
     revenue = null;
+    summary = null;
+    summaryError = failure.message;
+    summaryLoading = false;
     stock.clear();
     stockLoading.clear();
     revenueLoading = false;
@@ -66,7 +75,11 @@ class ManagerDashboardController extends ChangeNotifier {
     revenue = null;
     revenueError = null;
     revenueLoading = true;
+    summary = null;
+    summaryError = null;
+    summaryLoading = true;
     emit();
+    final stats = loadSummary(value, current);
     try {
       final data = await api.revenue(value);
       if (active && version == current) revenue = data;
@@ -77,8 +90,27 @@ class ManagerDashboardController extends ChangeNotifier {
         emit();
       }
     } finally {
+      await stats;
       if (active && version == current) {
         revenueLoading = false;
+        emit();
+      }
+    }
+  }
+
+  Future<void> loadSummary(int days, int current) async {
+    try {
+      final data = await api.summary(days);
+      if (active && version == current) summary = data;
+    } on ApiException catch (e) {
+      if (active && version == current) {
+        summaryError = e.message;
+        accessFailure(e);
+        emit();
+      }
+    } finally {
+      if (active && version == current) {
+        summaryLoading = false;
         emit();
       }
     }

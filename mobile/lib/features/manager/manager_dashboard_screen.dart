@@ -30,7 +30,7 @@ class ManagerDashboardColors {
   // Nhãn bộ lọc đang chọn.
   static const filterText = AppColors.primaryDark;
   // Biểu tượng và số cảnh báo kho.
-  static const warning = AppColors.warning;
+  static const warning = Color.fromARGB(255, 195, 19, 19);
   // Nền biểu tượng cảnh báo kho.
   static const warningBackground = AppColors.warningBackground;
   // Thông báo lỗi.
@@ -82,44 +82,47 @@ class ManagerDashboardScreen extends StatelessWidget {
           const SizedBox(height: 8),
           const _Caption('Doanh thu và những mặt hàng cần theo dõi.'),
           const SizedBox(height: 24),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final entry in const {
+                7: 'Tuần',
+                30: 'Tháng',
+                90: '90 ngày',
+              }.entries)
+                ChoiceChip(
+                  label: Text(entry.value),
+                  labelStyle: TextStyle(
+                    color: _c(
+                      context,
+                      controller.days == entry.key
+                          ? ManagerDashboardColors.filterText
+                          : ManagerDashboardColors.caption,
+                    ),
+                  ),
+                  checkmarkColor: _c(
+                    context,
+                    ManagerDashboardColors.filterText,
+                  ),
+                  selected: controller.days == entry.key,
+                  selectedColor: _c(
+                    context,
+                    ManagerDashboardColors.filterBackground,
+                  ),
+                  onSelected: (_) => controller.loadRevenue(entry.key),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _OverviewStats(controller: controller),
+          const SizedBox(height: 24),
           _Panel(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const _Heading('Doanh thu', small: true),
                 const SizedBox(height: 16),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final entry in const {
-                      7: 'Tuần',
-                      30: 'Tháng',
-                      90: '90 ngày',
-                    }.entries)
-                      ChoiceChip(
-                        label: Text(entry.value),
-                        labelStyle: TextStyle(
-                          color: _c(
-                            context,
-                            controller.days == entry.key
-                                ? ManagerDashboardColors.filterText
-                                : ManagerDashboardColors.caption,
-                          ),
-                        ),
-                        checkmarkColor: _c(
-                          context,
-                          ManagerDashboardColors.filterText,
-                        ),
-                        selected: controller.days == entry.key,
-                        selectedColor: _c(
-                          context,
-                          ManagerDashboardColors.filterBackground,
-                        ),
-                        onSelected: (_) => controller.loadRevenue(entry.key),
-                      ),
-                  ],
-                ),
                 const SizedBox(height: 20),
                 if (controller.revenueLoading)
                   const _Loading('Đang tải doanh thu…'),
@@ -224,11 +227,6 @@ class ManagerDashboardScreen extends StatelessWidget {
                         child: _StockRow(item: item, asOf: data.asOf),
                       ),
                   ],
-                  const SizedBox(height: 12),
-                  OutlinedButton(
-                    onPressed: () => open(context, expiring),
-                    child: const Text('Xem danh sách đầy đủ'),
-                  ),
                 ],
               ),
             ),
@@ -238,6 +236,168 @@ class ManagerDashboardScreen extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _OverviewStats extends StatelessWidget {
+  const _OverviewStats({required this.controller});
+  final ManagerDashboardController controller;
+  @override
+  Widget build(BuildContext context) {
+    if (controller.summaryError != null) {
+      return _Error(
+        controller.summaryError!,
+        onRetry: () => controller.loadRevenue(controller.days),
+      );
+    }
+    final data = controller.summary;
+    final metrics = [
+      (
+        'Đơn hàng',
+        Icons.receipt_long_outlined,
+        data?.orders,
+        '${controller.days} ngày đã chọn',
+      ),
+      ('Khách hàng', Icons.people_outline, data?.customers, 'Tổng hiện có'),
+      (
+        'Sản phẩm thuốc',
+        Icons.medication_outlined,
+        data?.products,
+        'Trong danh mục nhà thuốc',
+      ),
+    ];
+    Widget metric(int index, {bool compact = false}) => _MetricCard(
+      label: metrics[index].$1,
+      icon: metrics[index].$2,
+      value: controller.summaryLoading ? '…' : '${metrics[index].$3 ?? '—'}',
+      caption: metrics[index].$4,
+      compact: compact,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (MediaQuery.textScalerOf(context).scale(16) > 24) {
+          return Column(
+            children: [
+              for (var i = 0; i < 3; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: metric(i),
+                ),
+            ],
+          );
+        }
+        if (constraints.maxWidth >= 620) {
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < 3; i++) ...[
+                  if (i > 0) const SizedBox(width: 12),
+                  Expanded(child: metric(i)),
+                ],
+              ],
+            ),
+          );
+        }
+        return Column(
+          children: [
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: metric(0)),
+                  const SizedBox(width: 12),
+                  Expanded(child: metric(1)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            metric(2, compact: true),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _MetricCard extends StatelessWidget {
+  const _MetricCard({
+    required this.label,
+    required this.icon,
+    required this.value,
+    required this.caption,
+    this.compact = false,
+  });
+  final String label, value, caption;
+  final IconData icon;
+  final bool compact;
+  @override
+  Widget build(BuildContext context) {
+    final number = Text(
+      value,
+      style: TextStyle(
+        fontSize: 28,
+        fontWeight: FontWeight.w600,
+        color: _c(context, ManagerDashboardColors.revenue),
+      ),
+    );
+    final title = Text(
+      label,
+      style: TextStyle(
+        fontSize: 14,
+        height: 1.5,
+        fontWeight: FontWeight.w600,
+        color: _c(context, ManagerDashboardColors.title),
+      ),
+    );
+    return Material(
+      color: _c(context, ManagerDashboardColors.surface),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: _c(context, ManagerDashboardColors.border)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: compact
+            ? Row(
+                children: [
+                  Icon(
+                    icon,
+                    color: _c(context, ManagerDashboardColors.revenue),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        title,
+                        const SizedBox(height: 4),
+                        _Caption(caption),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Flexible(child: number),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Icon(
+                    icon,
+                    size: 22,
+                    color: _c(context, ManagerDashboardColors.revenue),
+                  ),
+                  const SizedBox(height: 12),
+                  title,
+                  const SizedBox(height: 8),
+                  number,
+                  const SizedBox(height: 4),
+                  _Caption(caption),
+                ],
+              ),
+      ),
+    );
+  }
 }
 
 class _RevenueView extends StatelessWidget {
@@ -576,7 +736,23 @@ class _StockRow extends StatelessWidget {
                     if (item.batch != null)
                       _Caption('Lô ${item.batch}')
                     else
-                      _Caption('Ngưỡng tồn: ${item.threshold}'),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 4,
+                        children: [
+                          Text(
+                            'Tồn: ${item.quantity}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: _c(
+                                context,
+                                ManagerDashboardColors.warning,
+                              ),
+                            ),
+                          ),
+                          _Caption('Ngưỡng tồn: ${item.threshold}'),
+                        ],
+                      ),
                   ],
                 ),
               ),
@@ -588,24 +764,28 @@ class _StockRow extends StatelessWidget {
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: _c(context, ManagerDashboardColors.warningBackground),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  'Tồn: ${item.quantity}',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: _c(context, ManagerDashboardColors.warning),
+              if (item.expiry != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _c(
+                      context,
+                      ManagerDashboardColors.warningBackground,
+                    ),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    'Tồn: ${item.quantity}',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: _c(context, ManagerDashboardColors.warning),
+                    ),
                   ),
                 ),
-              ),
               if (item.expiry != null)
                 _Caption('HSD ${managerDateLabel(item.expiry!)}'),
               if (remaining != null)

@@ -60,6 +60,18 @@ class ManagerTransport extends AuthStubTransport {
     expect(headers['Authorization'], startsWith('Bearer '));
     expect(headers.containsKey('Cookie'), false);
     if (forbidden) return const ApiResponse(403, '{"code":"FORBIDDEN"}');
+    if (uri.path.endsWith('/summary')) {
+      return ApiResponse(
+        200,
+        jsonEncode({
+          'code': 'MANAGER_SUMMARY',
+          'orders': 12,
+          'customers': 45,
+          'products': 180,
+          'period': {'days': int.parse(uri.queryParameters['days']!)},
+        }),
+      );
+    }
     if (uri.path.endsWith('/revenue')) {
       final days = int.parse(uri.queryParameters['days']!);
       if (days == 7 && holdWeek != null) await holdWeek!.future;
@@ -190,6 +202,8 @@ void main() {
     expect(state.revenue, isNull);
     expect(state.revenueError, isNotNull);
     expect(state.stock[false]!.total, 27);
+    expect(state.summary!.customers, 45);
+    expect(state.summary!.products, 180);
     transport.forbidden = true;
     await state.loadStock(false);
     expect(state.stock, isEmpty);
@@ -308,6 +322,8 @@ void main() {
       picture.dispose();
     });
     await capture('manager-dashboard');
+    await tester.scrollUntilVisible(find.text('Doanh thu theo ngày'), 200);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Doanh thu theo ngày'));
     await tester.pumpAndSettle();
     await capture('manager-revenue-sheet');

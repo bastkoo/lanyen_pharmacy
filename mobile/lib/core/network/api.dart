@@ -12,6 +12,7 @@ import '../../models/employee_order.dart';
 import '../../models/employee_return.dart';
 import '../../models/counter_sale.dart';
 import '../../models/manager_dashboard.dart';
+import '../../models/manager_promotion.dart';
 import '../../models/chat.dart';
 import 'api_client.dart';
 import 'api_exception.dart';
@@ -22,6 +23,117 @@ import 'api_exception.dart';
 class ManagerApi {
   ManagerApi(this.auth);
   final AuthApi auth;
+  Future<PromotionProduct> promotionProduct(int promotionId, int productId) =>
+      _get(
+        'promotions/$promotionId/items/$productId',
+        {},
+        'PROMOTION_ITEM_FOUND',
+        (data) => PromotionProduct.fromJson(data['item']),
+      );
+  Future<PromotionPage<ManagerPromotion>> promotions(int page) => _get(
+    'promotions',
+    {'page': '$page', 'per_page': '20'},
+    'PROMOTIONS_LISTED',
+    (data) => PromotionPage.fromJson(
+      data,
+      (row, today) => ManagerPromotion.fromJson(row, today),
+    ),
+  );
+  Future<ManagerPromotion> promotion(int id) => _get(
+    'promotions/$id',
+    {},
+    'PROMOTION_FOUND',
+    (data) => ManagerPromotion.fromJson(
+      data['promotion'],
+      managerDate(data['as_of']),
+    ),
+  );
+  Future<PromotionPage<PromotionProduct>> promotionProducts({
+    int? promotionId,
+    int page = 1,
+    String search = '',
+  }) => _get(
+    promotionId == null
+        ? 'promotions/products'
+        : 'promotions/$promotionId/items',
+    {
+      'page': '$page',
+      'per_page': '12',
+      if (promotionId == null) 'search': search,
+    },
+    promotionId == null ? 'PROMOTION_PRODUCTS' : 'PROMOTION_ITEMS_LISTED',
+    (data) => PromotionPage.fromJson(
+      data,
+      (row, _) => PromotionProduct.fromJson(row),
+    ),
+  );
+  Future<Map<String, dynamic>> _promotionWrite(
+    String path,
+    String code,
+    Map<String, dynamic> body,
+  ) async {
+    Future<Map<String, dynamic>> send() =>
+        auth.client.post('mobile/manager/$path', body, authorized: true);
+    Map<String, dynamic> data;
+    try {
+      data = await send();
+    } on ApiException catch (e) {
+      if (e.status != 401 || e.code != 'TOKEN_EXPIRED') rethrow;
+      await auth.refresh();
+      data = await send();
+    }
+    if (data['code'] != code) throw const ApiException(ApiFailure.response);
+    return data;
+  }
+
+  Future<ManagerPromotion> savePromotion(
+    Map<String, dynamic> body, {
+    int? id,
+  }) async {
+    final data = await _promotionWrite(
+      id == null ? 'promotions' : 'promotions/$id/update',
+      id == null ? 'PROMOTION_CREATED' : 'PROMOTION_UPDATED',
+      body,
+    );
+    try {
+      return ManagerPromotion.fromJson(
+        data['promotion'],
+        managerDate(data['as_of']),
+      );
+    } on FormatException {
+      throw const ApiException(ApiFailure.response);
+    } on TypeError {
+      throw const ApiException(ApiFailure.response);
+    }
+  }
+
+  Future<void> savePromotionProduct(
+    int promotionId,
+    PromotionProduct product,
+    Map<String, dynamic> body, {
+    required bool updating,
+  }) async {
+    final data = await _promotionWrite(
+      updating
+          ? 'promotions/$promotionId/items/${product.id}/update'
+          : 'promotions/$promotionId/items',
+      updating ? 'PROMOTION_ITEM_UPDATED' : 'PROMOTION_ITEM_CREATED',
+      {...body, if (!updating) 'MaThuoc': product.id},
+    );
+    final item = data['item'];
+    if (item is! Map<String, dynamic> ||
+        item['MaThuoc'] != product.id ||
+        item['MaChuongTrinh'] != promotionId) {
+      throw const ApiException(ApiFailure.response);
+    }
+  }
+
+  Future<ManagerSummary> summary(int days) => _get(
+    'dashboard/summary',
+    {'days': '$days'},
+    'MANAGER_SUMMARY',
+    (data) => ManagerSummary.fromJson(data, days),
+  );
   Future<T> _get<T>(
     String path,
     Map<String, String> query,

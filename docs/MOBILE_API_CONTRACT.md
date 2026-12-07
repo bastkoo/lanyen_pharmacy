@@ -546,6 +546,7 @@ các API mới chỉ đọc và dùng lại dịch vụ Dashboard/Inventory củ
 | Method | Endpoint | Kết quả |
 |---|---|---|
 | GET | `/api/mobile/manager/dashboard/revenue?days=7` | `MANAGER_REVENUE`, items theo ngày, total chuỗi tiền, period; days nhận 7/30/90 |
+| GET | `/api/mobile/manager/dashboard/summary?days=7` | `MANAGER_SUMMARY`: orders theo kỳ 7/30/90 ngày như Web, customers tổng tài khoản vai trò khách hàng, products tổng danh mục thuốc, period |
 | GET | `/api/mobile/manager/inventory/low-stock` | `LOW_STOCK_LISTED`, items theo InventorySummarySchema, total/page/per_page/pages |
 | GET | `/api/mobile/manager/inventory/expiring` | `EXPIRING_BATCHES_LISTED`, items theo ExpirySchema, total/page/per_page/pages, as_of, days=30, status=expiring |
 
@@ -561,8 +562,39 @@ Không đổi schema/migration. Mọi phản hồi no-store/CORS theo cơ chế 
 Thanh dưới quản lý gồm Khuyến mãi – Dashboard – Tài khoản, mặc định Dashboard.
 Biểu đồ Flutter không thêm dependency, có bảng doanh thu từng ngày để đọc chính
 xác và hỗ trợ tiếp cận. Bảng mở từ dưới lên, mặc định 65% và tối đa 90% chiều cao,
-có thể kéo/đóng, danh sách ngày cuộn độc lập. Chức năng tạo chương trình khuyến mãi chưa được triển khai
-trong đợt xây Dashboard này; Tài khoản tái sử dụng màn hình chung.
+có thể kéo/đóng, danh sách ngày cuộn độc lập. Tài khoản tái sử dụng màn hình chung.
+
+### Khuyến mãi quản lý Mobile — 07/12/2026
+
+API JWT role 2 dùng lại service/schema khuyến mãi Web theo phê duyệt, không đổi
+database hoặc quy tắc giảm giá. Prefix `/api/mobile/manager`:
+
+| Method | Đường dẫn | Kết quả |
+|---|---|---|
+| GET | `/promotions` | PROMOTIONS_LISTED, items/page/pages/total/as_of |
+| POST | `/promotions` | PROMOTION_CREATED, promotion/as_of (201) |
+| GET | `/promotions/{id}` | PROMOTION_FOUND, promotion/as_of |
+| POST | `/promotions/{id}/update` | PROMOTION_UPDATED, promotion/as_of |
+| GET | `/promotions/products` | PROMOTION_PRODUCTS, danh sách thuốc |
+| GET | `/promotions/{id}/items` | PROMOTION_ITEMS_LISTED, thuốc đã chọn |
+| GET | `/promotions/{id}/items/{productId}` | PROMOTION_ITEM_FOUND, item/as_of |
+| POST | `/promotions/{id}/items` | PROMOTION_ITEM_CREATED (201) |
+| POST | `/promotions/{id}/items/{productId}/update` | PROMOTION_ITEM_UPDATED |
+
+Danh sách chương trình dùng page/per_page tối đa 50; thuốc dùng ProductQuerySchema,
+thuốc đã chọn dùng page/per_page. Trạng thái dựa vào ngày máy chủ as_of: trước ngày
+bắt đầu là sắp diễn ra, sau ngày kết thúc là hết hạn, còn lại đang diễn ra.
+
+Chương trình gửi TenChuongTrinh/NgayBatDau/NgayKetThuc. Thuốc gửi LoaiGiamGia
+(boolean, true là phần trăm), GiaTriGiam (number), SoLuong (integer); thêm mới gửi
+MaThuoc. Phần trăm nguyên 1–100; tiền giảm tối đa hai chữ số thập phân; số lượng 0
+được giữ theo nghiệp vụ Web. Không giới hạn quota theo tồn kho. Metadata bổ sung
+HinhAnh, TongSoLuongTon, TonConHan, HanGanNhat; HSD gần nhất chỉ lấy lô còn tồn,
+còn hạn theo ngày máy chủ. Không thay dữ liệu trả về của API Web.
+
+Giao diện có vùng Chọn thuốc và Đã chọn; dấu cộng mở bottom sheet cấu hình.
+Đọc lại cấu hình trước khi thêm/sửa. Không tự gửi lại mutation khi mất phản hồi;
+người dùng đóng và tải lại để kiểm tra trước khi tiếp tục.
 
 ## Bán tại quầy cho nhân viên Mobile — 06/12/2026
 
