@@ -55,8 +55,9 @@ def payload(schema):
 
 @mobile_manager_bp.get('/promotions')
 def promotion_list():
-    return jsonify(code='PROMOTIONS_LISTED', as_of=inventory_service.current_date().isoformat(),
-                   **promotion_service.list_promotions(**query(PageQuery)))
+    today = inventory_service.current_date()
+    return jsonify(code='PROMOTIONS_LISTED', as_of=today.isoformat(),
+                   **promotion_service.list_promotions(**query(PageQuery), today=today))
 
 
 @mobile_manager_bp.post('/promotions')

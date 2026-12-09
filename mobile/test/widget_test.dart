@@ -193,7 +193,23 @@ void main() {
         expect(find.byKey(const ValueKey('otp-input')), findsOneWidget);
         await submit(tester, 'otp-input', '123456');
         expect(controller.user!.role.value, role);
-        expect(find.text('Xin chào, Nguyễn An'), findsOneWidget);
+        if (role == 2) {
+          expect(find.byKey(const ValueKey('manager-shell')), findsOneWidget);
+          await tester.tap(find.byKey(const ValueKey('manager-tab-2')));
+          await tester.pumpAndSettle();
+          await tester.scrollUntilVisible(
+            find.text('Đăng xuất'),
+            300,
+            scrollable: find
+                .descendant(
+                  of: find.byKey(const ValueKey('customer-account')),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          );
+        } else {
+          expect(find.text('Xin chào, Nguyễn An'), findsOneWidget);
+        }
         if (role == 0 || role == 1) {
           await tester.tap(
             find.byKey(

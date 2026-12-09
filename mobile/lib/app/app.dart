@@ -67,7 +67,7 @@ class _PharmacyAppState extends State<PharmacyApp> with WidgetsBindingObserver {
     child: ListenableBuilder(
       listenable: _preferences,
       builder: (context, _) => MaterialApp(
-        title: 'Lan Yến Pharmacy',
+        title: 'Lan Yến',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,

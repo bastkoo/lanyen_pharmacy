@@ -111,6 +111,8 @@ class _EmployeeOrderDetailScreenState extends State<EmployeeOrderDetailScreen> {
     final approved = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         title: Text('$label ${order.reference}?'),
         content: SingleChildScrollView(
           child: Text(
@@ -122,13 +124,43 @@ class _EmployeeOrderDetailScreenState extends State<EmployeeOrderDetailScreen> {
           ),
         ),
         actions: [
-          TextButton(
-            onPressed: () => finish(context, false),
-            child: const Text('Quay lại'),
-          ),
-          FilledButton(
-            onPressed: () => finish(context, true),
-            child: Text(label),
+          Row(
+            children: [
+              Expanded(
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 12,
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onPressed: () => finish(context, false),
+                  child: const Text('Quay lại', textAlign: TextAlign.center),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 12,
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onPressed: () => finish(context, true),
+                  child: Text('Xác nhận', textAlign: TextAlign.center),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -523,6 +555,14 @@ class _OrderActions extends StatelessWidget {
                               ),
                               style: OutlinedButton.styleFrom(
                                 minimumSize: const Size(0, 48),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 10,
+                                ),
+                                textStyle: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
                                 foregroundColor: AppColors.resolve(
                                   context,
                                   EmployeeOrderDetailColors.readError,
@@ -539,6 +579,14 @@ class _OrderActions extends StatelessWidget {
                               ),
                               style: FilledButton.styleFrom(
                                 minimumSize: const Size(0, 48),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 10,
+                                ),
+                                textStyle: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                               onPressed: busy || blocked ? null : onUpdate,
                               icon: Icon(
@@ -552,18 +600,6 @@ class _OrderActions extends StatelessWidget {
                               ),
                             ),
                         ];
-                        if (MediaQuery.textScalerOf(context).scale(16) > 24 ||
-                            constraints.maxWidth < 330) {
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (var i = 0; i < buttons.length; i++) ...[
-                                if (i > 0) const SizedBox(height: 8),
-                                buttons[i],
-                              ],
-                            ],
-                          );
-                        }
                         return Row(
                           children: [
                             for (var i = 0; i < buttons.length; i++) ...[

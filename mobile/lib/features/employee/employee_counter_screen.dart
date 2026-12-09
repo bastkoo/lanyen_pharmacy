@@ -45,6 +45,12 @@ class CounterColors {
   static const coinForeground = AppColors.warning;
   // Nền khung ảnh và thông tin quy cách.
   static const productBackground = AppColors.background;
+  // Nền tổng tiền cần thu sau khi áp dụng ưu đãi và xu.
+  static const paymentTotalBackground = AppColors.primaryLight;
+  // Nhãn tổng tiền cần thanh toán.
+  static const paymentTotalLabel = AppColors.primaryDark;
+  // Số tiền cuối cùng cần thu.
+  static const paymentTotalValue = AppColors.primaryDark;
 }
 
 Color _c(BuildContext context, Color color) =>
@@ -196,6 +202,9 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         title: Text(
           controller.method == 0
               ? 'Xác nhận đã thu tiền mặt?'
@@ -207,27 +216,49 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
               : 'Đơn được lưu ở trạng thái chờ thanh toán. Chỉ giao thuốc sau khi máy chủ xác nhận thanh toán và hoàn thành đơn.',
         ),
         actions: [
-          TextButton(
-            style: const ButtonStyle(
-              shape: WidgetStatePropertyAll(
-                RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(24)),
+          Row(
+            children: [
+              Expanded(
+                child: TextButton(
+                  style: const ButtonStyle(
+                    padding: WidgetStatePropertyAll(
+                      EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                    ),
+                    textStyle: WidgetStatePropertyAll(
+                      TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                    ),
+                    shape: WidgetStatePropertyAll(
+                      RoundedRectangleBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(24)),
+                      ),
+                    ),
+                  ),
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const Text('Quay lại', textAlign: TextAlign.center),
                 ),
               ),
-            ),
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Quay lại'),
-          ),
-          FilledButton(
-            style: const ButtonStyle(
-              shape: WidgetStatePropertyAll(
-                RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(24)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton(
+                  style: const ButtonStyle(
+                    minimumSize: WidgetStatePropertyAll(Size(0, 48)),
+                    padding: WidgetStatePropertyAll(
+                      EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                    ),
+                    textStyle: WidgetStatePropertyAll(
+                      TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                    ),
+                    shape: WidgetStatePropertyAll(
+                      RoundedRectangleBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(24)),
+                      ),
+                    ),
+                  ),
+                  onPressed: () => Navigator.pop(context, true),
+                  child: const Text('Xác nhận', textAlign: TextAlign.center),
                 ),
               ),
-            ),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Xác nhận tạo đơn'),
+            ],
           ),
         ],
       ),
@@ -536,7 +567,7 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
       const _Title('Khách mua hàng'),
       const SizedBox(height: 8),
       const _Note(
-        'Tra cứu bằng số điện thoại để ghi nhận đơn và điểm đúng người mua.',
+        'Tra cứu bằng số điện thoại để ghi nhận đơn và xu đúng người mua.',
       ),
       const SizedBox(height: 24),
       if (customer == null)
@@ -745,8 +776,8 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
               const SizedBox(height: 8),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Dùng điểm tích lũy'),
-                subtitle: Text('Hiện có ${state.customer!.points} điểm'),
+                title: const Text('Dùng xu tích lũy'),
+                subtitle: const Text('Áp dụng xu vào đơn hàng này'),
                 value: state.redeem,
                 onChanged: state.editable
                     ? (value) {
@@ -784,37 +815,7 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
         ),
       ),
       const SizedBox(height: 16),
-      if (quote != null)
-        _Panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const _Note('Tổng cần thanh toán'),
-              Text(
-                formatVnd(quote.total),
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w600,
-                  color: _c(context, CounterColors.amount),
-                ),
-              ),
-              const SizedBox(height: 12),
-              _Note('Giá gốc: ${formatVnd(quote.original)}'),
-              const SizedBox(height: 8),
-              _Note('Tổng giảm: ${formatVnd(quote.original - quote.total)}'),
-              const SizedBox(height: 16),
-              Divider(height: 1, color: _c(context, CounterColors.border)),
-              const SizedBox(height: 16),
-              _Note(
-                'Điểm sử dụng: ${quote.used} · Điểm sẽ cộng: ${quote.earned}',
-              ),
-              const SizedBox(height: 8),
-              const _Note(
-                'Giá, ưu đãi và điểm được máy chủ kiểm tra khi tạo đơn.',
-              ),
-            ],
-          ),
-        ),
+      if (quote != null) _PaymentSummary(quote: quote),
       if (quote == null && state.submitted == null)
         OutlinedButton(
           style: const ButtonStyle(
@@ -1418,6 +1419,113 @@ class _CustomerIdentity extends StatelessWidget {
             ),
           ],
         );
+}
+
+// Tách tiền thuốc, tổng giảm và xu để nhân viên đối chiếu trước khi thu tiền.
+class _PaymentSummary extends StatelessWidget {
+  const _PaymentSummary({required this.quote});
+  final CounterQuote quote;
+  @override
+  Widget build(BuildContext context) => _Panel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _Title('Tóm tắt thanh toán'),
+        const SizedBox(height: 16),
+        _PaymentAmountLine(
+          label: 'Tiền thuốc',
+          value: formatVnd(quote.original),
+        ),
+        const SizedBox(height: 8),
+        _PaymentAmountLine(
+          label: 'Tổng giảm',
+          value: formatVnd(quote.original - quote.total),
+        ),
+        const SizedBox(height: 16),
+        Divider(height: 1, color: _c(context, CounterColors.border)),
+        const SizedBox(height: 16),
+        _PaymentCoinLine(label: 'Xu sử dụng', value: quote.used),
+        const SizedBox(height: 12),
+        _PaymentCoinLine(label: 'Xu sẽ nhận', value: quote.earned),
+        const SizedBox(height: 20),
+        Container(
+          key: const ValueKey('counter-payment-total'),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: _c(context, CounterColors.paymentTotalBackground),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Tổng cần thanh toán',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: _c(context, CounterColors.paymentTotalLabel),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                formatVnd(quote.total),
+                style: TextStyle(
+                  fontSize: 28,
+                  height: 1.3,
+                  fontWeight: FontWeight.w600,
+                  color: _c(context, CounterColors.paymentTotalValue),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        const _Note('Giá, ưu đãi và xu được kiểm tra lại khi tạo đơn.'),
+      ],
+    ),
+  );
+}
+
+class _PaymentAmountLine extends StatelessWidget {
+  const _PaymentAmountLine({required this.label, required this.value});
+  final String label, value;
+  @override
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    spacing: 12,
+    runSpacing: 4,
+    children: [
+      _Note(label),
+      Text(
+        value,
+        style: TextStyle(
+          fontWeight: FontWeight.w600,
+          color: _c(context, CounterColors.title),
+        ),
+      ),
+    ],
+  );
+}
+
+class _PaymentCoinLine extends StatelessWidget {
+  const _PaymentCoinLine({required this.label, required this.value});
+  final String label;
+  final BigInt value;
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const SizedBox(
+        width: 24,
+        height: 24,
+        child: FittedBox(child: AccountCoin()),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: _PaymentAmountLine(label: label, value: '$value xu'),
+      ),
+    ],
+  );
 }
 
 class _CoinBalance extends StatelessWidget {

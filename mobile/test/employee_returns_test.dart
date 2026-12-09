@@ -303,7 +303,7 @@ void main() {
     await tester.tap(find.text('Đã đổi trả'));
     await tester.pumpAndSettle();
     expect(find.text('Đổi trả'), findsOneWidget);
-    await tester.tap(find.text('#10'));
+    await tester.tap(find.text('Đơn hàng #10'));
     await tester.pumpAndSettle();
     await capture('employee-return-detail');
     expect(find.text('Đơn #10'), findsOneWidget);
@@ -342,7 +342,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('#10'));
+      await tester.tap(find.text('Đơn hàng #10'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.text('Chọn số lượng trả'), 250);
       await tester.pumpAndSettle();

@@ -584,6 +584,10 @@ database hoặc quy tắc giảm giá. Prefix `/api/mobile/manager`:
 Danh sách chương trình dùng page/per_page tối đa 50; thuốc dùng ProductQuerySchema,
 thuốc đã chọn dùng page/per_page. Trạng thái dựa vào ngày máy chủ as_of: trước ngày
 bắt đầu là sắp diễn ra, sau ngày kết thúc là hết hạn, còn lại đang diễn ra.
+Danh sách quản lý sắp xếp trước phân trang: đang/sắp diễn ra chung một nhóm,
+ngày bắt đầu gần ngày máy chủ nhất trước (khoảng cách tuyệt đối); đã kết thúc
+luôn ở sau, ngày kết thúc mới nhất trước. Khi trùng, ngày bắt đầu rồi mã chương
+trình giảm dần giúp thứ tự ổn định. Thứ tự danh sách quản lý Web giữ nguyên.
 
 Chương trình gửi TenChuongTrinh/NgayBatDau/NgayKetThuc. Thuốc gửi LoaiGiamGia
 (boolean, true là phần trăm), GiaTriGiam (number), SoLuong (integer); thêm mới gửi

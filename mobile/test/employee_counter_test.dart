@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lan_yen_pharmacy/app/app.dart';
 import 'package:lan_yen_pharmacy/core/network/api_client.dart';
 import 'package:lan_yen_pharmacy/core/theme/app_theme.dart';
 import 'package:lan_yen_pharmacy/features/employee/employee_counter_controller.dart';
@@ -142,6 +143,32 @@ class CounterTransport extends AuthStubTransport {
 }
 
 void main() {
+  testWidgets('Android mở bàn phím nhập SĐT trong app đầy đủ', (tester) async {
+    tester.view.physicalSize = const Size(720, 1600);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+    final auth = testController(CounterTransport());
+    addTearDown(auth.dispose);
+    await loginFixture(auth);
+    await tester.pumpWidget(PharmacyApp(controller: auth));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('employee-tab-2')));
+    await tester.pumpAndSettle();
+    final field = find.byType(TextField).first;
+    await tester.tap(field);
+    await tester.showKeyboard(field);
+    for (final inset in [100.0, 300.0, 600.0, 0.0]) {
+      tester.view.viewInsets = FakeViewPadding(bottom: inset);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+    await tester.enterText(field, '0900000000');
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
   testWidgets(
     'Tạo QR tự mở liên kết, dấu cộng tạo đơn mới và không còn nút cuối',
     (tester) async {
@@ -178,7 +205,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Tạo đơn chờ chuyển khoản'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Xác nhận tạo đơn'));
+      await tester.tap(find.text('Xác nhận'));
       await tester.pumpAndSettle();
       expect(opened!.path, '/api/mobile/checkout/payment');
       expect(find.text('Tạo đơn khác'), findsNothing);
@@ -465,6 +492,39 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Kiểm tra & thanh toán'), findsOneWidget);
       expect(tester.takeException(), isNull);
+      for (final method in [0, 1]) {
+        controller.paymentMethod(method);
+        await controller.pricing();
+        await tester.pumpAndSettle();
+        final create = find.text(
+          method == 0
+              ? 'Đã thu tiền · Hoàn thành đơn'
+              : 'Tạo đơn chờ chuyển khoản',
+        );
+        await tester.scrollUntilVisible(
+          create,
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(create);
+        await tester.pumpAndSettle();
+        final back = find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.widgetWithText(TextButton, 'Quay lại'),
+        );
+        final confirm = find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(FilledButton),
+        );
+        expect(
+          tester.getCenter(back).dy,
+          closeTo(tester.getCenter(confirm).dy, 1),
+        );
+        expect(tester.takeException(), isNull);
+        await tester.tap(back);
+        await tester.pumpAndSettle();
+        expect(controller.order, isNull);
+      }
     });
   }
 
@@ -515,6 +575,14 @@ void main() {
         await controller.create();
       }
       await tester.pumpAndSettle();
+      if (step == 2) {
+        await tester.scrollUntilVisible(
+          find.text('Tóm tắt thanh toán'),
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+      }
       await tester.runAsync(() async {
         final boundary =
             key.currentContext!.findRenderObject()! as RenderRepaintBoundary;

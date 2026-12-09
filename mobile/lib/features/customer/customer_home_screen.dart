@@ -1310,9 +1310,13 @@ class _CategoriesSection extends StatelessWidget {
       else
         LayoutBuilder(
           builder: (context, constraints) {
+            // Android có thể layout route tạm ẩn với chiều rộng 0 khi mở bàn phím.
+            // Không trừ khoảng cách cột khi không còn diện tích để dựng danh mục.
+            if (constraints.maxWidth <= 0) return const SizedBox.shrink();
             final columns = constraints.maxWidth > 560
                 ? 3
-                : MediaQuery.textScalerOf(context).scale(16) > 24
+                : constraints.maxWidth < 160 ||
+                      MediaQuery.textScalerOf(context).scale(16) > 24
                 ? 1
                 : 2;
             final width = (constraints.maxWidth - (columns - 1) * 12) / columns;

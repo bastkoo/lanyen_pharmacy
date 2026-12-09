@@ -855,20 +855,40 @@ class _MessageBubble extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: busy ? null : onAdd,
-                      icon: const Icon(Icons.add_shopping_cart, size: 18),
-                      label: const Text('Thêm vào giỏ'),
-                    ),
-                    FilledButton(
-                      onPressed: busy ? null : onBuy,
-                      child: const Text('Mua ngay'),
-                    ),
-                  ],
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: busy ? null : onAdd,
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 36),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          textStyle: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        icon: const Icon(Icons.add_shopping_cart, size: 14),
+                        label: const Text('Thêm vào giỏ'),
+                      ),
+                      FilledButton(
+                        onPressed: busy ? null : onBuy,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 36),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          textStyle: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        child: const Text('Mua ngay'),
+                      ),
+                    ],
+                  ),
                 ),
               ],
               const SizedBox(height: 8),

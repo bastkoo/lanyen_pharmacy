@@ -341,33 +341,21 @@ class _OrderTile extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _TileIcon(
-              icon: Icons.receipt_long_outlined,
-              background: EmployeeReturnsColors.orderIconBackground,
-              foreground: EmployeeReturnsColors.orderIcon,
-            ),
-            const SizedBox(width: 12),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const _Caption('Đơn hàng'),
-                  Text(
-                    order.reference,
-                    style: TextStyle(
-                      fontSize: 20,
-                      height: 1.3,
-                      fontWeight: FontWeight.w600,
-                      color: _color(context, EmployeeReturnsColors.title),
-                    ),
-                  ),
-                ],
+              child: Text(
+                'Đơn hàng ${order.reference}',
+                style: TextStyle(
+                  fontSize: 16,
+                  height: 1.5,
+                  fontWeight: FontWeight.w600,
+                  color: _color(context, EmployeeReturnsColors.title),
+                ),
               ),
             ),
+            const SizedBox(width: 12),
+            Flexible(child: _OrderStatus(order: order)),
           ],
         ),
-        const SizedBox(height: 16),
-        _OrderStatus(order: order),
         const SizedBox(height: 20),
         _Metadata(
           icon: Icons.person_outline,
@@ -457,18 +445,54 @@ class _EmployeeReturnDetailScreenState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         title: const Text('Đổi trả toàn bộ sản phẩm?'),
         content: const Text(
           'Tiếp nhận toàn bộ số lượng còn lại của từng món. Hệ thống xử lý lần lượt và sẽ dừng nếu có lỗi; các món đã thành công vẫn được ghi nhận.',
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Quay lại'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Xác nhận trả toàn bộ'),
+          Row(
+            children: [
+              Expanded(
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 12,
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const Text('Quay lại', textAlign: TextAlign.center),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 12,
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onPressed: () => Navigator.pop(context, true),
+                  child: const Text(
+                    'Xác nhận trả toàn bộ',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -903,8 +927,9 @@ class _HistoryEntry extends StatelessWidget {
 
 // Ảnh có nguồn từ API; ảnh lỗi hoặc thiếu có trạng thái thay thế rõ ràng.
 class _ProductImage extends StatelessWidget {
-  const _ProductImage({required this.item});
+  const _ProductImage({required this.item, this.size = 88});
   final OrderLine item;
+  final double size;
   @override
   Widget build(BuildContext context) {
     final uri = Uri.tryParse(item.image);
@@ -918,8 +943,8 @@ class _ProductImage extends StatelessWidget {
     );
     return Container(
       key: ValueKey('return-product-image-${item.id}'),
-      width: 88,
-      height: 88,
+      width: size,
+      height: size,
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: EmployeeReturnsColors.productImageBackground,
@@ -988,22 +1013,15 @@ class _ProductIdentity extends StatelessWidget {
     );
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < 280 ||
-            MediaQuery.textScalerOf(context).scale(16) > 22) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _ProductImage(item: item),
-              const SizedBox(height: 16),
-              description,
-            ],
-          );
-        }
+        // Giữ ảnh và thông tin cùng hàng; dành thêm chỗ cho chữ khi màn hình hẹp.
+        final compact =
+            constraints.maxWidth < 280 ||
+            MediaQuery.textScalerOf(context).scale(16) > 22;
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _ProductImage(item: item),
-            const SizedBox(width: 16),
+            _ProductImage(item: item, size: compact ? 64 : 88),
+            SizedBox(width: compact ? 12 : 16),
             Expanded(child: description),
           ],
         );

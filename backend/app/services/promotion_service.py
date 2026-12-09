@@ -40,8 +40,11 @@ def require_promotion(promotion_id, for_update=False):
 
 
 @database_operation
-def list_promotions(page, per_page):
-    items, total = promotions.list_promotions(page, per_page)
+def list_promotions(page, per_page, today=None):
+    if today is None:
+        items, total = promotions.list_promotions(page, per_page)
+    else:
+        items, total = promotions.list_promotions(page, per_page, today=today)
     return dict(items=PromotionSchema(many=True).dump(items), page=page, per_page=per_page,
                 total=total, pages=(total + per_page - 1) // per_page)
 

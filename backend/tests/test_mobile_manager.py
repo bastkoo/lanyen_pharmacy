@@ -7,6 +7,38 @@ from tests import test_mobile_employee_orders as fixtures
 class MobileManagerTests(unittest.TestCase):
     mock = fixtures.MobileEmployeeOrderTests.mock
 
+    def test_promotion_order_uses_server_day_before_pagination(self):
+        from datetime import date
+        today = date(2026, 12, 9)
+        self.mock('app.services.inventory_service.current_date', return_value=today)
+        listing = self.mock('app.services.promotion_service.list_promotions', return_value={
+            'items': [], 'page': 2, 'per_page': 5, 'total': 0, 'pages': 0})
+        result = self.client.get('/api/mobile/manager/promotions?page=2', headers=self.headers)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.json['as_of'], today.isoformat())
+        listing.assert_called_once_with(page=2, per_page=5, today=today)
+
+    def test_promotion_repository_orders_globally_and_keeps_web_order(self):
+        from datetime import date
+        from unittest.mock import MagicMock
+        from sqlalchemy.dialects import postgresql
+        from app.repositories import chuong_trinh_khuyen_mai_repository as repository
+        execute = self.mock('sqlalchemy.orm.Session.execute')
+        execute.return_value = MagicMock()
+        with self.app.app_context():
+            repository.list_promotions(2, 5, today=date(2026, 12, 9))
+            statement = execute.call_args.args[0]
+            sql = str(statement.compile(dialect=postgresql.dialect(), compile_kwargs={'literal_binds': True}))
+            self.assertIn('abs("ChuongTrinhKhuyenMai"."NgayBatDau" - \'2026-12-09\')', sql)
+            self.assertIn('"NgayKetThuc" < \'2026-12-09\'', sql)
+            self.assertIn('THEN 1 ELSE 0 END', sql)
+            self.assertIn('"NgayKetThuc" END DESC', sql)
+            self.assertIn('LIMIT 5 OFFSET 5', sql)
+            repository.list_promotions(1, 5)
+            web_sql = str(execute.call_args.args[0])
+            self.assertNotIn('CASE', web_sql)
+            self.assertNotIn('abs(', web_sql)
+
     def setUp(self):
         fixtures.MobileEmployeeOrderTests.setUp(self)
         self.user.VaiTro = 2

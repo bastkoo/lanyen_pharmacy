@@ -75,6 +75,41 @@ AuthStubTransport catalogFixture() {
 }
 
 void main() {
+  testWidgets(
+    'Danh mục không tạo chiều rộng âm khi route Android tạm có width 0',
+    (tester) async {
+      final auth = testController(catalogFixture());
+      addTearDown(auth.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: AppRouter(controller: auth),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final section = find.byWidgetPredicate(
+        (widget) => widget.runtimeType.toString() == '_CategoriesSection',
+      );
+      await tester.scrollUntilVisible(
+        section,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      final layout = tester.widget<LayoutBuilder>(
+        find.descendant(of: section, matching: find.byType(LayoutBuilder)),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: Center(child: SizedBox(width: 0, child: layout)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
   test('Nhãn ưu đãi theo loại Backend, không suy giảm tiền ra tỷ lệ', () {
     final percent = {
       ...productFixture(1),
