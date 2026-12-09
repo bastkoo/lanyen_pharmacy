@@ -1,6 +1,8 @@
 import { getDashboardSummary, getRecentOrders, getProductCount, getLowStock, getExpiringBatches, getRevenue } from '../api/manager.js';
 import { formatCount, formatVnd, formatStoredDate } from '../utils/dashboard-format.js';
 import { renderRevenueChart } from '../components/revenue-chart.js';
+import { getProduct } from '../api/products.js';
+import { validHttps } from '../utils/product-validation.js';
 
 const el = (tag, text, className) => {
     const node = document.createElement(tag);
@@ -13,6 +15,7 @@ const accessErrors = new Set(['UNAUTHENTICATED', 'ACCOUNT_LOCKED', 'FORBIDDEN'])
 export function setupDashboard({ root, onAccessError }) {
     const $ = id => root.querySelector(`#${id}`);
     let active = false, generation = 0, controller;
+    let productImages = new Map();
     const keys = ['summary', 'products', 'revenue', 'orders', 'low-stock', 'expiring'];
     const metrics = { summary: ['kpi-revenue', 'kpi-orders', 'kpi-customers'], products: ['kpi-products'],
         'low-stock': ['kpi-low-stock'], expiring: ['kpi-expiring'], revenue: [], orders: [] };
@@ -50,24 +53,54 @@ export function setupDashboard({ root, onAccessError }) {
             row.append(el('th', String(index + 1)), el('td', formatStoredDate(order.NgayDat, true)), el('td', formatVnd(order.TongThanhToan), 'dashboard-money'));
             row.firstChild.scope = 'row';
             const status = el('td');
-            const className = order.TrangThaiDonHang === 3 ? 'manager-badge--success' :
-                [0, 5].includes(order.TrangThaiDonHang) ? 'manager-badge--warning' : '';
-            status.append(el('span', order.TenTrangThai, `manager-badge ${className}`)); row.append(status); body.append(row);
+            const badge = el('span', order.TenTrangThai, 'manager-badge dashboard-order-status');
+            badge.dataset.status = String(order.TrangThaiDonHang);
+            status.append(badge); row.append(status); body.append(row);
         }
         state('orders', data.items.length ? 'ready' : 'empty', 'Chưa có đơn hàng trong khoảng thời gian này.');
     }
 
-    function renderAlerts(key, data) {
+    // Dùng API thuốc hiện có, chia sẻ ảnh giữa hai danh sách trong cùng lần tải.
+    function alertImage(item, attempt, signal) {
+        const frame = el('div', 'Chưa có ảnh', 'dashboard-alert-image');
+        frame.setAttribute('role', 'img'); frame.setAttribute('aria-label', `Chưa có ảnh ${item.TenThuoc}`);
+        const display = url => {
+            if (!active || attempt !== generation || signal.aborted || !frame.isConnected || !url || !validHttps(url)) return;
+            const image = el('img'); image.alt = ''; image.width = 64; image.height = 64;
+            image.loading = 'lazy'; image.decoding = 'async'; image.referrerPolicy = 'no-referrer';
+            image.addEventListener('error', () => {
+                frame.replaceChildren(document.createTextNode('Chưa có ảnh'));
+                frame.setAttribute('aria-label', `Chưa có ảnh ${item.TenThuoc}`);
+            }, { once: true });
+            image.src = url; frame.replaceChildren(image);
+            frame.setAttribute('aria-label', `Ảnh ${item.TenThuoc}`);
+        };
+        if (item.HinhAnh) queueMicrotask(() => display(item.HinhAnh));
+        else if (Number.isSafeInteger(item.MaThuoc) && item.MaThuoc > 0) {
+            if (!productImages.has(item.MaThuoc)) productImages.set(item.MaThuoc,
+                getProduct(item.MaThuoc, { signal }).then(data =>
+                    data.product?.MaThuoc === item.MaThuoc ? data.product.HinhAnh : null));
+            productImages.get(item.MaThuoc).then(display).catch(error => {
+                if (active && attempt === generation && !signal.aborted && accessErrors.has(error.code)) onAccessError(error);
+            });
+        }
+        return frame;
+    }
+
+    function renderAlerts(key, data, attempt, signal) {
         if (!Array.isArray(data.items)) throw new Error('INVALID_RESPONSE');
         const count = formatCount(data.total);
         $(key === 'low-stock' ? 'kpi-low-stock' : 'kpi-expiring').textContent = count;
         const list = $(key === 'low-stock' ? 'low-stock-list' : 'expiring-list'); list.replaceChildren();
         for (const item of data.items) {
-            const row = el('li'); row.append(el('strong', item.TenThuoc));
-            row.append(el('span', `Mã vạch: ${item.MaVach || 'Chưa có'}`, 'dashboard-alert-meta'));
+            const row = el('li');
+            const details = el('div', undefined, 'dashboard-alert-details');
+            row.append(alertImage(item, attempt, signal), details);
+            details.append(el('strong', item.TenThuoc));
+            details.append(el('span', `Mã vạch: ${item.MaVach || 'Chưa có'}`, 'dashboard-alert-meta'));
             if (key === 'low-stock') {
-                row.append(el('span', `Tồn ${formatCount(item.TongSoLuongTon)} · Ngưỡng ${formatCount(item.NguongTonKho)}`));
-            } else row.append(el('span', `Lô ${item.SoLoSanXuat} · HSD ${formatStoredDate(item.HanSuDung)}`),
+                details.append(el('span', `Tồn ${formatCount(item.TongSoLuongTon)} · Ngưỡng ${formatCount(item.NguongTonKho)}`));
+            } else details.append(el('span', `Lô ${item.SoLoSanXuat} · HSD ${formatStoredDate(item.HanSuDung)}`),
                 el('span', `Còn ${formatCount(item.SoLuongTon)} đơn vị nhỏ nhất`, 'dashboard-alert-meta'));
             list.append(row);
         }
@@ -88,7 +121,7 @@ export function setupDashboard({ root, onAccessError }) {
             if (key === 'summary') renderSummary(data);
             else if (key === 'products') $('kpi-products').textContent = formatCount(data.total);
             else if (key === 'orders') { renderOrders(data); return; }
-            else if (key === 'low-stock' || key === 'expiring') { renderAlerts(key, data); return; }
+            else if (key === 'low-stock' || key === 'expiring') { renderAlerts(key, data, attempt, signal); return; }
             else {
                 if (!data.has_data) { state(key, 'empty', 'Chưa ghi nhận doanh thu từ đơn hoàn thành và đã thanh toán trong khoảng này.'); return; }
                 renderRevenueChart($('revenue-chart'), data);
@@ -105,6 +138,7 @@ export function setupDashboard({ root, onAccessError }) {
     async function load() {
         if (!active) return;
         controller?.abort(); controller = new AbortController();
+        productImages = new Map();
         $('dashboard-period').textContent = '';
         const attempt = ++generation;
         $('dashboard-refresh').disabled = true;

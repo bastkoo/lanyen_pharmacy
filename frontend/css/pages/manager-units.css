@@ -1,18 +1,25 @@
-.units-layout { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: var(--manager-space-6); align-items: start; }
+.units-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--manager-space-6); align-items: start; }
 .units-layout > * { min-width: 0; }
 .units-picker { padding: var(--manager-space-4); }
 .units-picker h2 { font-size: var(--manager-section); margin-bottom: var(--manager-space-4); }
 .units-picker form { display: grid; gap: var(--manager-space-2); }
 .units-picker .categories-input { min-width: 0; }
+.units-picker-control { position: relative; }
+.units-picker-control > label { display: block; margin-bottom: 8px; }
+#units-search { width: 100%; min-height: 48px; }
+.units-picker-panel { position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 5; padding: 16px; border: 1px solid var(--manager-border); border-radius: var(--manager-radius-lg); background: var(--manager-surface); box-shadow: var(--manager-shadow); max-height: min(65dvh, 560px); overflow-y: auto; overscroll-behavior: contain; }
 #units-categories-status { font-size: var(--manager-small); color: var(--manager-muted); overflow-wrap: anywhere; }
 #units-categories-status:empty { display: none; }
-.units-picker label, .units-picker-status, .units-picker-pages, #units-picker-status { font-size: var(--manager-small); color: var(--manager-muted); }
+.units-picker label, .units-picker-status, #units-picker-status { font-size: var(--manager-small); color: var(--manager-muted); }
 .units-products { list-style: none; padding: 0; margin-block: var(--manager-space-4); }
-.units-products button { display: block; text-align: left; width: 100%; min-height: 64px; padding: var(--manager-space-3); border-bottom: 1px solid var(--manager-border); overflow-wrap: anywhere; }
+.units-products button { display: flex; align-items: flex-start; gap: 12px; text-align: left; width: 100%; min-height: 64px; padding: var(--manager-space-3); border-bottom: 1px solid var(--manager-border); overflow-wrap: anywhere; }
+.units-product-info { flex: 1; min-width: 0; }
+.units-product-image { flex: 0 0 56px; width: 56px; height: 56px; padding: 4px; display: grid; place-items: center; border: 1px solid var(--manager-border); border-radius: 8px; background: var(--manager-bg); color: var(--manager-muted); font-size: .6875rem; line-height: 1.5; text-align: center; overflow: hidden; }
+.units-product-image img, .units-product .units-product-image img { width: 100%; height: 100%; object-fit: contain; }
 .units-products button:hover { background: var(--manager-hover); }
 .units-products button[aria-pressed='true'] { background: var(--manager-active); box-shadow: inset 3px 0 var(--primary-dark); }
 .units-products span { display: block; font-size: var(--manager-small); color: var(--manager-muted); }
-.units-picker-pages, .units-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--manager-space-2); flex-wrap: wrap; }
+.units-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--manager-space-2); flex-wrap: wrap; }
 .units-toolbar { padding: var(--manager-space-3) var(--manager-space-6); color: var(--manager-muted); font-size: var(--manager-small); }
 .units-product { display: flex; align-items: center; gap: var(--manager-space-4); padding: var(--manager-space-6); border-bottom: 1px solid var(--manager-border); overflow-wrap: anywhere; }
 .units-product img { width: 64px; height: 64px; object-fit: contain; flex-shrink: 0; }
@@ -29,5 +36,4 @@
 .units-fields { display: grid; gap: var(--manager-space-4); }
 .units-dialog-context { margin: var(--manager-space-3) var(--manager-space-6); overflow-wrap: anywhere; color: var(--manager-muted); }
 #unit-error:empty { display: none; }
-@media (max-width: 1100px) { .units-layout { grid-template-columns: 1fr; } .units-products { max-height: 260px; overflow-y: auto; } }
-@media (max-width: 767px) { #units-workspace .categories-list-header { align-items: start; flex-direction: column; } .units-product, .units-toolbar { padding: var(--manager-space-4); } }
+@media (max-width: 767px) { .units-picker-panel { position: static; margin-top: 8px; max-height: 60dvh; } #units-workspace .categories-list-header { align-items: start; flex-direction: column; } .units-product, .units-toolbar { padding: var(--manager-space-4); } }

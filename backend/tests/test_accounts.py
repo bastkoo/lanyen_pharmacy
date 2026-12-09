@@ -31,6 +31,26 @@ def edit_data(**values):
 
 
 class AccountTests(unittest.TestCase):
+    def test_manager_can_create_read_update_lock_and_filter_user_role(self):
+        created = self.send(json=create_data(VaiTro=0))
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(created.json['account']['VaiTro'], 0)
+        self.target.VaiTro = 0
+        self.assertEqual(self.send('GET', BASE + '/13').json['account']['VaiTro'], 0)
+        edited = self.send('PUT', BASE + '/13', json=edit_data(VaiTro=0))
+        self.assertEqual(edited.status_code, 200)
+        self.assertEqual(edited.json['account']['VaiTro'], 0)
+        self.assertEqual(self.send('PATCH', BASE + '/13/status').status_code, 200)
+        self.assertEqual(self.send('GET', BASE + '?role=0').status_code, 200)
+        self.assertEqual(self.repo['list_accounts'].call_args.args[3], 0)
+
+    def test_role_zero_demotion_keeps_manager_guards(self):
+        self.assertEqual(self.send('PUT', BASE + '/12', json=edit_data(VaiTro=0)).json['code'], 'CANNOT_DEMOTE_SELF')
+        self.target.VaiTro = 2
+        self.repo['count_active_managers'].return_value = 1
+        self.assertEqual(self.send('PUT', BASE + '/13', json=edit_data(VaiTro=0)).json['code'], 'LAST_ACTIVE_MANAGER')
+        self.repo['update'].assert_not_called()
+
     def setUp(self):
         self.app = create_app({
             'TESTING': True, 'SECRET_KEY': 'internal-account-test-' * 3,
@@ -48,7 +68,7 @@ class AccountTests(unittest.TestCase):
         self.find_user = self.start_patch('app.repositories.nguoi_dung_repository.find_by_id', side_effect=lambda key: self.rows.get(key))
         self.find_phone = self.start_patch('app.repositories.nguoi_dung_repository.find_by_phone', side_effect=lambda phone: next((row for row in self.rows.values() if row.SDT == phone), None))
         self.repo['find_by_id'].side_effect = lambda key: self.rows.get(key)
-        self.repo['find_internal'].side_effect = lambda key: self.rows.get(key) if self.rows.get(key) and self.rows[key].VaiTro in (1, 2) else None
+        self.repo['find_internal'].side_effect = lambda key: self.rows.get(key) if self.rows.get(key) and self.rows[key].VaiTro in (0, 1, 2) else None
         self.repo['count_active_managers'].return_value = 2
         self.repo['list_accounts'].return_value = ([self.target], 1)
         self.repo['create'].side_effect = self.create_row
@@ -108,7 +128,7 @@ class AccountTests(unittest.TestCase):
         self.repo['list_accounts'].return_value = ([], 0)
         result = self.send('GET')
         self.assertEqual(result.json, dict(code='ACCOUNTS_LISTED', items=[], page=1, per_page=20, total=0, pages=0))
-        for query in ('role=0', 'role=3', 'role=1.5', 'status=0', 'status=True', 'status=active',
+        for query in ('role=3', 'role=1.5', 'status=0', 'status=True', 'status=active',
                       'page=0', 'page=2147483648', 'page=1.5', 'per_page=101', 'role=1&role=2',
                       'status=false&status=true', 'sort_by=SDT', 'search=' + 'a' * 256, 'search=%00'):
             self.assertEqual(self.send('GET', BASE + '?' + query).status_code, 400, query)
@@ -152,8 +172,8 @@ class AccountTests(unittest.TestCase):
         self.assertEqual(result.status_code, 201)
         self.assertEqual(len(result.json['account']['HoTen']), 255)
 
-    def test_role_strictly_one_or_two(self):
-        for role in (0, 3, -1, True, False, 1.0, '1', None, [], {}):
+    def test_role_strictly_zero_one_or_two(self):
+        for role in (3, -1, True, False, 1.0, '1', None, [], {}):
             for method, path in [('POST', BASE), ('PUT', BASE + '/13')]:
                 self.assertEqual(self.send(method, path, json=(create_data if method == 'POST' else edit_data)(VaiTro=role)).status_code, 400)
 
@@ -210,9 +230,9 @@ class AccountTests(unittest.TestCase):
         self.assertEqual(result.json['code'], 'ACCOUNT_PHONE_EXISTS')
         self.assertEqual(self.rows[30].VaiTro, 0)
 
-    def test_customer_and_missing_target_not_in_scope(self):
+    def test_missing_target_not_in_scope(self):
         self.rows[30] = user(30, 0)
-        for target in (30, 999):
+        for target in (999,):
             for method, suffix in [('GET', ''), ('PUT', ''), ('PATCH', '/status')]:
                 result = self.send(method, f'{BASE}/{target}{suffix}')
                 self.assertEqual((result.status_code, result.json['code']), (404, 'ACCOUNT_NOT_FOUND'))

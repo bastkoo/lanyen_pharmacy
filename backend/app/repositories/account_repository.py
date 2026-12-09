@@ -22,12 +22,12 @@ def find_by_id(account_id):
 
 def find_internal(account_id):
     return db.session.execute(select(NguoiDung).where(
-        NguoiDung.MaNguoiDung == account_id, NguoiDung.VaiTro.in_((1, 2)))
+        NguoiDung.MaNguoiDung == account_id, NguoiDung.VaiTro.in_((0, 1, 2)))
         .execution_options(populate_existing=True)).scalar_one_or_none()
 
 
 def list_accounts(search, page, per_page, role=None, status=None):
-    query = select(NguoiDung).where(NguoiDung.VaiTro.in_((1, 2)))
+    query = select(NguoiDung).where(NguoiDung.VaiTro.in_((0, 1, 2)))
     if search:
         # Match phone formatting accepted at login without changing stored data.
         phone_term = search

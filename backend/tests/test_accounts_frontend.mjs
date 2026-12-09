@@ -20,7 +20,8 @@ test('account form whitelist matches actual schema and never sends status or ID'
     for (const name of ['', ' \t', 'a'.repeat(256), 'a\0b', 'a\nb', null]) assert.ok(validateAccount({ ...valid, HoTen: name }).errors.HoTen);
     assert.equal(validateAccount({ ...valid, HoTen: '💊'.repeat(255) }).errors.HoTen, undefined);
     for (const phone of ['', '0123456789', '090123', '+840901234567', true, 901234567, ' '.repeat(25)]) assert.ok(validateAccount({ ...valid, SDT: phone }).errors.SDT);
-    for (const role of [0, '0', true, 3, 'admin']) assert.ok(validateAccount({ ...valid, VaiTro: role }).errors.VaiTro);
+    for (const role of [true, false, 3, 'admin']) assert.ok(validateAccount({ ...valid, VaiTro: role }).errors.VaiTro);
+    for (const role of [0, '0']) assert.equal(validateAccount({ ...valid, VaiTro: role }).data.VaiTro, 0);
     for (const email of ['bad', 'a\nb@example.com', 'a'.repeat(256) + '@x.com']) assert.ok(validateAccount({ ...valid, Email: email }).errors.Email);
     for (const image of ['http://example.com/a', 'javascript:alert(1)', 'https://a.com:99999']) assert.ok(validateAccount({ ...valid, AnhDaiDien: image }).errors.AnhDaiDien);
 });
