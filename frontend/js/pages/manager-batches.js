@@ -11,12 +11,29 @@ import { stockNode as n, setupStockTable } from '../components/stock-table.js';
 
 export function setupBatches({ root, onAccessError }) {
     const $ = id => document.getElementById(id), dialog = $('batch-dialog');
-    let active = false, productId, product, pendingId, productsPage = 1, search = '', categoryId = '', page = 1;
+    const picker = $('batch-picker');
+    function setPickerOpen(open) {
+        $('batch-picker-panel').hidden = !open;
+        $('batch-search').setAttribute('aria-expanded', String(open));
+        if (open) requestAnimationFrame(maybeLoadMore);
+    }
+    function imageFor(item) {
+        const frame = n('div', 'Chưa có ảnh', 'batch-result-image');
+        frame.setAttribute('aria-hidden', 'true');
+        if (item.HinhAnh && validHttps(item.HinhAnh)) {
+            const image = n('img'); image.alt = ''; image.width = 56; image.height = 56;
+            image.loading = 'lazy'; image.decoding = 'async'; image.referrerPolicy = 'no-referrer';
+            image.addEventListener('error', () => frame.replaceChildren(document.createTextNode('Chưa có ảnh')), { once: true });
+            image.src = item.HinhAnh; frame.replaceChildren(image);
+        }
+        return frame;
+    }
+    let active = false, productId, product, pendingId, search = '', page = 1;
     let categoryVersion = 0, categoryController;
     let pickerVersion = 0, selectionVersion = 0, listVersion = 0, dialogVersion = 0;
     let pickerController, selectionController, listController, dialogController;
     let busy = false, ready = false, mode, batchId, opener;
-    const cancelSearch = setupLiveSearch({ input: $('batch-search'), form: $('batch-product-search'), isActive: () => active, filters: [$('batch-category')] });
+    const cancelSearch = setupLiveSearch({ input: $('batch-search'), form: $('batch-product-search'), isActive: () => active });
     const count = value => new Intl.NumberFormat('vi-VN').format(value);
     function checkBatch(batch, id) {
         if (!batch || !Number.isInteger(batch.MaLo) || batch.MaThuoc !== id || typeof batch.SoLoSanXuat !== 'string' || dateValue(batch.NgaySanXuat) === null || dateValue(batch.HanSuDung) === null || ![batch.SoLuongNhap, batch.SoLuongTon, batch.GiaNhap].every(Number.isSafeInteger)) throw new ApiError('INVALID_RESPONSE');
@@ -49,51 +66,87 @@ export function setupBatches({ root, onAccessError }) {
         input.addEventListener('input', () => { error.textContent = ''; input.removeAttribute('aria-invalid'); });
         wrap.append(caption, input, error); $('batch-fields').append(wrap);
     }
+    const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
+    let categories = [], categoriesTask, streams = [], streamIndex = 0, pickerLoading = false;
+    let seenProducts = new Set();
     async function loadCategories() {
         categoryController?.abort(); categoryController = new AbortController(); const attempt = ++categoryVersion;
-        $('batch-category').disabled = true; $('batch-categories-status').textContent = 'Đang tải danh mục thuốc…'; $('batch-categories-retry').hidden = true;
+        $('batch-categories-status').textContent = ''; $('batch-categories-retry').hidden = true;
         try {
-            const categories = new Map(); let index = 1, pages = 1;
+            const values = new Map(); let index = 1, pages = 1;
             do {
                 const data = await getCategories({ search: '', page: index, per_page: 100 }, { signal: categoryController.signal });
                 if (!active || attempt !== categoryVersion) return;
                 if (!Array.isArray(data.items) || !Number.isSafeInteger(data.pages) || data.pages < 0) throw new ApiError('INVALID_RESPONSE');
                 for (const item of data.items) {
-                    if (!Number.isSafeInteger(item.MaLoaiThuoc) || item.MaLoaiThuoc <= 0 || typeof item.TenLoaiThuoc !== 'string') throw new ApiError('INVALID_RESPONSE');
-                    categories.set(String(item.MaLoaiThuoc), item.TenLoaiThuoc);
+                    if (!Number.isSafeInteger(item.MaLoaiThuoc) || typeof item.TenLoaiThuoc !== 'string') throw new ApiError('INVALID_RESPONSE');
+                    values.set(item.MaLoaiThuoc, item);
                 }
                 pages = data.pages; index++;
             } while (index <= pages);
-            $('batch-category').replaceChildren(new Option('Tất cả danh mục', ''));
-            for (const [id, name] of categories) $('batch-category').append(new Option(name, id));
-            if (categoryId && !categories.has(categoryId)) { categoryId = ''; productsPage = 1; loadProducts(); }
-            $('batch-category').value = categoryId; $('batch-category').disabled = false;
-            $('batch-categories-status').textContent = categories.size ? '' : 'Chưa có danh mục. Bạn vẫn có thể tìm thuốc bằng từ khóa.';
+            categories = [...values.values()];
         } catch (error) {
             if (!active || attempt !== categoryVersion || error.code === 'REQUEST_ABORTED') return;
-            if (!access(error)) { $('batch-categories-status').textContent = 'Chưa tải được danh mục. Bạn vẫn có thể tìm thuốc bằng từ khóa hoặc thử tải lại.'; $('batch-categories-retry').hidden = false; }
+            if (!access(error)) { $('batch-categories-status').textContent = 'Chưa tải được danh mục. Bạn vẫn có thể tìm theo tên hoặc mã thuốc.'; $('batch-categories-retry').hidden = false; }
         }
     }
-    async function loadProducts() {
-        pickerController?.abort(); pickerController = new AbortController(); const attempt = ++pickerVersion;
-        $('batch-picker-status').textContent = 'Đang tìm thuốc…'; $('batch-product-select').disabled = true;
-        $('batch-product-select').replaceChildren(new Option('Chọn thuốc…', ''));
-        $('batch-products-prev').disabled = $('batch-products-next').disabled = true;
+    // API hiện có tìm tên/mã và lọc category_id. Hợp nhất các nguồn, bỏ trùng,
+    // tải từng trang khi cuộn; không tải toàn bộ kho về trình duyệt.
+    async function loadProducts(reset = true) {
+        if (!active || (!reset && pickerLoading)) return;
+        if (reset) {
+            pickerController?.abort(); pickerController = new AbortController(); pickerVersion++;
+            streams = []; streamIndex = 0; seenProducts = new Set();
+            $('batch-product-results').replaceChildren(); $('batch-picker-panel').scrollTop = 0;
+        }
+        const attempt = pickerVersion, signal = pickerController.signal;
+        pickerLoading = true;
+        $('batch-products-retry').hidden = true;
+        $('batch-picker-status').textContent = seenProducts.size ? 'Đang tải thêm thuốc…' : 'Đang tìm thuốc…';
+        $('batch-product-results').setAttribute('aria-busy', 'true');
         try {
-            const data = await getProducts({ search, category_id: categoryId, page: productsPage, per_page: 20, sort_by: 'TenThuoc', sort_order: 'asc' }, { signal: pickerController.signal });
-            if (!active || attempt !== pickerVersion) return;
-            if (data.code !== 'PRODUCTS_LISTED' || !Array.isArray(data.items)) throw new ApiError('INVALID_RESPONSE');
-            for (const item of data.items) {
-                if (!Number.isInteger(item.MaThuoc) || typeof item.TenThuoc !== 'string') throw new ApiError('INVALID_RESPONSE');
-                $('batch-product-select').append(new Option(`${item.TenThuoc} · Quy cách: ${item.QuyCachDongGoi || 'Chưa có thông tin'} · Mã vạch: ${item.MaVach || 'Chưa có'}`, String(item.MaThuoc)));
+            await categoriesTask;
+            if (!active || attempt !== pickerVersion || signal.aborted) return;
+            if (reset) {
+                streams = [{ search, page: 0, pages: 1 }];
+                const term = normalize(search);
+                if (term) for (const item of categories) {
+                    if (normalize(item.TenLoaiThuoc).includes(term)) streams.push({ search: '', category_id: item.MaLoaiThuoc, page: 0, pages: 1 });
+                }
             }
-            $('batch-product-select').value = String(productId || ''); $('batch-product-select').disabled = !data.items.length;
-            $('batch-picker-status').textContent = data.total ? `${data.total} thuốc · Trang ${data.page} / ${data.pages}` : 'Không tìm thấy thuốc phù hợp.';
-            $('batch-products-prev').disabled = data.page <= 1; $('batch-products-next').disabled = data.page >= data.pages;
+            let added = 0;
+            while (streamIndex < streams.length && added === 0) {
+                const source = streams[streamIndex];
+                const data = await getProducts({ search: source.search, category_id: source.category_id, page: source.page + 1, per_page: 20, sort_by: 'TenThuoc', sort_order: 'asc' }, { signal });
+                if (!active || attempt !== pickerVersion || signal.aborted) return;
+                if (data.code !== 'PRODUCTS_LISTED' || !Array.isArray(data.items) || !Number.isSafeInteger(data.pages) || data.pages < 0) throw new ApiError('INVALID_RESPONSE');
+                for (const item of data.items) {
+                    if (!Number.isSafeInteger(item.MaThuoc) || typeof item.TenThuoc !== 'string') throw new ApiError('INVALID_RESPONSE');
+                    if (seenProducts.has(item.MaThuoc)) continue;
+                    seenProducts.add(item.MaThuoc); added++;
+                    const row = n('li'), button = n('button'), info = n('div', undefined, 'batch-result-info');
+                    button.type = 'button'; button.dataset.id = item.MaThuoc;
+                    button.setAttribute('aria-pressed', String(item.MaThuoc === productId));
+                    info.append(n('strong', item.TenThuoc), n('span', `Quy cách: ${item.QuyCachDongGoi || 'Chưa có thông tin'}`), n('span', `Mã vạch: ${item.MaVach || 'Chưa có'}`));
+                    button.append(imageFor(item), info); row.append(button); $('batch-product-results').append(row);
+                }
+                source.page++; source.pages = data.pages;
+                if (source.page >= source.pages) streamIndex++;
+            }
+            $('batch-picker-status').textContent = seenProducts.size ? `${seenProducts.size} thuốc${streamIndex < streams.length ? ' · Cuộn xuống để xem thêm' : ''}` : 'Không tìm thấy thuốc phù hợp.';
         } catch (error) {
             if (!active || attempt !== pickerVersion || error.code === 'REQUEST_ABORTED') return;
-            if (!access(error)) $('batch-picker-status').textContent = stockError(error);
+            if (!access(error)) { $('batch-picker-status').textContent = stockError(error); $('batch-products-retry').hidden = false; }
+        } finally {
+            if (active && attempt === pickerVersion) {
+                pickerLoading = false; $('batch-product-results').setAttribute('aria-busy', 'false');
+                requestAnimationFrame(maybeLoadMore);
+            }
         }
+    }
+    function maybeLoadMore() {
+        const panel = $('batch-picker-panel');
+        if (active && !panel.hidden && !pickerLoading && $('batch-products-retry').hidden && streamIndex < streams.length && panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 100) loadProducts(false);
     }
     async function selectProduct(id) {
         if (!active || busy || !Number.isInteger(id) || id <= 0) return;
@@ -109,7 +162,11 @@ export function setupBatches({ root, onAccessError }) {
             identity.append(n('p', `Quy cách đóng gói: ${product.QuyCachDongGoi || 'Chưa có thông tin'}`));
             if (validHttps(product.HinhAnh)) { const image = n('img'); image.alt = `Ảnh ${product.TenThuoc}`; image.referrerPolicy = 'no-referrer'; image.src = product.HinhAnh; image.addEventListener('error', () => { image.hidden = true; }); $('batch-product-identity').append(image); }
             $('batch-product-identity').append(identity); $('batch-product-identity').hidden = false; $('batch-add').disabled = false;
-            $('batch-product-select').value = String(id); loadList(1);
+            $('batch-search').placeholder = `${product.TenThuoc} · Tìm thuốc khác…`;
+            if (!$('batch-picker-panel').hidden) $('batch-search').focus({ preventScroll: true });
+            setPickerOpen(false);
+            for (const button of $('batch-product-results').querySelectorAll('button[data-id]')) button.setAttribute('aria-pressed', String(Number(button.dataset.id) === id));
+            loadList(1);
         } catch (error) {
             if (!active || attempt !== selectionVersion || error.code === 'REQUEST_ABORTED') return;
             if (!access(error)) table.error(stockError(error));
@@ -205,6 +262,23 @@ export function setupBatches({ root, onAccessError }) {
         } finally { if (attempt === dialogVersion) setBusy(false); }
     }
     $('batch-form').addEventListener('submit', event => { event.preventDefault(); save(); });
+    $('batch-search').addEventListener('focus', () => { if (active) setPickerOpen(true); });
+    $('batch-search').addEventListener('click', () => {
+        if (active) { $('batch-search').focus({ preventScroll: true }); setPickerOpen(true); }
+    });
+    picker.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !$('batch-picker-panel').hidden) {
+            event.preventDefault(); event.stopPropagation();
+            $('batch-search').focus({ preventScroll: true }); setPickerOpen(false);
+        } else if (event.key === 'ArrowDown' && event.target === $('batch-search')) {
+            event.preventDefault(); setPickerOpen(true);
+            $('batch-product-results').querySelector('button')?.focus();
+        }
+    });
+    document.addEventListener('click', event => {
+        if (!picker.contains(event.target)) setPickerOpen(false);
+    });
+    picker.addEventListener('focusout', event => { if (event.relatedTarget && !picker.contains(event.relatedTarget)) setPickerOpen(false); });
     $('batch-delete-confirm').addEventListener('click', () => save(true));
     for (const id of ['batch-close', 'batch-cancel']) $(id).addEventListener('click', () => { if (!busy) closeDialog(); });
     dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
@@ -212,28 +286,29 @@ export function setupBatches({ root, onAccessError }) {
     dialog.addEventListener('close', () => { if (dialog.open) return; dialogVersion++; dialogController?.abort(); ready = false; busy = false; document.body.classList.remove('category-modal-open'); if (active) (opener?.isConnected && opener.getClientRects().length ? opener : $('batch-add')).focus(); });
     $('batch-add').addEventListener('click', event => openDialog('create', undefined, event.currentTarget));
     table.body.addEventListener('click', event => { const button = event.target.closest('[data-batch-action]'); if (button) openDialog(button.dataset.batchAction, Number(button.dataset.id), button); });
-    $('batch-product-select').addEventListener('change', () => selectProduct(Number($('batch-product-select').value)));
+    $('batch-product-results').addEventListener('click', event => {
+        const button = event.target.closest('button[data-id]');
+        if (button) selectProduct(Number(button.dataset.id));
+    });
     $('batch-product-search').addEventListener('submit', event => {
         event.preventDefault(); const value = $('batch-search').value.trim();
         $('batch-search-error').textContent = [...value].length > 255 || value.includes('\0') ? 'Từ khóa tối đa 255 ký tự, không chứa NUL.' : '';
         if ($('batch-search-error').textContent) return;
-        search = value; categoryId = $('batch-category').value; productsPage = 1; loadProducts();
+        search = value; setPickerOpen(true); loadProducts();
     });
-    $('batch-reset').addEventListener('click', () => {
-        cancelSearch(); search = ''; categoryId = ''; productsPage = 1; $('batch-search').value = ''; $('batch-category').value = ''; $('batch-search-error').textContent = ''; loadProducts();
-    });
-    $('batch-categories-retry').addEventListener('click', loadCategories);
-    $('batch-products-prev').addEventListener('click', () => { productsPage--; loadProducts(); }); $('batch-products-next').addEventListener('click', () => { productsPage++; loadProducts(); }); $('batch-products-retry').addEventListener('click', loadProducts);
-    function deactivate() { cancelSearch(); active = false; categoryVersion++; categoryController?.abort(); pickerVersion++; selectionVersion++; listVersion++; pickerController?.abort(); selectionController?.abort(); listController?.abort(); closeDialog(); }
+    $('batch-categories-retry').addEventListener('click', () => { categoriesTask = loadCategories(); loadProducts(); });
+    $('batch-picker-panel').addEventListener('scroll', maybeLoadMore, { passive: true });
+    $('batch-products-retry').addEventListener('click', () => loadProducts(false));
+    function deactivate() { cancelSearch(); active = false; setPickerOpen(false); categoryVersion++; categoryController?.abort(); pickerVersion++; selectionVersion++; listVersion++; pickerController?.abort(); selectionController?.abort(); listController?.abort(); closeDialog(); }
     return {
-        activate() { if (active) return; active = true; loadCategories(); loadProducts(); if (pendingId) selectProduct(pendingId); },
+        activate() { if (active) return; active = true; categoriesTask = loadCategories(); loadProducts(); if (pendingId) selectProduct(pendingId); },
         openProduct(id) { pendingId = id; if (active) selectProduct(id); },
         deactivate,
         clear() {
-            deactivate(); productId = product = pendingId = undefined; productsPage = page = 1; search = ''; categoryId = '';
-            $('batch-category').replaceChildren(new Option('Tất cả danh mục', '')); $('batch-category').disabled = true;
+            deactivate(); productId = product = pendingId = undefined; page = 1; search = ''; categories = []; streams = []; seenProducts = new Set(); pickerLoading = false;
+            $('batch-search').placeholder = 'Tên thuốc, danh mục, mã vạch, mã dược…';
             $('batch-categories-status').textContent = ''; $('batch-categories-retry').hidden = true;
-            $('batch-product-search').reset(); $('batch-product-select').replaceChildren(new Option('Chọn thuốc…', '')); $('batch-product-select').disabled = true; $('batch-add').disabled = true;
+            $('batch-product-search').reset(); $('batch-product-results').replaceChildren(); $('batch-add').disabled = true;
             $('batch-product-identity').replaceChildren(); $('batch-product-identity').hidden = true; $('batch-form').reset(); $('batch-detail-panel').replaceChildren();
             for (const id of ['batch-picker-status', 'batch-search-error', 'batch-dialog-context', 'batch-dialog-status', 'batch-delete-name']) $(id).textContent = '';
             clearErrors(); feedback(); table.clear('Chọn một thuốc để tải danh sách lô.');

@@ -35,7 +35,9 @@
 .categories-state > .manager-icon { margin-inline: auto; color: var(--manager-muted); width: 28px; height: 28px; }
 .category-dialog { margin: auto; width: min(520px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; padding: 0; border: 1px solid var(--manager-border); border-radius: var(--manager-radius-lg); background: var(--manager-surface); color: var(--manager-text); box-shadow: var(--manager-shadow); }
 .category-dialog::backdrop { background: rgb(20 40 30 / .4); }
-.category-dialog__header { padding: 24px 24px 0; display: flex; align-items: start; gap: 16px; justify-content: space-between; }
+.category-dialog__header { position: sticky; top: 0; z-index: 2; background: var(--manager-surface); padding: 24px 24px 16px; display: flex; align-items: start; gap: 16px; justify-content: space-between; border-bottom: 1px solid var(--manager-border); }
+.category-dialog__header h2 { min-width: 0; overflow-wrap: anywhere; }
+.category-dialog__header > button { flex-shrink: 0; }
 .category-dialog__header h2 { font-size: 1.25rem; margin-top: 6px; }
 .category-dialog__body { padding: 20px 24px 24px; }
 .category-dialog__body label { display: block; margin-bottom: 8px; font-size: var(--manager-label); font-weight: 500; }
@@ -58,7 +60,7 @@
     .categories-actions { gap: 0; flex-direction: column; align-items: stretch; }
     .categories-action { padding: 8px; }
     .categories-list-header, .categories-pagination { padding: 18px 16px; }
-    .category-dialog__header { padding: 20px 20px 0; }
+    .category-dialog__header { padding: 20px 20px 16px; }
     .category-dialog__body { padding: 16px 20px 20px; }
     .category-dialog__footer { padding: 16px 20px; }
 }

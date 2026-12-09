@@ -40,7 +40,7 @@ export async function accountFixture(req, json) {
         row.TrangThai = body.TrangThai; return json(200, { code: 'ACCOUNT_STATUS_UPDATED', account: row });
     }
     assert.deepEqual(Object.keys(body).sort(), ['HoTen', 'SDT', 'VaiTro', 'Email', 'AnhDaiDien'].sort());
-    assert.ok([1, 2].includes(body.VaiTro)); body.SDT = normalizePhone(body.SDT);
+    assert.ok([0, 1, 2].includes(body.VaiTro)); body.SDT = normalizePhone(body.SDT);
     if (rows.some(value => value.SDT === body.SDT && value !== row)) return json(409, { code: 'ACCOUNT_PHONE_EXISTS' });
     if (row && id === actorId && body.VaiTro !== 2) return json(409, { code: 'CANNOT_DEMOTE_SELF' });
     const account = { ...body, MaNguoiDung: row ? id : String(nextId++), TrangThai: row ? row.TrangThai : false };
@@ -52,6 +52,23 @@ export async function checkAccounts({ evaluate: run, waitFor, key, command, root
     const click = id => run(`document.getElementById('${id}').click()`);
     const ready = () => waitFor(`!document.querySelector('#accounts-scroll').hidden && document.querySelector('#accounts-stat-total').textContent!=='—'`);
     const formReady = () => waitFor(`!document.querySelector('#account-form').hidden && !document.querySelector('#account-dialog-save').disabled`);
+    const checkPinnedFooter = async () => {
+        assert.equal(await run(`(() => {
+            const dialog=document.querySelector('#account-dialog');
+            dialog.style.maxHeight='360px';
+            let visible=true;
+            for (const top of [0, dialog.scrollHeight]) {
+                dialog.scrollTop=top;
+                const bounds=dialog.getBoundingClientRect();
+                for (const id of ['account-dialog-save','account-dialog-cancel']) {
+                    const rect=document.getElementById(id).getBoundingClientRect();
+                    visible=visible && rect.top>=bounds.top && rect.bottom<=bounds.bottom;
+                }
+            }
+            dialog.style.maxHeight=''; dialog.scrollTop=0;
+            return visible;
+        })()`), true, 'Save/cancel stay visible while scrolling the account form');
+    };
     const submit = () => run(`document.querySelector('#account-form').requestSubmit()`);
     const fill = (extra = {}) => run(`(()=>{const data=${JSON.stringify({ HoTen: 'Nhân viên mới', SDT: '0903333333', VaiTro: '1', Email: '', AnhDaiDien: '', ...extra })};for(const [name,value]of Object.entries(data))document.getElementById('account-'+name).value=value;document.querySelector('#account-VaiTro').dispatchEvent(new Event('change'))})()`);
     const rowAction = (id, action) => run(`document.querySelector('[data-account-id="${id}"][data-account-action="${action}"]').click()`);
@@ -75,9 +92,9 @@ export async function checkAccounts({ evaluate: run, waitFor, key, command, root
     await filter('', '1', 'true'); await waitFor(`document.querySelector('#accounts-body').children.length===2`); assert.equal(await run(`document.querySelector('#accounts-stat-total').textContent`), '24');
     await filter('Nội bộ 2'); await waitFor(`document.querySelector('#accounts-count').textContent.startsWith('5 ')`);
     await click('accounts-reset'); await ready();
-    await click('account-add'); await formReady(); assert.equal(await run(`document.querySelector('#account-dialog input[type="password"]')`), null); assert.equal(await run(`document.querySelector('#account-VaiTro option[value="0"]')`), null);
+    await click('account-add'); await formReady(); assert.equal(await run(`document.querySelector('#account-dialog input[type="password"]')`), null); assert.equal(await run(`document.querySelector('#account-VaiTro option[value="0"]').textContent`), 'Người dùng');
     await submit(); assert.equal(await run(`document.querySelector('#account-HoTen').getAttribute('aria-invalid')`), 'true');
-    await fill({ VaiTro: '0', SDT: '123' }); await submit(); assert.equal(await run(`document.querySelector('#account-VaiTro').getAttribute('aria-invalid')`), 'true'); assert.equal(calls.filter(call => call.method === 'POST').length, 0);
+    await fill({ VaiTro: '3', SDT: '123' }); await submit(); assert.equal(await run(`document.querySelector('#account-VaiTro').getAttribute('aria-invalid')`), 'true'); assert.equal(calls.filter(call => call.method === 'POST').length, 0);
     await fill({ SDT: '+84900000001' }); await submit(); await waitFor(`document.querySelector('#account-SDT-error').textContent.includes('đã thuộc') && !document.querySelector('#account-dialog-save').disabled`);
     await fill(); mode = 'csrf'; await submit(); await waitFor(`document.querySelector('#account-dialog-error').textContent.includes('xác thực') && !document.querySelector('#account-dialog-save').disabled`); assert.equal(await run(`document.querySelector('#account-HoTen').value`), 'Nhân viên mới');
     mode = 'save-slow'; writeGate = new Promise(resolve => { releaseWrite = resolve; }); const before = calls.filter(call => call.method === 'POST').length;
@@ -86,6 +103,7 @@ export async function checkAccounts({ evaluate: run, waitFor, key, command, root
     await click('account-add'); await formReady(); await fill({ HoTen: 'Quản lý mới', SDT: '0904444444', VaiTro: '2', Email: 'manager@example.com' }); await submit(); await waitFor(`!document.querySelector('#account-dialog').open && document.querySelector('#accounts-stat-total').textContent==='26'`);
     await rowAction('1', 'edit'); await formReady(); await fill({ HoTen: 'Nhân viên được nâng quyền', SDT: '+84900000001', VaiTro: '2', Email: 'updated@example.com' }); assert.match(await run(`document.querySelector('#account-role-change').textContent`), /Nhân viên.*Quản lý/); await submit(); await waitFor(`!document.querySelector('#account-dialog').open`); await ready(); assert.equal(rows.find(row => row.MaNguoiDung === '1').VaiTro, 2);
     await rowAction('12', 'edit'); await formReady(); assert.equal(await run(`document.querySelector('#account-VaiTro option[value="1"]').disabled`), true);
+    assert.equal(await run(`document.querySelector('#account-VaiTro option[value="0"]').disabled`), true);
     await fill({ HoTen: 'Self', SDT: '+84900000012', VaiTro: '1' }); const updates = calls.filter(call => call.method === 'PUT').length; await submit(); assert.equal(calls.filter(call => call.method === 'PUT').length, updates); await click('account-dialog-close');
     await rowAction('2', 'status'); await waitFor(`!document.querySelector('#account-confirm').hidden && !document.querySelector('#account-confirm-submit').disabled`); assert.match(await run(`document.querySelector('#account-confirm-name').textContent`), /Nội bộ 2.*Quản lý/);
     const patches = calls.filter(call => call.method === 'PATCH').length; await key('Escape', 27); await waitFor(`!document.querySelector('#account-dialog').open`); assert.equal(calls.filter(call => call.method === 'PATCH').length, patches);
@@ -99,6 +117,17 @@ export async function checkAccounts({ evaluate: run, waitFor, key, command, root
         await command('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 }); assert.equal(await run(`document.documentElement.scrollWidth<=innerWidth`), true, `Account list overflow ${width}`);
         if (width === 375) await screenshot('MOBILE'); await click('account-add'); await formReady(); await fill(); assert.equal(await run(`document.querySelector('#account-dialog').scrollWidth<=document.querySelector('#account-dialog').clientWidth`), true); await key('Tab', 9, 8); assert.equal(await run(`document.querySelector('#account-dialog').contains(document.activeElement)`), true); if (width === 375) await screenshot('FORM_MOBILE'); await key('Escape', 27); await waitFor(`!document.querySelector('#account-dialog').open && document.activeElement.id==='account-add'`);
     }
+    await click('account-add'); await formReady(); await checkPinnedFooter();
+    await fill({ HoTen: 'Người dùng kiểm thử', SDT: '0905555555', VaiTro: '0' });
+    await submit(); await waitFor(`!document.querySelector('#account-dialog').open`);
+    await filter('', '0'); await waitFor(`document.querySelector('#accounts-body').children.length===1`);
+    assert.match(await run(`document.querySelector('#accounts-body').textContent`), /Người dùng/);
+    const customerId=rows.find(row=>row.SDT==='+84905555555').MaNguoiDung;
+    await rowAction(customerId, 'edit'); await formReady(); await checkPinnedFooter();
+    assert.equal(await run(`document.querySelector('#account-VaiTro').value`), '0');
+    await fill({ HoTen: 'Người dùng đã sửa', SDT: '0905555555', VaiTro: '0' });
+    await submit(); await waitFor(`!document.querySelector('#account-dialog').open`);
+    await filter(); await ready();
     mode = 'empty'; await click('accounts-refresh'); await waitFor(`document.querySelector('#accounts-state-text').textContent.includes('Không có tài khoản') && document.querySelector('#accounts-stat-total').textContent==='0'`); mode = 'normal'; await click('accounts-refresh'); await ready();
     mode = 'network'; await click('accounts-refresh'); await waitFor(`document.querySelector('#accounts-state-text').textContent.includes('Mất kết nối')`); mode = 'normal'; await click('accounts-refresh'); await ready();
     // A genuine numeric BIGINT on the wire must stay exact in route + self checks.

@@ -3,6 +3,23 @@
 .stock-picker-form { display: flex; gap: var(--manager-space-3); flex-wrap: wrap; align-items: end; margin-block: var(--manager-space-4); }
 .stock-picker-form .products-field { flex: 1 1 260px; }
 .stock-picker-form select { max-width: 100%; }
+/* Một ô tìm kiếm; bộ lọc và kết quả có ảnh nằm trong cùng khung mở rộng. */
+#batch-product-search { margin-block: var(--manager-space-4); }
+.batch-picker { position: relative; }
+.batch-picker > label { display: block; margin-bottom: 8px; font-size: var(--manager-label); font-weight: 500; }
+#batch-search { width: 100%; min-height: 48px; }
+.batch-picker-panel { position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 5; padding: 16px; border: 1px solid var(--manager-border); border-radius: var(--manager-radius-lg); background: var(--manager-surface); box-shadow: var(--manager-shadow); max-height: min(65dvh, 560px); overflow-y: auto; overscroll-behavior: contain; }
+.batch-product-results { list-style: none; margin: 0; padding: 0; }
+.batch-product-results li + li { border-top: 1px solid var(--manager-border); }
+.batch-product-results button { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 12px 8px; text-align: left; border-radius: 8px; }
+.batch-product-results button:hover, .batch-product-results button[aria-pressed='true'] { background: var(--manager-active); }
+.batch-product-results button:focus-visible { outline: 2px solid var(--manager-focus); outline-offset: -2px; }
+.batch-result-image { display: grid; place-items: center; flex: 0 0 56px; width: 56px; height: 56px; padding: 4px; border: 1px solid var(--manager-border); border-radius: 8px; background: var(--manager-bg); color: var(--manager-muted); font-size: .6875rem; line-height: 1.5; text-align: center; overflow: hidden; }
+.batch-result-image img { width: 100%; height: 100%; object-fit: contain; }
+.batch-result-info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.batch-result-info strong { display: block; font-size: var(--manager-label); font-weight: 500; }
+.batch-result-info span { display: block; margin-top: 4px; font-size: var(--manager-small); color: var(--manager-muted); }
+@media (max-width: 767px) { .batch-picker-panel { position: static; margin-top: 8px; max-height: 60dvh; } }
 .stock-identity { display: flex; align-items: center; gap: var(--manager-space-4); border-top: 1px solid var(--manager-border); padding-top: var(--manager-space-4); overflow-wrap: anywhere; }
 .stock-identity img { width: 64px; height: 64px; object-fit: contain; }
 .stock-identity h3 { font-size: var(--manager-section); }

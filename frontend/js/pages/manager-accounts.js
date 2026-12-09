@@ -40,18 +40,18 @@ export function setupAccounts({ root, getActorId, onAccessError, onSelfUpdated }
                 actions.append(wrap); row.append(n('td', String((page - 1) * 20 + index + 1)), name, n('td', account.SDT), n('td', account.Email || 'Chưa có'), role, status, actions); $('accounts-body').append(row);
             }
             state(records.length ? '' : 'Không có tài khoản phù hợp. Thử bỏ bộ lọc hoặc tạo tài khoản.', records.length ? 'ready' : 'empty');
-            $('accounts-count').textContent = `${data.total} tài khoản theo bộ lọc · Thống kê phía trên luôn là toàn bộ nội bộ`;
+            $('accounts-count').textContent = `${data.total} tài khoản theo bộ lọc · Thống kê phía trên luôn là toàn bộ tài khoản`;
             $('accounts-page').textContent = data.pages ? `Trang ${data.page} / ${data.pages}` : ''; $('accounts-prev').disabled = data.page <= 1; $('accounts-next').disabled = data.page >= data.pages;
         } catch (error) { if (active && attempt === listVersion && error.code !== 'REQUEST_ABORTED' && !access(error)) state(accountError(error), 'error'); }
     }
     async function loadStats() {
         if (!active) return; statsController?.abort(); statsController = new AbortController(); const attempt = ++statsVersion;
-        const keys = ['total', 'employees', 'managers', 'locked']; for (const key of keys) $(`accounts-stat-${key}`).textContent = '—'; $('accounts-stats-status').textContent = 'Đang tổng hợp toàn bộ tài khoản nội bộ…'; $('accounts-stats-retry').hidden = true;
+        const keys = ['total', 'employees', 'managers', 'locked']; for (const key of keys) $(`accounts-stat-${key}`).textContent = '—'; $('accounts-stats-status').textContent = 'Đang tổng hợp toàn bộ tài khoản…'; $('accounts-stats-retry').hidden = true;
         try {
             const data = await Promise.all([{}, { role: 1 }, { role: 2 }, { status: 'true' }].map(filter => getAccounts({ ...filter, page: 1, per_page: 1 }, { signal: statsController.signal })));
             if (!active || attempt !== statsVersion) return;
             for (const result of data) if (result.code !== 'ACCOUNTS_LISTED' || !Number.isSafeInteger(result.total) || result.total < 0) throw new Error('INVALID_RESPONSE');
-            data.forEach((result, index) => { $(`accounts-stat-${keys[index]}`).textContent = new Intl.NumberFormat('vi-VN').format(result.total); }); $('accounts-stats-status').textContent = 'Số liệu toàn bộ nội bộ, không phụ thuộc trang và bộ lọc danh sách.';
+            data.forEach((result, index) => { $(`accounts-stat-${keys[index]}`).textContent = new Intl.NumberFormat('vi-VN').format(result.total); }); $('accounts-stats-status').textContent = 'Số liệu toàn bộ tài khoản, không phụ thuộc trang và bộ lọc danh sách.';
         } catch (error) { if (active && attempt === statsVersion && error.code !== 'REQUEST_ABORTED' && !access(error)) { $('accounts-stats-status').textContent = accountError(error); $('accounts-stats-retry').hidden = false; } }
     }
     $('accounts-filters').addEventListener('submit', event => { event.preventDefault(); const search = $('accounts-search').value.trim(); $('accounts-filter-error').textContent = [...search].length > 255 || search.includes('\0') ? 'Từ khóa tối đa 255 ký tự, không chứa NUL.' : ''; if ($('accounts-filter-error').textContent) { $('accounts-search').focus(); return; } filters = { search, role: $('accounts-role').value, status: $('accounts-status').value }; page = 1; loadList(); });
@@ -62,6 +62,6 @@ export function setupAccounts({ root, getActorId, onAccessError, onSelfUpdated }
     function deactivate() { cancelSearch(); active = false; listVersion++; statsVersion++; listController?.abort(); statsController?.abort(); dialog.close(); }
     return {
         activate() { if (active) return; active = true; loadList(); loadStats(); }, deactivate,
-        clear() { deactivate(); dialog.clear(); page = 1; filters = { search: '', role: '', status: '' }; $('accounts-filters').reset(); $('accounts-body').replaceChildren(); for (const id of ['accounts-count', 'accounts-page', 'accounts-feedback', 'accounts-filter-error', 'accounts-stats-status']) $(id).textContent = ''; $('accounts-feedback').hidden = true; for (const key of ['total', 'employees', 'managers', 'locked']) $(`accounts-stat-${key}`).textContent = '—'; state('Đăng nhập để tải tài khoản nội bộ.'); }
+        clear() { deactivate(); dialog.clear(); page = 1; filters = { search: '', role: '', status: '' }; $('accounts-filters').reset(); $('accounts-body').replaceChildren(); for (const id of ['accounts-count', 'accounts-page', 'accounts-feedback', 'accounts-filter-error', 'accounts-stats-status']) $(id).textContent = ''; $('accounts-feedback').hidden = true; for (const key of ['total', 'employees', 'managers', 'locked']) $(`accounts-stat-${key}`).textContent = '—'; state('Đăng nhập để tải tài khoản.'); }
     };
 }

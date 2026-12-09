@@ -17,6 +17,9 @@
 .accounts-actions { display: flex; gap: var(--manager-space-1); flex-wrap: wrap; }
 .accounts-actions button:disabled { color: var(--manager-disabled-text); cursor: not-allowed; }
 .accounts-dialog { width: min(640px, calc(100% - 32px)); }
+/* Giữ thao tác tạo/sửa trong tầm nhìn khi cuộn biểu mẫu dài. */
+#account-form > .category-dialog__footer { position: sticky; bottom: 0; z-index: 2; flex-wrap: nowrap; }
+#account-form > .category-dialog__footer button { flex: 1; min-width: 0; }
 .accounts-fields { display: grid; gap: var(--manager-space-4); }
 .accounts-detail-identity { display: flex; gap: var(--manager-space-4); align-items: center; margin-bottom: var(--manager-space-4); }
 .accounts-detail-identity .accounts-avatar { width: 64px; height: 64px; }

@@ -36,7 +36,7 @@ export async function requestManager(path, { signal, method = 'GET', body, timeo
 export const getManagerData = (path, options) => requestManager(path, { ...options, method: 'GET' });
 
 export const getDashboardSummary = (days, options) => getManagerData(`dashboard/summary?${new URLSearchParams({ days })}`, options);
-export const getRecentOrders = (days, options) => getManagerData(`dashboard/recent-orders?${new URLSearchParams({ days, limit: 5 })}`, options);
+export const getRecentOrders = (days, options) => getManagerData(`dashboard/recent-orders?${new URLSearchParams({ days, limit: 15 })}`, options);
 export const getRevenue = (days, options) => getManagerData(`dashboard/revenue?${new URLSearchParams({ days })}`, options);
 export const getProductCount = options => getManagerData('products?page=1&per_page=1', options);
 export const getLowStock = options => getManagerData('inventory/low-stock?page=1&per_page=5', options);
