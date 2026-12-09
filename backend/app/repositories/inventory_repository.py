@@ -1,4 +1,4 @@
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 
 from app.extensions import db
 from app.models.lo_thuoc import LoThuoc
@@ -12,6 +12,27 @@ def usable_totals(product_ids, today):
         LoThuoc.MaThuoc.in_(product_ids), LoThuoc.SoLuongTon > 0,
         LoThuoc.HanSuDung >= today).group_by(LoThuoc.MaThuoc)).all()
     return dict(rows)
+
+
+def product_images(product_ids):
+    if not product_ids:
+        return {}
+    return dict(db.session.execute(select(Thuoc.MaThuoc, Thuoc.HinhAnh)
+                .where(Thuoc.MaThuoc.in_(product_ids))).all())
+
+
+def promotion_facts(product_ids, today):
+    if not product_ids:
+        return {}
+    valid = (LoThuoc.HanSuDung >= today) & (LoThuoc.SoLuongTon > 0)
+    rows = db.session.execute(select(Thuoc.MaThuoc, Thuoc.TenThuoc, Thuoc.HinhAnh,
+        func.coalesce(func.sum(LoThuoc.SoLuongTon), 0).label('TongSoLuongTon'),
+        func.coalesce(func.sum(case((valid, LoThuoc.SoLuongTon), else_=0)), 0).label('TonConHan'),
+        func.min(case((valid, LoThuoc.HanSuDung), else_=None)).label('HanGanNhat'))
+        .outerjoin(LoThuoc, Thuoc.MaThuoc == LoThuoc.MaThuoc)
+        .where(Thuoc.MaThuoc.in_(product_ids))
+        .group_by(Thuoc.MaThuoc, Thuoc.TenThuoc, Thuoc.HinhAnh)).mappings().all()
+    return {row['MaThuoc']: dict(row, HanGanNhat=row['HanGanNhat'].isoformat() if row['HanGanNhat'] else None) for row in rows}
 
 
 def lock_usable_batches_fifo(product_ids, today):

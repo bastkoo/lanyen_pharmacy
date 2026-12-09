@@ -30,7 +30,8 @@ def customer(phone):
     phone = normalize_phone(phone)
     user = require_customer(users.find_by_phone(phone))
     return dict(SDT=phone, exists=user is not None, HoTen=user.HoTen if user else '',
-                SoXu=str(points.balance(user.MaNguoiDung)) if user else '0')
+                SoXu=str(points.balance(user.MaNguoiDung)) if user else '0',
+                AnhDaiDien=getattr(user, 'AnhDaiDien', None) if user else None)
 
 
 def entries(data):
@@ -73,7 +74,7 @@ def quote(data):
 
 
 @operation
-def create(actor, data):
+def create(actor, data, *, mobile=False):
     phone, request_id = normalize_phone(data['SDT']), str(data['request_id'])
     fingerprint = hashlib.sha256(json.dumps(data, sort_keys=True, default=str).encode()).hexdigest()
     previous = orders.counter_request(actor.MaNguoiDung, request_id)
@@ -96,7 +97,8 @@ def create(actor, data):
                   PhuongThucThanhToan=data['PhuongThucThanhToan'], DoiDiem=data['DoiDiem'],
                   TongThanhToan=data['TongThanhToan'], HinhThucNhanHang='pickup', GhiChu='Bán tại quầy')
     result = order_service.create(user, values, entries=entries(data), counter={
-        'actor': actor.MaNguoiDung, 'id': request_id, 'fingerprint': fingerprint})
+        'actor': actor.MaNguoiDung, 'id': request_id, 'fingerprint': fingerprint,
+        **({'auto_complete': True} if mobile else {})})
     return detail(int(result['MaDonHang']))
 
 
@@ -128,16 +130,21 @@ def complete(actor, order_id):
         return result
     if order.TrangThaiDonHang != 1 or order.TrangThaiThanhToan != 1:
         raise AuthError('PAYMENT_PENDING', 409)
+    order.MaNhanVien = actor.MaNguoiDung
+    finish_paid(order)
+    result = detail(order_id)
+    db.session.commit()
+    return result
+
+
+def finish_paid(order):
+    """Hoàn thành đơn đã xác minh thanh toán, dùng chung cho nhân viên và IPN."""
     quantity = earned_points(order.TongThanhToan)
     if not 0 <= quantity <= 2147483647:
         raise AuthError('ORDER_POINTS_LIMIT', 409)
     if quantity > 0:
-        points.award(order.MaNguoiMua, quantity, order_id, vietnam_now())
+        points.award(order.MaNguoiMua, quantity, order.MaDonHang, vietnam_now())
     order.TrangThaiDonHang = 3
-    order.MaNhanVien = actor.MaNguoiDung
-    result = detail(order_id)
-    db.session.commit()
-    return result
 
 
 @operation

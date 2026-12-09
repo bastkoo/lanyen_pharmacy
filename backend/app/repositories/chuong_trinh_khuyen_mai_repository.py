@@ -1,4 +1,4 @@
-from sqlalchemy import delete, func, select
+from sqlalchemy import case, delete, func, select
 
 from app.extensions import db
 from app.models.chuong_trinh_khuyen_mai import ChuongTrinhKhuyenMai
@@ -13,10 +13,21 @@ def find_by_id(promotion_id, for_update=False):
     return db.session.execute(query).scalar_one_or_none()
 
 
-def list_promotions(page, per_page):
+def list_promotions(page, per_page, today=None):
     query = select(ChuongTrinhKhuyenMai)
     total = db.session.execute(select(func.count()).select_from(query.subquery())).scalar_one()
-    items = db.session.execute(query.order_by(ChuongTrinhKhuyenMai.MaChuongTrinh)
+    order = (ChuongTrinhKhuyenMai.MaChuongTrinh,)
+    if today is not None:
+        # Mobile: chưa kết thúc xếp chung theo khoảng cách ngày bắt đầu đến hôm nay.
+        ended = ChuongTrinhKhuyenMai.NgayKetThuc < today
+        order = (
+            case((ended, 1), else_=0),
+            case((ended, None), else_=func.abs(ChuongTrinhKhuyenMai.NgayBatDau - today)),
+            case((ended, ChuongTrinhKhuyenMai.NgayKetThuc), else_=None).desc(),
+            ChuongTrinhKhuyenMai.NgayBatDau.desc(),
+            ChuongTrinhKhuyenMai.MaChuongTrinh.desc(),
+        )
+    items = db.session.execute(query.order_by(*order)
                                .offset((page - 1) * per_page).limit(per_page)).scalars().all()
     return items, total
 

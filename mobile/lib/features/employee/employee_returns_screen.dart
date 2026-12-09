@@ -1,0 +1,1321 @@
+import 'package:flutter/material.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../models/catalog.dart';
+import '../../models/checkout.dart';
+import '../../models/employee_order.dart';
+import '../../models/employee_return.dart';
+import '../auth/auth_controller.dart';
+import 'employee_orders_controller.dart';
+import 'employee_returns_controller.dart';
+
+class EmployeeReturnsColors {
+  EmployeeReturnsColors._();
+  // Nền trang làm việc.
+  static const background = AppColors.background;
+  // Bề mặt thông tin đơn và món hàng.
+  static const orderSurface = AppColors.surface;
+  // Tiêu đề đơn và tên sản phẩm.
+  static const title = AppColors.textPrimary;
+  // Chú thích và thông tin liên hệ.
+  static const caption = AppColors.textSecondary;
+  // Nền hướng dẫn chọn món.
+  static const guideBackground = AppColors.primaryLight;
+  // Chữ và biểu tượng hướng dẫn.
+  static const guideForeground = AppColors.primaryDark;
+  // Số tiền hoàn theo dữ liệu đơn.
+  static const amount = AppColors.primaryDark;
+  // Viền phân chia các khu vực.
+  static const divider = AppColors.border;
+  // Nội dung lỗi hoặc cần đối soát.
+  static const error = AppColors.error;
+  // Nội dung cảnh báo dữ liệu lịch sử.
+  static const warning = AppColors.warning;
+  // Nền cảnh báo dữ liệu lịch sử.
+  static const warningBackground = AppColors.warningBackground;
+  // Thanh tiến trình đọc/ghi.
+  static const progress = AppColors.primary;
+  // Màu thanh tiêu đề kế thừa nhận diện hiện hành.
+  static const header = AppColors.appBarBackground;
+  // Chữ thanh tiêu đề và nút quay về.
+  static const headerText = AppColors.appBarForeground;
+  // Vòng làm mới kế thừa màu và trạng thái của Theme.
+  static const Color? refreshProgress = null;
+  // Biểu tượng tìm kiếm kế thừa Theme của ô nhập.
+  static const Color? searchIcon = null;
+  // Nền biểu tượng mã đơn.
+  static const orderIconBackground = AppColors.primaryLight;
+  // Biểu tượng mã đơn.
+  static const orderIcon = AppColors.primaryDark;
+  // Nền nhãn đơn đã giao.
+  static const deliveredBadgeBackground = AppColors.primaryLight;
+  // Chữ và biểu tượng đơn đã giao.
+  static const deliveredBadgeText = AppColors.primaryDark;
+  // Nền nhãn đơn đã đổi trả.
+  static const returnedBadgeBackground = AppColors.warningBackground;
+  // Chữ và biểu tượng đơn đã đổi trả.
+  static const returnedBadgeText = AppColors.warning;
+  // Biểu tượng thông tin khách hàng và thời gian.
+  static const metadataIcon = AppColors.textSecondary;
+  // Nền vùng tổng thanh toán.
+  static const totalBackground = AppColors.background;
+  // Nền khung ảnh sản phẩm, giữ nguyên màu ảnh gốc ở cả hai Theme.
+  static const productImageBackground = AppColors.surface;
+  // Viền khung ảnh sản phẩm.
+  static const productImageBorder = AppColors.border;
+  // Biểu tượng khi ảnh sản phẩm không khả dụng.
+  static const productImagePlaceholder = AppColors.textSecondary;
+  // Tiến trình tải ảnh sản phẩm.
+  static const productImageProgress = AppColors.primary;
+  // Nền thống kê số lượng đã mua.
+  static const purchasedBackground = AppColors.background;
+  // Số lượng đã mua.
+  static const purchasedValue = AppColors.textPrimary;
+  // Nền thống kê số lượng đã trả.
+  static const returnedQuantityBackground = AppColors.background;
+  // Số lượng đã trả.
+  static const returnedQuantityValue = AppColors.textSecondary;
+  // Nền thống kê số lượng còn có thể trả.
+  static const remainingBackground = AppColors.primaryLight;
+  // Số lượng còn có thể trả.
+  static const remainingValue = AppColors.primaryDark;
+  // Nhãn nhỏ trong từng khối số lượng.
+  static const quantityLabel = AppColors.textSecondary;
+  // Nền biểu tượng giao dịch trong lịch sử.
+  static const historyIconBackground = AppColors.primaryLight;
+  // Biểu tượng giao dịch đã ghi nhận.
+  static const historyIcon = AppColors.primaryDark;
+  // Nền dải bộ lọc hai trạng thái.
+  static const filterBackground = AppColors.surface;
+  // Nền nửa bộ lọc đang chọn.
+  static const filterSelectedBackground = AppColors.primaryLight;
+  // Nhãn bộ lọc đang chọn.
+  static const filterSelectedText = AppColors.primaryDark;
+  // Nhãn bộ lọc chưa chọn.
+  static const filterText = AppColors.textSecondary;
+  // Vạch dưới bộ lọc đang chọn.
+  static const filterIndicator = AppColors.primary;
+  // Hiệu ứng chạm thẻ đơn dùng trạng thái Material của Theme.
+  static const Color? orderTapOverlay = null;
+}
+
+Color _color(BuildContext context, Color value) =>
+    AppColors.resolve(context, value);
+
+// Giữ vùng đọc gọn trên tablet, vẫn đủ khoảng thở trên điện thoại.
+EdgeInsets _pagePadding(BuildContext context) {
+  final horizontal = ((MediaQuery.sizeOf(context).width - 760) / 2).clamp(
+    24.0,
+    double.infinity,
+  );
+  return EdgeInsets.symmetric(horizontal: horizontal, vertical: 24);
+}
+
+// Danh sách đổi trả có controller riêng để không làm đổi bộ lọc Xử lý đơn.
+class EmployeeReturnsScreen extends StatefulWidget {
+  const EmployeeReturnsScreen({super.key, required this.auth});
+  final AuthController auth;
+  @override
+  State<EmployeeReturnsScreen> createState() => _EmployeeReturnsScreenState();
+}
+
+class _EmployeeReturnsScreenState extends State<EmployeeReturnsScreen> {
+  late final EmployeeOrdersController controller;
+  final query = TextEditingController();
+  @override
+  void initState() {
+    super.initState();
+    controller = EmployeeOrdersController(widget.auth)..status = 'delivered';
+    controller.load(reset: true);
+  }
+
+  @override
+  void dispose() {
+    query.dispose();
+    controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> open(EmployeeOrderPreview order) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) =>
+            EmployeeReturnDetailScreen(auth: widget.auth, id: order.id!),
+      ),
+    );
+    if (mounted) controller.load(reset: true);
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) => Scaffold(
+      backgroundColor: _color(context, EmployeeReturnsColors.background),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        titleSpacing: 16,
+        toolbarHeight:
+            64 +
+            (MediaQuery.textScalerOf(context).scale(16) - 16).clamp(0, 32) * 2,
+        backgroundColor: AppColors.resolveHeader(
+          context,
+          EmployeeReturnsColors.header,
+        ),
+        foregroundColor: AppColors.resolveHeader(
+          context,
+          EmployeeReturnsColors.headerText,
+        ),
+        title: TextField(
+          controller: query,
+          onSubmitted: controller.searchFor,
+          maxLength: 100,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            enabledBorder:
+                (Theme.of(context).inputDecorationTheme.enabledBorder
+                            as OutlineInputBorder? ??
+                        const OutlineInputBorder())
+                    .copyWith(borderRadius: BorderRadius.circular(28)),
+            focusedBorder:
+                (Theme.of(context).inputDecorationTheme.focusedBorder
+                            as OutlineInputBorder? ??
+                        const OutlineInputBorder())
+                    .copyWith(borderRadius: BorderRadius.circular(28)),
+            labelText: 'Tìm đơn hàng',
+            hintText: 'Mã đơn, tên hoặc số điện thoại',
+            prefixIcon: const Icon(Icons.search),
+            prefixIconColor: EmployeeReturnsColors.searchIcon,
+            counterText: '',
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 12,
+            ),
+            suffixIcon: IconButton(
+              tooltip: 'Tìm kiếm đơn hàng',
+              onPressed: () => controller.searchFor(query.text),
+              icon: const Icon(Icons.arrow_forward),
+            ),
+          ),
+        ),
+      ),
+      body: Column(
+        children: [
+          _ReturnFilters(
+            status: controller.status,
+            onFilter: controller.filter,
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              color: EmployeeReturnsColors.refreshProgress,
+              onRefresh: () => controller.load(reset: true),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: _pagePadding(context),
+                children: [
+                  if (controller.total != null)
+                    _Caption(
+                      '${controller.total} đơn hàng · Đã tải ${controller.orders?.length ?? 0}',
+                    ),
+                  if (controller.loading) ...[
+                    const SizedBox(height: 16),
+                    LinearProgressIndicator(
+                      color: _color(context, EmployeeReturnsColors.progress),
+                    ),
+                    const _Caption('Đang tải đơn hàng…'),
+                  ],
+                  if (controller.error != null)
+                    _Feedback(controller.error!, error: true),
+                  if (controller.error != null)
+                    TextButton.icon(
+                      onPressed: controller.loading ? null : controller.retry,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Thử tải lại'),
+                    ),
+                  if (controller.orders?.isEmpty == true &&
+                      !controller.loading &&
+                      controller.error == null)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 32),
+                      child: _Guide(
+                        'Chưa có đơn hàng phù hợp. Bạn có thể đổi bộ lọc hoặc tìm bằng mã đơn khác.',
+                      ),
+                    ),
+                  for (final order
+                      in controller.orders ?? <EmployeeOrderPreview>[]) ...[
+                    const SizedBox(height: 16),
+                    _OrderTile(order: order, onOpen: () => open(order)),
+                  ],
+                  if (controller.hasMore && controller.error == null) ...[
+                    const SizedBox(height: 16),
+                    OutlinedButton(
+                      onPressed: controller.loading
+                          ? null
+                          : () => controller.load(),
+                      child: const Text('Tải thêm đơn hàng'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+// Hai trạng thái luôn chiếm hai nửa bằng nhau và giữ trên vùng cuộn.
+class _ReturnFilters extends StatelessWidget {
+  const _ReturnFilters({required this.status, required this.onFilter});
+  final String status;
+  final ValueChanged<String> onFilter;
+  @override
+  Widget build(BuildContext context) => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final entry in const {
+          'delivered': 'Đã giao',
+          'returns': 'Đã đổi trả',
+        }.entries)
+          Expanded(
+            child: Semantics(
+              selected: status == entry.key,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: _color(
+                    context,
+                    status == entry.key
+                        ? EmployeeReturnsColors.filterSelectedBackground
+                        : EmployeeReturnsColors.filterBackground,
+                  ),
+                  border: Border(
+                    bottom: BorderSide(
+                      width: 2,
+                      color: _color(
+                        context,
+                        status == entry.key
+                            ? EmployeeReturnsColors.filterIndicator
+                            : EmployeeReturnsColors.divider,
+                      ),
+                    ),
+                  ),
+                ),
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: _color(
+                      context,
+                      status == entry.key
+                          ? EmployeeReturnsColors.filterSelectedText
+                          : EmployeeReturnsColors.filterText,
+                    ),
+                    minimumSize: const Size(0, 56),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 16,
+                    ),
+                    shape: const RoundedRectangleBorder(),
+                  ),
+                  onPressed: () => onFilter(entry.key),
+                  child: Text(entry.value, textAlign: TextAlign.center),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+class _OrderTile extends StatelessWidget {
+  const _OrderTile({required this.order, required this.onOpen});
+  final EmployeeOrderPreview order;
+  final VoidCallback onOpen;
+  @override
+  Widget build(BuildContext context) => _Surface(
+    onTap: onOpen,
+    semanticLabel: 'Mở đơn ${order.reference}',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Text(
+                'Đơn hàng ${order.reference}',
+                style: TextStyle(
+                  fontSize: 16,
+                  height: 1.5,
+                  fontWeight: FontWeight.w600,
+                  color: _color(context, EmployeeReturnsColors.title),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Flexible(child: _OrderStatus(order: order)),
+          ],
+        ),
+        const SizedBox(height: 20),
+        _Metadata(
+          icon: Icons.person_outline,
+          text: order.customerName.isEmpty
+              ? 'Khách hàng chưa có tên'
+              : order.customerName,
+          prominent: true,
+        ),
+        if (order.customerPhone?.isNotEmpty == true)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: _Metadata(
+              icon: Icons.phone_outlined,
+              text: order.customerPhone!,
+            ),
+          ),
+        const SizedBox(height: 8),
+        _Metadata(icon: Icons.schedule_outlined, text: order.placedAtLabel),
+        const SizedBox(height: 20),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: _color(context, EmployeeReturnsColors.totalBackground),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const _Caption('Tổng thanh toán'),
+              const SizedBox(height: 4),
+              Text(
+                formatVnd(order.total!),
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w600,
+                  color: _color(context, EmployeeReturnsColors.amount),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class EmployeeReturnDetailScreen extends StatefulWidget {
+  const EmployeeReturnDetailScreen({
+    super.key,
+    required this.auth,
+    required this.id,
+  });
+  final AuthController auth;
+  final String id;
+  @override
+  State<EmployeeReturnDetailScreen> createState() =>
+      _EmployeeReturnDetailScreenState();
+}
+
+class _EmployeeReturnDetailScreenState
+    extends State<EmployeeReturnDetailScreen> {
+  late final EmployeeReturnController controller;
+  @override
+  void initState() {
+    super.initState();
+    controller = EmployeeReturnController(widget.auth, widget.id)..load();
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> choose(EmployeeReturnLine line) async {
+    final quantity = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => _ReturnQuantitySheet(line: line),
+    );
+    if (quantity != null && mounted) await controller.submit(line, quantity);
+  }
+
+  Future<void> returnAll() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        title: const Text('Đổi trả toàn bộ sản phẩm?'),
+        content: const Text(
+          'Tiếp nhận toàn bộ số lượng còn lại của từng món. Hệ thống xử lý lần lượt và sẽ dừng nếu có lỗi; các món đã thành công vẫn được ghi nhận.',
+        ),
+        actions: [
+          Row(
+            children: [
+              Expanded(
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 12,
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const Text('Quay lại', textAlign: TextAlign.center),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 12,
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onPressed: () => Navigator.pop(context, true),
+                  child: const Text(
+                    'Xác nhận trả toàn bộ',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final ids = controller.data!.lines
+        .where((line) => line.remaining > 0)
+        .map((line) => line.product.id)
+        .toList();
+    for (final id in ids) {
+      if (!mounted || !controller.active || controller.blocked) break;
+      final line = controller.data!.lines.firstWhere(
+        (line) => line.product.id == id,
+      );
+      await controller.submit(line, line.remaining);
+      if (controller.error != null) break;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) {
+      if (!controller.active) return const SizedBox.shrink();
+      final data = controller.data;
+      final busy = controller.loading || controller.saving;
+      return PopScope(
+        canPop: !controller.saving,
+        child: Scaffold(
+          backgroundColor: _color(context, EmployeeReturnsColors.background),
+          appBar: AppBar(
+            title: Text('Đơn #${widget.id}'),
+            backgroundColor: AppColors.resolveHeader(
+              context,
+              EmployeeReturnsColors.header,
+            ),
+            foregroundColor: AppColors.resolveHeader(
+              context,
+              EmployeeReturnsColors.headerText,
+            ),
+            actions: [
+              IconButton(
+                tooltip: 'Tải lại dữ liệu đổi trả',
+                onPressed: busy ? null : controller.load,
+                icon: const Icon(Icons.refresh),
+              ),
+            ],
+          ),
+          body: SafeArea(
+            child: ListView(
+              padding: _pagePadding(context),
+              children: [
+                if (busy) ...[
+                  LinearProgressIndicator(
+                    color: _color(context, EmployeeReturnsColors.progress),
+                  ),
+                  _Caption(
+                    controller.saving
+                        ? 'Đang ghi nhận đổi trả…'
+                        : 'Đang tải chi tiết…',
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                if (controller.error != null) ...[
+                  _Feedback(controller.error!, error: true),
+                  TextButton.icon(
+                    onPressed: busy ? null : controller.load,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Tải lại để kiểm tra'),
+                  ),
+                ],
+                if (controller.message != null) _Feedback(controller.message!),
+                if (data != null) ...[
+                  _ReturnSummary(data: data),
+                  const SizedBox(height: 24),
+                  if (!data.canReturn)
+                    const _Guide(
+                      'Dữ liệu đơn cũ cần được kiểm tra trước khi tiếp nhận. Chưa thể xác định số lượng còn lại và số tiền hoàn chính xác.',
+                      warning: true,
+                    )
+                  else
+                    const _Guide(
+                      'Chọn từng món để trả một phần, hoặc trả toàn bộ số lượng còn lại bằng nút bên dưới.',
+                    ),
+                  const SizedBox(height: 24),
+                  const _Heading('Sản phẩm trong đơn', small: true),
+                  if (data.canReturn &&
+                      data.lines.any((line) => line.remaining > 0)) ...[
+                    const SizedBox(height: 16),
+                    OutlinedButton.icon(
+                      onPressed: busy || controller.blocked ? null : returnAll,
+                      icon: const Icon(Icons.assignment_return_outlined),
+                      label: const Text('Đổi trả toàn bộ sản phẩm'),
+                    ),
+                  ],
+                  for (final line in data.lines) ...[
+                    const SizedBox(height: 16),
+                    _ReturnLineTile(
+                      line: line,
+                      verified: data.canReturn,
+                      enabled:
+                          data.canReturn &&
+                          !busy &&
+                          !controller.blocked &&
+                          line.remaining > 0,
+                      onChoose: () => choose(line),
+                    ),
+                  ],
+                  const SizedBox(height: 32),
+                  const _Heading('Lịch sử đổi trả', small: true),
+                  const SizedBox(height: 8),
+                  const _Caption('Các lần tiếp nhận đã được máy chủ ghi nhận.'),
+                  if (data.history.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 16),
+                      child: _Caption('Chưa có giao dịch đổi trả.'),
+                    ),
+                  for (final receipt in data.history.reversed)
+                    _HistoryEntry(receipt: receipt, data: data),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+// Tóm tắt đơn trong một khối: trạng thái, người mua và giá trị gốc.
+class _ReturnSummary extends StatelessWidget {
+  const _ReturnSummary({required this.data});
+  final EmployeeReturnDetail data;
+  @override
+  Widget build(BuildContext context) => _Surface(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _OrderStatus(order: data.order),
+        const SizedBox(height: 16),
+        _Metadata(
+          icon: Icons.person_outline,
+          text: data.order.customerName.isEmpty
+              ? 'Khách hàng chưa có tên'
+              : data.order.customerName,
+          prominent: true,
+        ),
+        if (data.order.customerPhone?.isNotEmpty == true) ...[
+          const SizedBox(height: 8),
+          _Metadata(
+            icon: Icons.phone_outlined,
+            text: data.order.customerPhone!,
+          ),
+        ],
+        const SizedBox(height: 8),
+        _Metadata(
+          icon: Icons.schedule_outlined,
+          text: data.order.placedAtLabel,
+        ),
+        const SizedBox(height: 20),
+        Divider(
+          height: 1,
+          color: _color(context, EmployeeReturnsColors.divider),
+        ),
+        const SizedBox(height: 16),
+        const _Caption('Tổng thanh toán của đơn gốc'),
+        const SizedBox(height: 4),
+        Text(
+          formatVnd(data.order.total!),
+          style: TextStyle(
+            fontSize: 26,
+            fontWeight: FontWeight.w600,
+            color: _color(context, EmployeeReturnsColors.amount),
+          ),
+        ),
+        const SizedBox(height: 8),
+        _Caption(
+          '${data.lines.length} món trong đơn · ${data.history.length} lần đổi trả',
+        ),
+      ],
+    ),
+  );
+}
+
+class _ReturnLineTile extends StatelessWidget {
+  const _ReturnLineTile({
+    required this.line,
+    required this.verified,
+    required this.enabled,
+    required this.onChoose,
+  });
+  final EmployeeReturnLine line;
+  final bool verified, enabled;
+  final VoidCallback onChoose;
+  @override
+  Widget build(BuildContext context) => _Surface(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _ProductIdentity(item: line.product),
+        const SizedBox(height: 20),
+        Divider(
+          height: 1,
+          color: _color(context, EmployeeReturnsColors.divider),
+        ),
+        const SizedBox(height: 16),
+        // Các ô chia đều chiều ngang và cùng chiều cao khi nhãn xuống dòng.
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _QuantityStat(
+                  label: 'Đã mua',
+                  value: line.product.quantity,
+                  background: EmployeeReturnsColors.purchasedBackground,
+                  foreground: EmployeeReturnsColors.purchasedValue,
+                ),
+              ),
+              if (verified) ...[
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _QuantityStat(
+                    label: 'Đã trả',
+                    value: line.returned,
+                    background:
+                        EmployeeReturnsColors.returnedQuantityBackground,
+                    foreground: EmployeeReturnsColors.returnedQuantityValue,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _QuantityStat(
+                    label: 'Còn lại',
+                    value: line.remaining,
+                    background: EmployeeReturnsColors.remainingBackground,
+                    foreground: EmployeeReturnsColors.remainingValue,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (verified) ...[
+          const SizedBox(height: 12),
+          _Caption(
+            'Số lượng tính theo ${line.product.unit.isEmpty ? 'đơn vị đã mua' : line.product.unit.toLowerCase()} trong đơn gốc.',
+          ),
+          const SizedBox(height: 16),
+          if (line.remaining > 0)
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: enabled ? onChoose : null,
+                icon: const Icon(Icons.assignment_return_outlined),
+                label: const Text('Chọn số lượng trả'),
+              ),
+            )
+          else
+            const _Caption('Đã trả hết số lượng của món này.'),
+        ] else
+          const _Caption('Số lượng có thể trả: cần kiểm tra dữ liệu.'),
+      ],
+    ),
+  );
+}
+
+// Bottom sheet cuộn được, giữ nhãn và thông tin tiền khi bàn phím/chữ lớn xuất hiện.
+class _ReturnQuantitySheet extends StatefulWidget {
+  const _ReturnQuantitySheet({required this.line});
+  final EmployeeReturnLine line;
+  @override
+  State<_ReturnQuantitySheet> createState() => _ReturnQuantitySheetState();
+}
+
+class _ReturnQuantitySheetState extends State<_ReturnQuantitySheet> {
+  final input = TextEditingController(text: '1');
+  int? quantity = 1;
+  @override
+  void dispose() {
+    input.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final valid =
+        quantity != null && quantity! > 0 && quantity! <= widget.line.remaining;
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        24,
+        24,
+        24,
+        24 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _Heading('Xác nhận món trả', small: true),
+          const SizedBox(height: 16),
+          _ProductIdentity(item: widget.line.product),
+          const SizedBox(height: 24),
+          TextField(
+            controller: input,
+            keyboardType: TextInputType.number,
+            onChanged: (value) =>
+                setState(() => quantity = int.tryParse(value)),
+            decoration: InputDecoration(
+              labelText: 'Số lượng trả (${widget.line.product.unit})',
+              helperText: 'Có thể trả từ 1 đến ${widget.line.remaining}.',
+              helperMaxLines: 3,
+              errorMaxLines: 3,
+              errorText: valid
+                  ? null
+                  : 'Nhập số nguyên từ 1 đến ${widget.line.remaining}.',
+            ),
+          ),
+          const SizedBox(height: 24),
+          const _Caption('Giá trị tiếp nhận lần này'),
+          Text(
+            valid ? formatVnd(widget.line.refund(quantity!)) : '—',
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w600,
+              color: _color(context, EmployeeReturnsColors.amount),
+            ),
+          ),
+          const SizedBox(height: 8),
+          const _Caption(
+            'Tính theo giá sau giảm của đơn gốc. Xác nhận sẽ ghi nhận món trả và cập nhật số lượng trên hệ thống.',
+          ),
+          const SizedBox(height: 24),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: valid ? () => Navigator.pop(context, quantity) : null,
+              child: const Text('Xác nhận tiếp nhận món trả'),
+            ),
+          ),
+          SizedBox(
+            width: double.infinity,
+            child: TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Quay lại'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HistoryEntry extends StatelessWidget {
+  const _HistoryEntry({required this.receipt, required this.data});
+  final EmployeeReturnReceipt receipt;
+  final EmployeeReturnDetail data;
+  @override
+  Widget build(BuildContext context) {
+    final matches = data.lines.where(
+      (line) => line.product.id == receipt.lineId,
+    );
+    final name = matches.isEmpty
+        ? 'Món #${receipt.lineId}'
+        : matches.first.product.title;
+    final time = receipt.at!.isUtc
+        ? receipt.at!.add(const Duration(hours: 7))
+        : receipt.at!;
+    String two(int value) => value.toString().padLeft(2, '0');
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: _Surface(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _TileIcon(
+                  icon: Icons.assignment_turned_in_outlined,
+                  background: EmployeeReturnsColors.historyIconBackground,
+                  foreground: EmployeeReturnsColors.historyIcon,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const _Caption('Đã ghi nhận'),
+                      Text(
+                        name,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          height: 1.5,
+                          color: _color(context, EmployeeReturnsColors.title),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _Metadata(
+              icon: Icons.schedule_outlined,
+              text:
+                  '${two(time.day)}/${two(time.month)}/${time.year} · ${two(time.hour)}:${two(time.minute)}',
+            ),
+            const SizedBox(height: 8),
+            _Caption('Số lượng trả: ${receipt.quantity}'),
+            const SizedBox(height: 16),
+            Divider(
+              height: 1,
+              color: _color(context, EmployeeReturnsColors.divider),
+            ),
+            const SizedBox(height: 16),
+            const _Caption('Giá trị ghi nhận'),
+            Text(
+              formatVnd(receipt.amount),
+              style: TextStyle(
+                fontSize: 20,
+                color: _color(context, EmployeeReturnsColors.amount),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// Ảnh có nguồn từ API; ảnh lỗi hoặc thiếu có trạng thái thay thế rõ ràng.
+class _ProductImage extends StatelessWidget {
+  const _ProductImage({required this.item, this.size = 88});
+  final OrderLine item;
+  final double size;
+  @override
+  Widget build(BuildContext context) {
+    final uri = Uri.tryParse(item.image);
+    final fallback = Semantics(
+      label: 'Chưa có ảnh ${item.name}',
+      child: Icon(
+        Icons.medication_outlined,
+        size: 32,
+        color: _color(context, EmployeeReturnsColors.productImagePlaceholder),
+      ),
+    );
+    return Container(
+      key: ValueKey('return-product-image-${item.id}'),
+      width: size,
+      height: size,
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: EmployeeReturnsColors.productImageBackground,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: _color(context, EmployeeReturnsColors.productImageBorder),
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(6),
+        child: uri?.scheme == 'https' && uri!.host.isNotEmpty
+            ? Image.network(
+                item.image,
+                fit: BoxFit.contain,
+                semanticLabel: 'Ảnh ${item.name}',
+                errorBuilder: (_, _, _) => fallback,
+                loadingBuilder: (context, child, progress) => progress == null
+                    ? child
+                    : Center(
+                        child: SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: _color(
+                              context,
+                              EmployeeReturnsColors.productImageProgress,
+                            ),
+                            semanticsLabel: 'Đang tải ảnh sản phẩm',
+                          ),
+                        ),
+                      ),
+              )
+            : fallback,
+      ),
+    );
+  }
+}
+
+class _ProductIdentity extends StatelessWidget {
+  const _ProductIdentity({required this.item});
+  final OrderLine item;
+  @override
+  Widget build(BuildContext context) {
+    final description = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          item.title,
+          style: TextStyle(
+            fontSize: 16,
+            height: 1.5,
+            fontWeight: FontWeight.w600,
+            color: _color(context, EmployeeReturnsColors.title),
+          ),
+        ),
+        const SizedBox(height: 8),
+        _Caption(
+          item.unit.isEmpty ? 'Đơn vị theo đơn gốc' : 'Đơn vị: ${item.unit}',
+        ),
+        if (item.recordedPrice != null) ...[
+          const SizedBox(height: 4),
+          _Caption('Đơn giá: ${formatVnd(item.recordedPrice!)}'),
+        ],
+      ],
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Giữ ảnh và thông tin cùng hàng; dành thêm chỗ cho chữ khi màn hình hẹp.
+        final compact =
+            constraints.maxWidth < 280 ||
+            MediaQuery.textScalerOf(context).scale(16) > 22;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _ProductImage(item: item, size: compact ? 64 : 88),
+            SizedBox(width: compact ? 12 : 16),
+            Expanded(child: description),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _QuantityStat extends StatelessWidget {
+  const _QuantityStat({
+    required this.label,
+    required this.value,
+    required this.background,
+    required this.foreground,
+  });
+  final String label;
+  final int value;
+  final Color background, foreground;
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minWidth: 72),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+    decoration: BoxDecoration(
+      color: _color(context, background),
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            height: 1.5,
+            color: _color(context, EmployeeReturnsColors.quantityLabel),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          '$value',
+          style: TextStyle(
+            fontSize: 20,
+            height: 1.3,
+            fontWeight: FontWeight.w600,
+            color: _color(context, foreground),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _OrderStatus extends StatelessWidget {
+  const _OrderStatus({required this.order});
+  final EmployeeOrderPreview order;
+  @override
+  Widget build(BuildContext context) {
+    final returned = order.status == 5;
+    final foreground = _color(
+      context,
+      returned
+          ? EmployeeReturnsColors.returnedBadgeText
+          : EmployeeReturnsColors.deliveredBadgeText,
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        color: _color(
+          context,
+          returned
+              ? EmployeeReturnsColors.returnedBadgeBackground
+              : EmployeeReturnsColors.deliveredBadgeBackground,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            returned ? Icons.assignment_return_outlined : Icons.task_alt,
+            size: 18,
+            color: foreground,
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              order.statusLabel,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: foreground,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Metadata extends StatelessWidget {
+  const _Metadata({
+    required this.icon,
+    required this.text,
+    this.prominent = false,
+  });
+  final IconData icon;
+  final String text;
+  final bool prominent;
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: Icon(
+          icon,
+          size: 18,
+          color: _color(context, EmployeeReturnsColors.metadataIcon),
+        ),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Text(
+          text,
+          style: TextStyle(
+            fontSize: 14,
+            height: 1.5,
+            fontWeight: prominent ? FontWeight.w500 : FontWeight.w400,
+            color: _color(
+              context,
+              prominent
+                  ? EmployeeReturnsColors.title
+                  : EmployeeReturnsColors.caption,
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+class _TileIcon extends StatelessWidget {
+  const _TileIcon({
+    required this.icon,
+    required this.background,
+    required this.foreground,
+  });
+  final IconData icon;
+  final Color background, foreground;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: _color(context, background),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Icon(icon, size: 24, color: _color(context, foreground)),
+  );
+}
+
+class _Surface extends StatelessWidget {
+  const _Surface({required this.child, this.onTap, this.semanticLabel});
+  final Widget child;
+  final VoidCallback? onTap;
+  final String? semanticLabel;
+  @override
+  Widget build(BuildContext context) {
+    final content = Padding(padding: const EdgeInsets.all(20), child: child);
+    return Material(
+      color: _color(context, EmployeeReturnsColors.orderSurface),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: _color(context, EmployeeReturnsColors.divider)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: onTap == null
+          ? content
+          : Semantics(
+              button: true,
+              label: semanticLabel,
+              child: InkWell(
+                onTap: onTap,
+                splashColor: EmployeeReturnsColors.orderTapOverlay,
+                child: content,
+              ),
+            ),
+    );
+  }
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading(this.text, {this.small = false});
+  final String text;
+  final bool small;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(
+      text,
+      style: TextStyle(
+        fontSize: small ? 20 : 24,
+        height: 1.4,
+        fontWeight: FontWeight.w600,
+        color: _color(context, EmployeeReturnsColors.title),
+      ),
+    ),
+  );
+}
+
+class _Caption extends StatelessWidget {
+  const _Caption(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: TextStyle(
+      fontSize: 14,
+      height: 1.5,
+      color: _color(context, EmployeeReturnsColors.caption),
+    ),
+  );
+}
+
+class _Guide extends StatelessWidget {
+  const _Guide(this.text, {this.warning = false});
+  final String text;
+  final bool warning;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(8),
+      color: _color(
+        context,
+        warning
+            ? EmployeeReturnsColors.warningBackground
+            : EmployeeReturnsColors.guideBackground,
+      ),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          warning ? Icons.info_outline : Icons.assignment_return_outlined,
+          color: _color(
+            context,
+            warning
+                ? EmployeeReturnsColors.warning
+                : EmployeeReturnsColors.guideForeground,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(
+              height: 1.6,
+              fontSize: 14,
+              color: _color(
+                context,
+                warning
+                    ? EmployeeReturnsColors.warning
+                    : EmployeeReturnsColors.guideForeground,
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _Feedback extends StatelessWidget {
+  const _Feedback(this.text, {this.error = false});
+  final String text;
+  final bool error;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Text(
+        text,
+        style: TextStyle(
+          height: 1.5,
+          color: _color(
+            context,
+            error
+                ? EmployeeReturnsColors.error
+                : EmployeeReturnsColors.guideForeground,
+          ),
+        ),
+      ),
+    ),
+  );
+}

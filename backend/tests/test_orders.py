@@ -952,6 +952,19 @@ class OrderTests(unittest.TestCase):
         self.assertEqual(order.TrangThaiDonHang, 2)
         self.find.assert_called_with(45, lock=True)
 
+    def test_mobile_counter_ipn_finishes_and_awards_points_once(self):
+        order = self.order(KenhDatHang=True, DuLieuHoanTra={'counter_request': {'auto_complete': True}})
+        self.find.return_value = order
+        with patch('app.repositories.nguoi_dung_repository.lock_by_id'), \
+                patch('app.services.counter_order_service.points.award') as award:
+            self.assertEqual(self.ipn().status_code, 200)
+            self.assertEqual((order.TrangThaiDonHang, order.TrangThaiThanhToan), (3, 1))
+            calls = award.call_count
+            self.assertEqual(calls, 1)
+            self.assertEqual(self.ipn().status_code, 200)
+            self.assertEqual(award.call_count, calls)
+            self.assertEqual(order.TrangThaiDonHang, 3)
+
     def test_gateway_ipn_wrong_auth_header_or_key_rejected(self):
         for key in ['', 'wrong', 'gateway-test-secret']:
             self.assertEqual(self.ipn(key=key).status_code, 401)

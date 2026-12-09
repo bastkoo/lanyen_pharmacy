@@ -39,12 +39,29 @@ def create_app(test_config=None):
 
     from app.routes.auth_routes import auth_bp
     app.register_blueprint(auth_bp)
+    # API JWT riêng cho Mobile, không thay đổi luồng cookie/session của Web.
+    from app.routes.mobile_auth_routes import mobile_auth_bp
+    app.register_blueprint(mobile_auth_bp)
+    from app.routes.mobile_account_routes import mobile_account_bp
+    app.register_blueprint(mobile_account_bp)
+    from app.routes.mobile_cart_routes import mobile_cart_bp
+    app.register_blueprint(mobile_cart_bp)
+    from app.routes.mobile_rewards_routes import mobile_rewards_bp
+    app.register_blueprint(mobile_rewards_bp)
+    from app.routes.mobile_checkout_routes import mobile_checkout_bp
+    app.register_blueprint(mobile_checkout_bp)
+    from app.routes.mobile_employee_order_routes import mobile_employee_order_bp
+    app.register_blueprint(mobile_employee_order_bp)
+    from app.routes.mobile_manager_routes import mobile_manager_bp
+    app.register_blueprint(mobile_manager_bp)
     from app.routes.category_routes import category_bp
     app.register_blueprint(category_bp)
     from app.routes.product_routes import product_bp
     app.register_blueprint(product_bp)
     from app.routes.public_catalog_routes import public_catalog_bp
     app.register_blueprint(public_catalog_bp)
+    from app.routes.mobile_catalog_routes import mobile_catalog_bp
+    app.register_blueprint(mobile_catalog_bp)
     from app.routes.cart_routes import cart_bp
     app.register_blueprint(cart_bp)
     from app.routes.order_routes import order_bp
@@ -67,6 +84,8 @@ def create_app(test_config=None):
     app.register_blueprint(employee_order_bp)
     from app.routes.chat_routes import chat_bp
     app.register_blueprint(chat_bp)
+    from app.routes.mobile_chat_routes import mobile_chat_bp
+    app.register_blueprint(mobile_chat_bp)
     from app.services.order_expiry_service import register_cli, start_worker
     register_cli(app)
 
