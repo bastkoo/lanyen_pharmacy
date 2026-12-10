@@ -1,3 +1,4 @@
+// customer_home_controller.dart — Dữ liệu trang chủ: danh mục, ưu đãi, giỏ thuốc và tìm kiếm.
 import 'package:flutter/foundation.dart';
 
 import 'dart:async';
@@ -9,7 +10,9 @@ import '../../models/customer_cart.dart';
 import '../../core/storage/guest_cart_storage.dart';
 
 // Tải từng khối độc lập; một khối lỗi không che toàn bộ trang chủ.
+/// Controller quản lý dữ liệu, thao tác bất đồng bộ và thông báo trạng thái cho dữ liệu trang chủ: danh mục, ưu đãi, giỏ thuốc và tìm kiếm.
 class CustomerHomeController extends ChangeNotifier {
+  /// Khởi tạo CustomerHomeController với các dữ liệu và phụ thuộc được truyền vào.
   CustomerHomeController(
     this.api, {
     this.cartApi,
@@ -29,6 +32,7 @@ class CustomerHomeController extends ChangeNotifier {
       }
     });
   }
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CatalogApi api;
   final CartApi? cartApi;
   final GuestCartStorage? guestCart;
@@ -36,6 +40,7 @@ class CustomerHomeController extends ChangeNotifier {
   int _cartVersion = 0;
   Future<void>? _cartWrite;
   // Thay chủ giỏ sẽ bỏ ngay dữ liệu tài khoản trước, không ghi giỏ tài khoản vào kho khách.
+  /// changeCustomer: Đồng bộ hoặc đặt lại khách hàng của phiên, bản nháp hiện tại.
   Future<void> changeCustomer(int? id) async {
     customerId = id;
     _cartVersion++;
@@ -71,16 +76,21 @@ class CustomerHomeController extends ChangeNotifier {
   int offerPage = 1, offerPages = 0, resultPage = 1, resultPages = 0;
   int _offersVersion = 0, _searchVersion = 0;
   bool _disposed = false;
+
+  /// _emit: Thông báo thay đổi cho giao diện nếu đối tượng chưa bị dispose.
   void _emit() {
     if (!_disposed) notifyListeners();
   }
 
+  /// load: Tải dữ liệu của chức năng, quản lý trạng thái chờ và bỏ kết quả không còn phù hợp.
   Future<void> load() async =>
       Future.wait([loadCategories(), loadPromotions(), loadCart()]);
 
+  /// loadCart: Đọc giỏ phù hợp với tài khoản hoặc khách chưa đăng nhập.
   Future<void> loadCart() =>
       _cartRequest ??= _readCart().whenComplete(() => _cartRequest = null);
 
+  /// _readCart: Đọc giỏ từ nguồn lưu trữ hoặc Backend của khách hiện tại.
   Future<void> _readCart() async {
     if (_disposed) return;
     final version = _cartVersion;
@@ -188,6 +198,7 @@ class CustomerHomeController extends ChangeNotifier {
   }
 
   // Lỗi giỏ khách không che giỏ đã lưu của tài khoản; vẫn giữ cảnh báo đồng bộ.
+  /// _readAccountCartAfterSyncFailure: Đọc giỏ tài khoản để đối soát khi hợp nhất giỏ gặp lỗi.
   Future<void> _readAccountCartAfterSyncFailure(int version) async {
     if (_disposed || version != _cartVersion || cartApi == null) return;
     try {
@@ -205,6 +216,7 @@ class CustomerHomeController extends ChangeNotifier {
     }
   }
 
+  /// addToCart: Thêm thuốc vào giỏ và đồng bộ số lượng hiển thị.
   Future<bool> addToCart(CatalogProduct product, CatalogPrice price) async {
     if ((cartApi == null && guestCart == null) ||
         adding ||
@@ -285,6 +297,7 @@ class CustomerHomeController extends ChangeNotifier {
   }
 
   // Chỉnh giỏ theo chủ hiện tại: giỏ khách chỉ ghi thiết bị; tài khoản dùng JWT.
+  /// editCart: Đổi đơn vị, số lượng hoặc xóa dòng giỏ theo lựa chọn.
   Future<bool> editCart(
     CartLine line,
     int quantity, {
@@ -364,6 +377,7 @@ class CustomerHomeController extends ChangeNotifier {
     }
   }
 
+  /// loadCategories: Tải danh mục thuốc cho giao diện và bộ lọc.
   Future<void> loadCategories() async {
     if (categoriesLoading) return;
     categoriesLoading = true;
@@ -388,6 +402,7 @@ class CustomerHomeController extends ChangeNotifier {
     }
   }
 
+  /// loadPromotions: Tải chương trình khuyến mãi và cập nhật lựa chọn đang xem.
   Future<void> loadPromotions() async {
     if (promotionsLoading) return;
     final selectedId = selectedPromotion?.id;
@@ -427,6 +442,7 @@ class CustomerHomeController extends ChangeNotifier {
     }
   }
 
+  /// selectPromotion: Chọn chương trình để tải thuốc được ưu đãi.
   Future<void> selectPromotion(
     CatalogPromotion promotion, {
     int page = 1,
@@ -453,11 +469,13 @@ class CustomerHomeController extends ChangeNotifier {
     }
   }
 
+  /// toggleCategories: Mở rộng hoặc thu gọn các danh mục trên trang chủ.
   void toggleCategories() {
     expandedCategories = !expandedCategories;
     _emit();
   }
 
+  /// browse: Chuyển sang danh sách thuốc với bộ lọc được yêu cầu.
   Future<void> browse({
     String query = '',
     CatalogCategory? selectedCategory,
@@ -497,6 +515,7 @@ class CustomerHomeController extends ChangeNotifier {
     }
   }
 
+  /// closeSearch: Đóng vùng tìm kiếm và dọn trạng thái liên quan.
   void closeSearch() {
     _searchVersion++;
     browsing = false;
@@ -504,6 +523,8 @@ class CustomerHomeController extends ChangeNotifier {
     _emit();
   }
 
+  // ==================== VÒNG ĐỜI ====================
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     _disposed = true;

@@ -1,3 +1,4 @@
+// session_landing.dart — Màn hình trạng thái phiên và điểm vào theo vai trò.
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -6,15 +7,22 @@ import '../../features/auth/auth_controller.dart';
 import '../../features/account/account_screen.dart';
 
 // BẢNG MÀU TRANG SAU ĐĂNG NHẬP.
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Màn hình trạng thái phiên và điểm vào theo vai trò; giữ nguyên các slot và chú thích màu hiện có.
 abstract final class SessionLandingColors {
   // Màu nhấn thông tin vai trò của tài khoản đã xác thực.
   static const role = AppColors.primaryDark;
 }
 
 // Điểm đến tối thiểu, chưa triển khai trang chủ hoặc nghiệp vụ theo vai trò.
+/// Thành phần SessionLanding dùng cho màn hình trạng thái phiên và điểm vào theo vai trò.
 class SessionLanding extends StatelessWidget {
+  /// Khởi tạo SessionLanding với các dữ liệu và phụ thuộc được truyền vào.
   const SessionLanding({super.key, required this.controller});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController controller;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Màn hình trạng thái phiên và điểm vào theo vai trò.
   @override
   Widget build(BuildContext context) {
     final user = controller.user!;

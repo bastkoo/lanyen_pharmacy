@@ -1,8 +1,10 @@
+"""Ánh xạ mô hình SQLAlchemy với dữ liệu cho lô thuốc."""
 
 from app.extensions import db
 
 
 class LoThuoc(db.Model):
+    """Mô hình dữ liệu lô thuốc; giữ ánh xạ cột và quan hệ theo schema hiện có."""
     __tablename__ = "LoThuoc"
 
     # Khóa chính

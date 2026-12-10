@@ -1,8 +1,10 @@
+"""Ánh xạ mô hình SQLAlchemy với dữ liệu cho chi tiết đơn hàng."""
 
 from app.extensions import db
 
 
 class ChiTietDonHang(db.Model):
+    """Mô hình dữ liệu chi tiết đơn hàng; giữ ánh xạ cột và quan hệ theo schema hiện có."""
     __tablename__ = "ChiTietDonHang"
 
     # Khóa chính

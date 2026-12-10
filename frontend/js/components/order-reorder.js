@@ -1,8 +1,10 @@
+/** Thành phần dùng lại cho chọn thuốc mua lại. */
 import { getReorderOptions, reorderOrder } from '../api/orders.js';
 import { reorderCheckoutUrl } from '../utils/checkout-selection.js';
 import { money } from './cart.js';
 import { validHttps } from '../utils/product-validation.js';
 
+/** node: Tạo phần tử DOM với nội dung và lớp CSS được chỉ định. */
 const node = (tag, text, className) => {
     const element = document.createElement(tag);
     if (text !== undefined) element.textContent = text;
@@ -10,6 +12,7 @@ const node = (tag, text, className) => {
     return element;
 };
 
+/** setupOrderReorder: Khởi tạo lựa chọn thuốc mua lại, đồng bộ giá và gửi thao tác thêm giỏ hoặc thanh toán. */
 export function setupOrderReorder({ getUser, onAdded }) {
     const dialog = node('dialog', undefined, 'reorder-dialog'); dialog.id = 'reorder-dialog';
     dialog.setAttribute('aria-labelledby', 'reorder-title'); dialog.setAttribute('aria-describedby', 'reorder-note');
@@ -25,25 +28,29 @@ export function setupOrderReorder({ getUser, onAdded }) {
     const cart = node('a', 'Kiểm tra giỏ hàng', 'quiet-link'); cart.href = 'cart.html'; cart.hidden = true;
     actions.append(add, buy); dialog.append(heading, note, state, list, cart, actions); document.body.append(dialog);
     let generation = 0, owner, orderId, opener, busy = false, uncertain = false;
-    const selected = () => [...list.querySelectorAll('input:checked')].map(input => input.value);
+    /** selected: Lấy các dòng thuốc đang được chọn để mua lại. */
+    const selected = () => [...list.querySelectorAll('input:checked')].map(/** Callback: Chuyển từng phần tử thành dữ liệu dùng cho bước xử lý tiếp theo. */ input => input.value);
+    /** sync: Đồng bộ điều khiển với lựa chọn và trạng thái hiện tại. */
     function sync() {
         add.disabled = buy.disabled = busy || uncertain || !selected().length;
         close.disabled = busy;
         for (const input of list.querySelectorAll('input')) input.disabled = busy || input.dataset.available !== 'true';
         dialog.setAttribute('aria-busy', String(busy));
     }
+    /** clear: Dọn dữ liệu tạm và tác vụ của chọn thuốc mua lại. */
     function clear() {
         generation++; busy = false; owner = orderId = null; uncertain = false;
         list.replaceChildren(); state.textContent = ''; cart.hidden = true;
         if (dialog.open) dialog.close();
         sync();
     }
-    dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
-    dialog.addEventListener('close', () => {
+    dialog.addEventListener('cancel', /** Callback: Xử lý sự kiện «cancel» của phần tử. */ event => { if (busy) event.preventDefault(); });
+    dialog.addEventListener('close', /** Callback: Xử lý sự kiện «close» của phần tử. */ () => {
         generation++; list.replaceChildren(); state.textContent = ''; owner = orderId = null;
         if (opener?.isConnected) opener.focus();
     });
-    close.addEventListener('click', () => dialog.close()); list.addEventListener('change', sync);
+    close.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => dialog.close()); list.addEventListener('change', sync);
+    /** errorText: Chuyển lỗi thao tác sang thông báo cho người dùng. */
     function errorText(error) {
         return ({ OUT_OF_STOCK: 'Số lượng mua lại cộng với giỏ hiện tại vượt tồn kho. Hãy bỏ bớt sản phẩm hoặc điều chỉnh giỏ.',
             UNIT_NOT_FOUND: 'Có sản phẩm hoặc đơn vị không còn bán. Đóng và mở lại danh sách để kiểm tra.',
@@ -53,6 +60,7 @@ export function setupOrderReorder({ getUser, onAdded }) {
             CONNECTION_FAILED: 'Chưa xác định được kết quả. Hãy kiểm tra giỏ trước khi thêm lại để tránh cộng trùng số lượng.' })[error.code]
             || 'Chưa thực hiện được mua lại. Vui lòng thử lại.';
     }
+    /** submit: Kiểm tra lựa chọn và gửi thao tác đã xác nhận. */
     async function submit(immediate) {
         const ids = selected();
         if (busy || uncertain || !ids.length || !owner || String(getUser()?.MaNguoiDung) !== owner) return;
@@ -76,10 +84,12 @@ export function setupOrderReorder({ getUser, onAdded }) {
             }
         } finally { if (attempt === generation) { busy = false; sync(); } }
     }
-    add.addEventListener('click', () => submit(false)); buy.addEventListener('click', () => submit(true));
+    add.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => submit(false)); buy.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => submit(true));
     return {
         clear,
+        /** isOpen: Cho biết hộp thoại hiện đang mở hay không. */
         isOpen: () => dialog.open,
+        /** open: Mở vùng nội dung hoặc hộp thoại với dữ liệu cần thiết. */
         async open(value, trigger) {
             clear(); opener = trigger; owner = String(getUser()?.MaNguoiDung || ''); orderId = String(value.MaDonHang);
             if (!owner || ![3, 4].includes(value.TrangThaiDonHang)) return;
@@ -96,7 +106,7 @@ export function setupOrderReorder({ getUser, onAdded }) {
                     const visual = node('span', 'Chưa có ảnh', 'orders-preview-image');
                     if (validHttps(item.HinhAnh)) {
                         const img = node('img'); img.src = item.HinhAnh; img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
-                        img.addEventListener('error', () => visual.replaceChildren(document.createTextNode('Chưa có ảnh')), { once: true }); visual.replaceChildren(img);
+                        img.addEventListener('error', /** Callback: Xử lý sự kiện «error» của phần tử. */ () => visual.replaceChildren(document.createTextNode('Chưa có ảnh')), { once: true }); visual.replaceChildren(img);
                     }
                     const description = node('span', undefined, 'reorder-description'); description.append(node('span', item.TenThuoc));
                     if (!item.ConHang) description.append(node('small', 'Không đủ tồn kho hoặc không còn bán'));

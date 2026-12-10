@@ -1,18 +1,21 @@
+/** Thành phần dùng lại cho biểu đồ doanh thu. */
 import { formatStoredDate, formatVnd } from '../utils/dashboard-format.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const compact = new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 });
 const shortDay = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', timeZone: 'UTC' });
+/** element: Tạo phần tử DOM để dựng giao diện bằng JavaScript. */
 const element = (tag, text) => { const node = document.createElement(tag); if (text !== undefined) node.textContent = text; return node; };
 
+/** renderRevenueChart: Vẽ biểu đồ doanh thu theo ngày từ chuỗi dữ liệu thống kê. */
 export function renderRevenueChart(container, data) {
     if (!Array.isArray(data.items) || !data.items.length) throw new Error('INVALID_RESPONSE');
-    const points = data.items.map(item => {
+    const points = data.items.map(/** Callback: Chuyển từng phần tử thành dữ liệu dùng cho bước xử lý tiếp theo. */ item => {
         if (typeof item.amount !== 'string' || !/^-?\d+$/.test(item.amount)) throw new Error('INVALID_RESPONSE');
         return { ...item, value: Number(BigInt(item.amount)) };
     });
-    const min = Math.min(0, ...points.map(point => point.value));
-    const max = Math.max(0, ...points.map(point => point.value));
+    const min = Math.min(0, ...points.map(/** Callback: Chuyển từng phần tử thành dữ liệu dùng cho bước xử lý tiếp theo. */ point => point.value));
+    const max = Math.max(0, ...points.map(/** Callback: Chuyển từng phần tử thành dữ liệu dùng cho bước xử lý tiếp theo. */ point => point.value));
     const extent = max - min || 1;
     const svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', '0 0 800 190');
@@ -25,7 +28,7 @@ export function renderRevenueChart(container, data) {
         svg.append(line);
     }
     const path = document.createElementNS(NS, 'path');
-    path.setAttribute('d', points.map((point, index) => `${index ? 'L' : 'M'}${index * 800 / Math.max(1, points.length - 1)},${180 - (point.value - min) / extent * 170}`).join(' '));
+    path.setAttribute('d', points.map(/** Callback: Chuyển từng phần tử thành dữ liệu dùng cho bước xử lý tiếp theo. */ (point, index) => `${index ? 'L' : 'M'}${index * 800 / Math.max(1, points.length - 1)},${180 - (point.value - min) / extent * 170}`).join(' '));
     path.setAttribute('class', 'dashboard-chart-line');
     svg.append(path);
     const plot = element('div'); plot.className = 'dashboard-chart-plot';

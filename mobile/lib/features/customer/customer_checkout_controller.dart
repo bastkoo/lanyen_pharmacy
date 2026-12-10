@@ -1,3 +1,4 @@
+// customer_checkout_controller.dart — Báo giá, nhận hàng, tạo đơn và đối soát yêu cầu đặt hàng.
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -8,13 +9,16 @@ import '../../core/storage/checkout_storage.dart';
 import '../../models/checkout.dart';
 
 // State đặt hàng: quote do Backend quyết định; một mã yêu cầu được giữ qua mọi lần gửi lại.
+/// Controller quản lý dữ liệu, thao tác bất đồng bộ và thông báo trạng thái cho báo giá, nhận hàng, tạo đơn và đối soát yêu cầu đặt hàng.
 class CustomerCheckoutController extends ChangeNotifier {
+  /// Khởi tạo CustomerCheckoutController với các dữ liệu và phụ thuộc được truyền vào.
   CustomerCheckoutController(
     this.api,
     this.units,
     this.storage, {
     this.reorder,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final ReorderSelection? reorder;
   final CheckoutApi api;
   final List<int> units;
@@ -34,10 +38,13 @@ class CustomerCheckoutController extends ChangeNotifier {
   PlacedOrder? order;
   String requestId = _uuid();
   int _version = 0;
+
+  /// _emit: Thông báo thay đổi cho giao diện nếu đối tượng chưa bị dispose.
   void _emit() {
     if (!_disposed) notifyListeners();
   }
 
+  /// canSubmit: Kiểm tra dữ liệu, phiên và trạng thái tác vụ đủ điều kiện gửi.
   bool get canSubmit =>
       !loading &&
       !submitting &&
@@ -48,6 +55,8 @@ class CustomerCheckoutController extends ChangeNotifier {
       (!usePoints || quote!.redeemed > BigInt.zero) &&
       (receipt == 'pickup' || addressId != null) &&
       (paymentMethod == 0 || quote!.total > BigInt.zero);
+
+  /// initialize: Chuẩn bị dữ liệu và liên kết các thành phần khi bắt đầu chức năng.
   Future<void> initialize() async {
     if (_disposed || loading || submitting) return;
     loading = true;
@@ -83,6 +92,7 @@ class CustomerCheckoutController extends ChangeNotifier {
     }
   }
 
+  /// reloadAddresses: Tải lại danh sách địa chỉ và đồng bộ địa chỉ đang chọn.
   Future<void> reloadAddresses() async {
     if (_disposed || submitting || uncertain) return;
     try {
@@ -100,6 +110,7 @@ class CustomerCheckoutController extends ChangeNotifier {
     _emit();
   }
 
+  /// refreshQuote: Tính lại báo giá theo thuốc và tùy chọn sử dụng xu.
   Future<void> refreshQuote() async {
     if (_disposed || submitting || uncertain) return;
     final version = ++_version;
@@ -120,8 +131,10 @@ class CustomerCheckoutController extends ChangeNotifier {
     }
   }
 
+  /// retry: Thử lại thao tác tải sau lỗi theo trạng thái hiện tại.
   Future<void> retry() => initialized ? refreshQuote() : initialize();
 
+  /// setReceipt: Đổi hình thức nhận hàng và cập nhật dữ liệu phụ thuộc.
   void setReceipt(String value) {
     if (!submitting && !uncertain) {
       receipt = value;
@@ -129,6 +142,7 @@ class CustomerCheckoutController extends ChangeNotifier {
     }
   }
 
+  /// setAddress: Chọn địa chỉ giao hàng cho đơn đang tạo.
   void setAddress(String id) {
     if (!submitting && !uncertain) {
       addressId = id;
@@ -136,6 +150,7 @@ class CustomerCheckoutController extends ChangeNotifier {
     }
   }
 
+  /// setPayment: Đổi phương thức thanh toán đang chọn.
   void setPayment(int value) {
     if (!submitting && !uncertain) {
       paymentMethod = value;
@@ -143,12 +158,14 @@ class CustomerCheckoutController extends ChangeNotifier {
     }
   }
 
+  /// setPoints: Đổi lựa chọn sử dụng xu và tải lại báo giá.
   Future<void> setPoints(bool value) async {
     if (submitting || uncertain) return;
     usePoints = value;
     await refreshQuote();
   }
 
+  /// saveAddress: Ghi địa chỉ nhận hàng và đồng bộ lựa chọn sau khi lưu.
   Future<bool> saveAddress(Map<String, dynamic> values, {String? id}) async {
     try {
       final address = await api.saveAddress(values, id: id);
@@ -165,6 +182,7 @@ class CustomerCheckoutController extends ChangeNotifier {
     }
   }
 
+  /// submit: Kiểm tra điều kiện rồi gửi thao tác người dùng xác nhận.
   Future<void> submit() async {
     if (!canSubmit || _disposed) return;
     final values = <String, dynamic>{
@@ -223,6 +241,7 @@ class CustomerCheckoutController extends ChangeNotifier {
     }
   }
 
+  /// recover: Tra yêu cầu tạo đơn đã gửi để đối soát kết quả sau gián đoạn.
   Future<void> recover() async {
     if (submitting || _disposed) return;
     submitting = true;
@@ -251,6 +270,8 @@ class CustomerCheckoutController extends ChangeNotifier {
     }
   }
 
+  // ==================== VÒNG ĐỜI ====================
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     _disposed = true;
@@ -259,6 +280,7 @@ class CustomerCheckoutController extends ChangeNotifier {
   }
 }
 
+/// checkoutError: Chuyển lỗi đặt hàng, giá hoặc thanh toán thành thông báo.
 String checkoutError(ApiException failure) => switch (failure.code) {
   'OUT_OF_STOCK' =>
     'Không đủ tồn kho. Vui lòng trở lại giỏ hàng để điều chỉnh.',
@@ -285,6 +307,7 @@ String checkoutError(ApiException failure) => switch (failure.code) {
   _ => failure.message,
 };
 
+/// _uuid: Tạo UUID dùng nhận diện yêu cầu và chống ghi đơn trùng.
 String _uuid() {
   final random = Random.secure();
   final bytes = List.generate(16, (_) => random.nextInt(256));

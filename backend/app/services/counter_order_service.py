@@ -1,4 +1,6 @@
-"""Employee counter sales reuse checkout pricing, stock and refund allocations."""
+"""Bán hàng tại quầy, dùng lại cách tính giá, trừ tồn và lưu phân bổ hoàn trả của quy trình đặt hàng.
+
+Employee counter sales reuse checkout pricing, stock and refund allocations."""
 import hashlib
 import json
 
@@ -20,6 +22,7 @@ from app.services.sale_pricing import cart_prices
 
 
 def require_customer(user):
+    """Kiểm tra khách hàng được chọn hợp lệ cho đơn tại quầy."""
     if user and user.TrangThai:
         raise AuthError('CUSTOMER_UNAVAILABLE', 409)
     return user
@@ -27,6 +30,7 @@ def require_customer(user):
 
 @operation
 def customer(phone):
+    """Tra cứu thông tin khách hàng phục vụ bán hàng tại quầy."""
     phone = normalize_phone(phone)
     user = require_customer(users.find_by_phone(phone))
     return dict(SDT=phone, exists=user is not None, HoTen=user.HoTen if user else '',
@@ -35,11 +39,13 @@ def customer(phone):
 
 
 def entries(data):
+    """Chuẩn hóa các dòng thuốc được chọn để tính đơn tại quầy."""
     return [(line['MaThuoc'], line['MaDonGia'], line['SoLuong']) for line in data['items']]
 
 
 @operation
 def catalog(filters):
+    """Lấy danh sách thuốc và đơn vị bán phục vụ tạo đơn tại quầy."""
     filters = dict(filters)
     if 'ke_don' in filters:
         filters['ke_don'] = filters['ke_don'] == 'true'
@@ -62,6 +68,7 @@ def catalog(filters):
 
 @operation
 def quote(data):
+    """Tính giá trị dự kiến theo lựa chọn thuốc và quy tắc giá hiện hành."""
     user = require_customer(users.find_by_phone(normalize_phone(data['SDT']))) if data.get('SDT', '').strip() else None
     value = get_cart(entries=entries(data))
     if any(not line['ConHang'] or line['GiaBan'] is None for line in value['items']):
@@ -75,6 +82,7 @@ def quote(data):
 
 @operation
 def create(actor, data, *, mobile=False):
+    """Tìm hoặc tạo khách hàng, chống gửi lặp theo mã yêu cầu và gọi nghiệp vụ tạo đơn tại quầy."""
     phone, request_id = normalize_phone(data['SDT']), str(data['request_id'])
     fingerprint = hashlib.sha256(json.dumps(data, sort_keys=True, default=str).encode()).hexdigest()
     previous = orders.counter_request(actor.MaNguoiDung, request_id)
@@ -104,6 +112,7 @@ def create(actor, data, *, mobile=False):
 
 @operation
 def detail(order_id):
+    """Đọc chi tiết đơn đủ điều kiện xem tại quầy và xác định khả năng in hóa đơn."""
     if not 0 < order_id <= 9223372036854775807:
         raise AuthError('ORDER_NOT_FOUND', 404)
     order = orders.find(order_id)
@@ -117,6 +126,7 @@ def detail(order_id):
 
 @operation
 def complete(actor, order_id):
+    """Hoàn tất đơn tại quầy theo điều kiện thanh toán hiện có."""
     if not 0 < order_id <= 9223372036854775807:
         raise AuthError('ORDER_NOT_FOUND', 404)
     initial = orders.find(order_id)
@@ -149,6 +159,7 @@ def finish_paid(order):
 
 @operation
 def payment(order_id):
+    """Chuẩn bị dữ liệu thanh toán cho đơn được phép thao tác."""
     if not 0 < order_id <= 9223372036854775807:
         raise AuthError('ORDER_NOT_FOUND', 404)
     order = orders.find(order_id)
@@ -159,4 +170,5 @@ def payment(order_id):
 
 @operation
 def pending():
+    """Lấy danh sách đơn tại quầy còn chờ hoàn tất."""
     return [employee_order_service.summary(order, user) for order, user in orders.pending_counter()]

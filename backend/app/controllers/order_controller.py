@@ -1,3 +1,4 @@
+"""Tiếp nhận dữ liệu HTTP, gọi service và định dạng phản hồi cho đơn hàng."""
 from flask import current_app, g, jsonify, request, redirect
 
 from app.controllers.auth_controller import payload
@@ -10,10 +11,12 @@ from app.services import sepay_gateway_service
 
 @payload(OrderCreateSchema)
 def create(data):
+    """Tạo dữ liệu đơn hàng."""
     return jsonify(code='ORDER_CREATED', order=order_service.create(g.current_user, data)), 201
 
 
 def cancel(order_id):
+    """Hủy đơn hàng sau khi kiểm tra quyền truy cập và điều kiện trạng thái."""
     if request.args or (request.get_data() and request.get_json(silent=True) != {}):
         return jsonify(code='INVALID_REQUEST'), 400
     try:
@@ -23,14 +26,17 @@ def cancel(order_id):
 
 
 def reorder_quote(order_id):
+    """Tính trước giá trị đơn mua lại theo giá và tồn kho hiện tại."""
     return reorder_checkout_request(order_id, quote=True)
 
 
 def reorder_checkout(order_id):
+    """Tạo đơn mua lại với các dòng thuốc được chọn từ đơn trước."""
     return reorder_checkout_request(order_id, quote=False)
 
 
 def reorder_checkout_request(order_id, quote):
+    """Đọc yêu cầu mua lại rồi gọi quy trình tạo đơn tương ứng."""
     if request.args:
         return jsonify(code='INVALID_REQUEST'), 400
     if not request.is_json:
@@ -50,6 +56,7 @@ def reorder_checkout_request(order_id, quote):
 
 
 def list_owned():
+    """Lấy các bản ghi thuộc người dùng theo điều kiện truy vấn."""
     try:
         if any(len(request.args.getlist(key)) != 1 for key in request.args):
             raise ValidationError('Duplicate filters.')
@@ -62,6 +69,7 @@ def list_owned():
 
 
 def read(order_id):
+    """Đọc dữ liệu đơn hàng."""
     try:
         return jsonify(code='ORDER_READ', order=order_service.read(g.current_user.MaNguoiDung, order_id))
     except AuthError as error:
@@ -69,6 +77,7 @@ def read(order_id):
 
 
 def reorder_options(order_id):
+    """Lấy các dòng thuốc còn có thể chọn mua lại từ đơn cũ."""
     if request.args:
         return jsonify(code='INVALID_REQUEST'), 400
     try:
@@ -78,6 +87,7 @@ def reorder_options(order_id):
 
 
 def reorder(order_id):
+    """Thêm lại các thuốc của đơn cũ theo lựa chọn hợp lệ."""
     if request.args:
         return jsonify(code='INVALID_REQUEST'), 400
     if not request.is_json:
@@ -95,6 +105,7 @@ def reorder(order_id):
 
 
 def detail(order_id):
+    """Lấy thông tin chi tiết đơn hàng."""
     try:
         return jsonify(code='ORDER_DETAIL', order=order_service.read_detail(g.current_user.MaNguoiDung, order_id))
     except AuthError as error:
@@ -104,6 +115,7 @@ def detail(order_id):
 def payment_return():
     # A browser return only redirects to the owned detail API's frontend. Never
     # infer payment from query parameters, or write order/payment/stock here.
+    """Xử lý điều hướng trở về sau khi người dùng đi qua cổng thanh toán."""
     order_id = request.args.get('order', '')
     if not 1 <= len(order_id) <= 19 or not order_id.isascii() or not order_id.isdigit() or not 0 < int(order_id) <= 9223372036854775807:
         return jsonify(code='INVALID_REQUEST'), 400
@@ -130,6 +142,7 @@ def payment_return():
 
 
 def webhook():
+    """Tiếp nhận thông báo thanh toán và chuyển sang xử lý nghiệp vụ đơn hàng."""
     if not request.is_json:
         return jsonify(success=False, code='JSON_REQUIRED'), 415
     try:
@@ -141,6 +154,7 @@ def webhook():
 
 def initialize_payment(order_id):
     # No client amount, invoice, merchant, callback URLs or status is accepted.
+    """Tiếp nhận yêu cầu khởi tạo thanh toán cho đơn hàng."""
     if request.args or request.get_data():
         return jsonify(code='INVALID_REQUEST'), 400
     try:
@@ -154,6 +168,7 @@ def initialize_payment(order_id):
 
 
 def ipn():
+    """Tiếp nhận thông báo thanh toán từ cổng thanh toán."""
     if not request.is_json:
         current_app.logger.warning('sepay_ipn status=415 code=JSON_REQUIRED')
         return jsonify(success=False, code='JSON_REQUIRED'), 415

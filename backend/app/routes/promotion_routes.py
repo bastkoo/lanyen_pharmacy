@@ -1,3 +1,4 @@
+"""Khai báo endpoint, kiểm tra yêu cầu và áp dụng cơ chế truy cập cho chương trình khuyến mãi."""
 from flask import Blueprint, jsonify
 
 from app.controllers import promotion_controller as controller
@@ -32,11 +33,13 @@ for path, method, view in (
 
 @promotion_bp.errorhandler(PromotionError)
 def promotion_error(error):
+    """Chuyển lỗi chương trình khuyến mãi thành phản hồi JSON."""
     return jsonify(code=error.code), error.status
 
 
 @promotion_bp.after_request
 def no_store(response):
+    """Ngăn trình duyệt và proxy lưu cache phản hồi có dữ liệu thay đổi hoặc riêng tư."""
     response.headers['Cache-Control'] = 'no-store'
     response.headers['X-Content-Type-Options'] = 'nosniff'
     return response

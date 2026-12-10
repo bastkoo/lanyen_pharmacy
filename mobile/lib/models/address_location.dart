@@ -1,8 +1,14 @@
+// address_location.dart — Model tỉnh thành, phường xã và kiểm tra phản hồi danh mục địa chỉ.
 // Danh mục địa giới công khai; không chứa địa chỉ hoặc dữ liệu cá nhân.
+/// Model AddressLocation dùng cho model tỉnh thành, phường xã và kiểm tra phản hồi danh mục địa chỉ.
 class AddressLocation {
+  /// Khởi tạo AddressLocation với các dữ liệu và phụ thuộc được truyền vào.
   const AddressLocation(this.code, this.name);
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final int code;
   final String name;
+
+  /// parse: Kiểm tra cấu trúc phản hồi và chuyển sang dữ liệu có kiểu.
   static List<AddressLocation> parse(Object? value, {int? province}) {
     if (value is! List || value.isEmpty) throw const FormatException();
     final codes = <int>{};

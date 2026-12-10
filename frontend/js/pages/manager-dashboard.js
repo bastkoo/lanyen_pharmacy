@@ -1,9 +1,11 @@
+/** Điều phối dữ liệu và sự kiện cho dashboard doanh thu và cảnh báo kho. */
 import { getDashboardSummary, getRecentOrders, getProductCount, getLowStock, getExpiringBatches, getRevenue } from '../api/manager.js';
 import { formatCount, formatVnd, formatStoredDate } from '../utils/dashboard-format.js';
 import { renderRevenueChart } from '../components/revenue-chart.js';
 import { getProduct } from '../api/products.js';
 import { validHttps } from '../utils/product-validation.js';
 
+/** el: Tạo phần tử DOM để hiển thị dữ liệu dashboard. */
 const el = (tag, text, className) => {
     const node = document.createElement(tag);
     if (text !== undefined) node.textContent = text;
@@ -12,7 +14,9 @@ const el = (tag, text, className) => {
 };
 const accessErrors = new Set(['UNAUTHENTICATED', 'ACCOUNT_LOCKED', 'FORBIDDEN']);
 
+/** setupDashboard: Khởi tạo chỉ số, biểu đồ doanh thu, đơn gần đây và cảnh báo kho theo kỳ. */
 export function setupDashboard({ root, onAccessError }) {
+    /** $: Tra phần tử DOM theo mã để các hàm trong module tái sử dụng. */
     const $ = id => root.querySelector(`#${id}`);
     let active = false, generation = 0, controller;
     let productImages = new Map();
@@ -20,13 +24,17 @@ export function setupDashboard({ root, onAccessError }) {
     const metrics = { summary: ['kpi-revenue', 'kpi-orders', 'kpi-customers'], products: ['kpi-products'],
         'low-stock': ['kpi-low-stock'], expiring: ['kpi-expiring'], revenue: [], orders: [] };
     const requests = {
+        /** summary: Gọi API số liệu tổng quan theo kỳ đang chọn. */
         summary: options => getDashboardSummary(Number($('dashboard-days').value), options),
         products: getProductCount,
+        /** revenue: Gọi API doanh thu theo kỳ đang chọn. */
         revenue: options => getRevenue(Number($('dashboard-days').value), options),
+        /** orders: Gọi API đơn gần đây theo kỳ đang chọn. */
         orders: options => getRecentOrders(Number($('dashboard-days').value), options),
         'low-stock': getLowStock, expiring: getExpiringBatches
     };
 
+    /** state: Cập nhật trạng thái tải, trống, lỗi hoặc sẵn sàng. */
     function state(key, type, message = '') {
         const status = root.querySelector(`[data-panel-status="${key}"]`);
         status.hidden = type === 'ready';
@@ -38,6 +46,7 @@ export function setupDashboard({ root, onAccessError }) {
         root.querySelector(`[data-dashboard-panel="${key}"]`)?.setAttribute('aria-busy', String(type === 'loading'));
     }
 
+    /** renderSummary: Hiển thị chỉ số tổng quan và kỳ thống kê. */
     function renderSummary(data) {
         $('kpi-orders').textContent = formatCount(data.orders);
         $('kpi-customers').textContent = formatCount(data.customers);
@@ -45,6 +54,7 @@ export function setupDashboard({ root, onAccessError }) {
         $('dashboard-period').textContent = `${formatStoredDate(data.period.start_date)} – ${formatStoredDate(data.period.end_date)} · Giờ Việt Nam`;
     }
 
+    /** renderOrders: Dựng đơn hàng gần đây cùng trạng thái. */
     function renderOrders(data) {
         if (!Array.isArray(data.items)) throw new Error('INVALID_RESPONSE');
         const body = $('recent-orders-body'); body.replaceChildren();
@@ -87,6 +97,7 @@ export function setupDashboard({ root, onAccessError }) {
         return frame;
     }
 
+    /** renderAlerts: Hiển thị cảnh báo tồn thấp hoặc lô sắp hết hạn. */
     function renderAlerts(key, data, attempt, signal) {
         if (!Array.isArray(data.items)) throw new Error('INVALID_RESPONSE');
         const count = formatCount(data.total);
@@ -110,8 +121,9 @@ export function setupDashboard({ root, onAccessError }) {
             'Chưa có thuốc chạm hoặc dưới ngưỡng tồn kho.' : 'Chưa có lô còn tồn sắp hết hạn trong 30 ngày tới.');
     }
 
+    /** loadOne: Tải riêng một vùng dashboard, bỏ kết quả của lượt đã cũ. */
     async function loadOne(key, attempt, signal) {
-        metrics[key].forEach(id => { $(id).textContent = '—'; });
+        metrics[key].forEach(/** Callback: Thực hiện thao tác trên từng phần tử. */ id => { $(id).textContent = '—'; });
         if (key === 'low-stock') $('low-stock-caption').textContent = '';
         if (key === 'expiring') $('expiring-caption').textContent = '';
         state(key, 'loading', 'Đang tải dữ liệu…');
@@ -130,11 +142,12 @@ export function setupDashboard({ root, onAccessError }) {
         } catch (error) {
             if (!active || attempt !== generation || error.code === 'REQUEST_ABORTED') return;
             if (accessErrors.has(error.code)) { onAccessError(error); return; }
-            metrics[key].forEach(id => { $(id).textContent = '—'; });
+            metrics[key].forEach(/** Callback: Thực hiện thao tác trên từng phần tử. */ id => { $(id).textContent = '—'; });
             state(key, 'error', 'Chưa tải được dữ liệu. Bạn có thể thử lại riêng khu vực này.');
         }
     }
 
+    /** load: Tải dữ liệu và cập nhật trạng thái cho dashboard doanh thu và cảnh báo kho. */
     async function load() {
         if (!active) return;
         controller?.abort(); controller = new AbortController();
@@ -143,7 +156,7 @@ export function setupDashboard({ root, onAccessError }) {
         const attempt = ++generation;
         $('dashboard-refresh').disabled = true;
         $('dashboard-live').textContent = 'Đang cập nhật Dashboard…';
-        await Promise.allSettled(keys.map(key => loadOne(key, attempt, controller.signal)));
+        await Promise.allSettled(keys.map(/** Callback: Chuyển từng phần tử thành dữ liệu dùng cho bước xử lý tiếp theo. */ key => loadOne(key, attempt, controller.signal)));
         if (active && attempt === generation) {
             $('dashboard-refresh').disabled = false;
             $('dashboard-live').textContent = 'Đã hoàn tất kiểm tra các khu vực Dashboard.';
@@ -152,16 +165,19 @@ export function setupDashboard({ root, onAccessError }) {
 
     $('dashboard-days').addEventListener('change', load);
     $('dashboard-refresh').addEventListener('click', load);
-    root.addEventListener('click', event => {
+    root.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ event => {
         const button = event.target.closest('[data-dashboard-retry]');
         if (button && active) loadOne(button.dataset.dashboardRetry, generation, controller.signal);
     });
     return {
+        /** activate: Bật và tải dữ liệu cho dashboard doanh thu và cảnh báo kho. */
         activate() { if (!active) { active = true; load(); } },
+        /** deactivate: Dừng tải và cập nhật khi rời dashboard doanh thu và cảnh báo kho. */
         deactivate() { active = false; generation++; controller?.abort(); },
+        /** clear: Dọn dữ liệu tạm và tác vụ của dashboard doanh thu và cảnh báo kho. */
         clear() {
             active = false; generation++; controller?.abort();
-            Object.values(metrics).flat().forEach(id => { $(id).textContent = '—'; });
+            Object.values(metrics).flat().forEach(/** Callback: Thực hiện thao tác trên từng phần tử. */ id => { $(id).textContent = '—'; });
             for (const id of ['recent-orders-body', 'low-stock-list', 'expiring-list', 'revenue-chart']) $(id).replaceChildren();
             $('dashboard-period').textContent = '';
             $('low-stock-caption').textContent = '';

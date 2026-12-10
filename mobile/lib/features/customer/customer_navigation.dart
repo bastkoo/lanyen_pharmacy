@@ -1,10 +1,14 @@
+// customer_navigation.dart — Thanh điều hướng khách hàng và trạng thái mục đang chọn.
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 
 import 'dart:async';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Thanh điều hướng khách hàng và trạng thái mục đang chọn; giữ nguyên các slot và chú thích màu hiện có.
 class CustomerNavigationColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   CustomerNavigationColors._();
   // Màu nền của thanh điều hướng cố định dưới cùng.
   static const navigationBackground = AppColors.surface;
@@ -66,7 +70,9 @@ class CustomerNavigationColors {
 }
 
 // Thanh chuyển mục cố định dưới cùng.
+/// Thành phần CustomerNavigation dùng cho thanh điều hướng khách hàng và trạng thái mục đang chọn.
 class CustomerNavigation extends StatefulWidget {
+  /// Khởi tạo CustomerNavigation với các dữ liệu và phụ thuộc được truyền vào.
   const CustomerNavigation({
     super.key,
     required this.selected,
@@ -74,16 +80,21 @@ class CustomerNavigation extends StatefulWidget {
     required this.cartCount,
     this.messageCount,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final int selected;
   final int? cartCount;
   final int? messageCount;
   final ValueChanged<int> onSelect;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<CustomerNavigation> createState() => CustomerNavigationState();
 }
 
 // Luân phiên biểu tượng trong nút tư vấn tròn.
+/// Trạng thái và vòng đời của widget CustomerNavigation.
 class CustomerNavigationState extends State<CustomerNavigation> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   Timer? timer;
   int consultIcon = 0;
   static const consultIcons = [
@@ -91,6 +102,8 @@ class CustomerNavigationState extends State<CustomerNavigation> {
     Icons.support_agent,
     Icons.smart_toy_outlined,
   ];
+  // ==================== VÒNG ĐỜI ====================
+  /// didChangeDependencies: Đồng bộ dữ liệu phụ thuộc vào ngữ cảnh hoặc cấu hình từ widget cha.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -106,12 +119,15 @@ class CustomerNavigationState extends State<CustomerNavigation> {
     }
   }
 
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     timer?.cancel();
     super.dispose();
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Thanh điều hướng khách hàng và trạng thái mục đang chọn.
   @override
   Widget build(BuildContext context) => SafeArea(
     top: false,
@@ -220,13 +236,16 @@ class CustomerNavigationState extends State<CustomerNavigation> {
 }
 
 // Một mục Trang chủ/Điểm thưởng/Giỏ hàng/Tài khoản.
+/// Thành phần _NavigationItem dùng cho thanh điều hướng khách hàng và trạng thái mục đang chọn.
 class _NavigationItem extends StatelessWidget {
+  /// Khởi tạo _NavigationItem với các dữ liệu và phụ thuộc được truyền vào.
   const _NavigationItem({
     required this.index,
     required this.selected,
     required this.cartCount,
     required this.onSelect,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final int index, selected;
   final int? cartCount;
   final ValueChanged<int> onSelect;
@@ -244,6 +263,8 @@ class _NavigationItem extends StatelessWidget {
     Icons.shopping_cart_outlined,
     Icons.person_outline,
   ];
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Thanh điều hướng khách hàng và trạng thái mục đang chọn.
   @override
   Widget build(BuildContext context) {
     final color = selected == index || index == 2

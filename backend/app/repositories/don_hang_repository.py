@@ -1,3 +1,4 @@
+"""Đóng gói truy vấn và thao tác lưu trữ cho đơn hàng."""
 from sqlalchemy import select, func, case, cast, String, or_, text
 
 from app.extensions import db
@@ -9,6 +10,7 @@ from app.models.nguoi_dung import NguoiDung
 
 
 def find(order_id, lock=False):
+    """Tìm bản ghi đơn hàng. Thao tác qua phiên SQLAlchemy hiện tại."""
     query = select(DonHang).where(DonHang.MaDonHang == order_id)
     if lock:
         query = query.with_for_update().execution_options(populate_existing=True)
@@ -16,6 +18,7 @@ def find(order_id, lock=False):
 
 
 def find_mobile_request(user_id, request_id):
+    """Tìm đơn Mobile theo mã yêu cầu để tránh tạo đơn lặp."""
     return db.session.execute(select(DonHang).where(
         DonHang.MaNguoiMua == user_id,
         DonHang.DuLieuHoanTra['mobile_request']['id'].astext == request_id,
@@ -23,6 +26,7 @@ def find_mobile_request(user_id, request_id):
 
 
 def create(values, items):
+    """Tạo dữ liệu đơn hàng. Thao tác qua phiên SQLAlchemy hiện tại."""
     order = DonHang(**values)
     db.session.add(order)
     db.session.flush()
@@ -32,6 +36,7 @@ def create(values, items):
 
 
 def detail_items(order_id):
+    """Truy vấn các dòng thuốc cùng dữ liệu liên quan của đơn hàng."""
     return db.session.execute(select(ChiTietDonHang, Thuoc, DonViGiaThuoc)
                               .outerjoin(Thuoc, Thuoc.MaThuoc == ChiTietDonHang.MaThuoc)
                               .outerjoin(DonViGiaThuoc, DonViGiaThuoc.MaDonGia == ChiTietDonHang.MaDonGia)
@@ -40,6 +45,7 @@ def detail_items(order_id):
 
 
 def employee_list(status, search, page, per_page):
+    """Truy vấn danh sách đơn theo điều kiện xử lý của nhân viên."""
     query = select(DonHang, NguoiDung).join(NguoiDung, NguoiDung.MaNguoiDung == DonHang.MaNguoiMua)
     query = query.where(DonHang.TrangThaiDonHang.in_((3, 5) if status == 'returns' else (3,) if status == '3' else (0, 1, 2)))
     if status not in ('all', 'returns'):
@@ -61,16 +67,19 @@ def employee_list(status, search, page, per_page):
 
 
 def customer(user_id):
+    """Tra cứu thông tin khách hàng phục vụ bán hàng tại quầy."""
     return db.session.get(NguoiDung, user_id)
 
 
 def pending_count():
+    """Đếm các mục đang chờ nhân viên tiếp nhận hoặc xử lý."""
     return db.session.execute(select(func.count()).select_from(DonHang).where(
         DonHang.TrangThaiDonHang == 1)).scalar_one()
 
 
 def counter_request(actor_id, request_id):
     # Serializes retries across workers, including before a customer exists.
+    """Tìm đơn tại quầy theo mã yêu cầu để xử lý việc gửi lặp."""
     db.session.execute(text('SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))'),
                        {'key': f'counter:{actor_id}:{request_id}'})
     return db.session.execute(select(DonHang).where(
@@ -80,6 +89,7 @@ def counter_request(actor_id, request_id):
 
 
 def pending_counter():
+    """Truy vấn các đơn tại quầy chưa hoàn thành."""
     return db.session.execute(select(DonHang, NguoiDung).join(
         NguoiDung, NguoiDung.MaNguoiDung == DonHang.MaNguoiMua).where(
         DonHang.KenhDatHang.is_(True), DonHang.TrangThaiDonHang.in_((0, 1)))
@@ -87,6 +97,7 @@ def pending_counter():
 
 
 def expired_candidates(cutoff, after_id=0, limit=100):
+    """Truy vấn các đơn ứng viên quá hạn theo mốc thời gian và con trỏ."""
     return db.session.execute(select(DonHang.MaDonHang, DonHang.MaNguoiMua).where(
         DonHang.MaDonHang > after_id, DonHang.TrangThaiDonHang == 0,
         DonHang.TrangThaiThanhToan == 0, DonHang.PhuongThucThanhToan == 1,
@@ -95,6 +106,7 @@ def expired_candidates(cutoff, after_id=0, limit=100):
 
 
 def list_owned(user_id, statuses, page, per_page):
+    """Lấy các bản ghi thuộc người dùng theo điều kiện truy vấn."""
     query = select(DonHang).where(DonHang.MaNguoiMua == user_id)
     if statuses is not None:
         query = query.where(DonHang.TrangThaiDonHang.in_(statuses))

@@ -1,3 +1,5 @@
+/** validateUnit: Kiểm tra đơn vị tính, số lượng quy đổi và giá bán. */
+/** Hàm hỗ trợ cho kiểm tra đơn vị tính và giá bán. */
 export function validateUnit(values) {
     const data = {}, errors = {};
     data.DonViTinh = typeof values.DonViTinh === 'string' ? values.DonViTinh.trim() : '';
@@ -13,7 +15,9 @@ export function validateUnit(values) {
 }
 
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 });
+/** formatUnitPrice: Định dạng giá bán của đơn vị thuốc. */
 export const formatUnitPrice = value => money.format(value);
+/** unitErrorMessage: Chuyển lỗi đơn vị bán thành thông báo. */
 export function unitErrorMessage(error) {
     return ({
         INVALID_REQUEST: 'Dữ liệu không hợp lệ. Kiểm tra đơn vị tính, giá bán và số lượng quy đổi.',

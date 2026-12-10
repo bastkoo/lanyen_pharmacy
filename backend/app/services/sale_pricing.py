@@ -1,7 +1,9 @@
+"""Thực hiện nghiệp vụ và phối hợp các thành phần liên quan cho tính giá bán sau khuyến mãi."""
 from decimal import Decimal, ROUND_HALF_UP
 
 
 def smallest_price(units):
+    """Tính giá trên đơn vị nhỏ nhất từ đơn vị bán hợp lệ có mức quy đổi thấp nhất."""
     valid = [unit for unit in units if unit.SoLuongQuyDoi > 0 and unit.GiaBan >= 0]
     if not valid:
         return None
@@ -10,6 +12,7 @@ def smallest_price(units):
 
 
 def sale_price(unit, detail, base_price):
+    """Tính giá ưu đãi theo quy đổi đơn vị và làm tròn số tiền bằng Decimal."""
     if base_price is None or unit.SoLuongQuyDoi <= 0:
         return None
     discount = Decimal(detail.GiaTriGiam)
@@ -24,7 +27,7 @@ def sale_price(unit, detail, base_price):
 
 
 def cart_prices(entries, catalog, all_units, programs):
-    """One program per cart line; quota shared by lines in their existing order."""
+    """Chọn tối đa một chương trình cho mỗi dòng giỏ và chia sẻ hạn mức theo thứ tự các dòng hiện có."""
     bases = {}
     for unit in all_units:
         bases.setdefault(unit.MaThuoc, []).append(unit)

@@ -1,3 +1,4 @@
+// employee_counter_controller.dart — Các bước bán tại quầy: khách hàng, thuốc, báo giá, tạo đơn và thanh toán.
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -10,12 +11,15 @@ import '../../models/catalog.dart';
 import '../../models/employee_order.dart';
 import '../auth/auth_controller.dart';
 
+/// Controller quản lý dữ liệu, thao tác bất đồng bộ và thông báo trạng thái cho các bước bán tại quầy: khách hàng, thuốc, báo giá, tạo đơn và thanh toán.
 class EmployeeCounterController extends ChangeNotifier {
+  /// Khởi tạo EmployeeCounterController với các dữ liệu và phụ thuộc được truyền vào.
   EmployeeCounterController(this.auth)
     : api = EmployeeOrdersApi(auth.api),
       owner = auth.user!.id {
     auth.addListener(sessionChanged);
   }
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController auth;
   final EmployeeOrdersApi api;
   final int owner;
@@ -33,16 +37,23 @@ class EmployeeCounterController extends ChangeNotifier {
   String? error;
   Uri? payment;
   Map<String, dynamic>? submitted;
+
+  /// active: Kiểm tra đối tượng còn hoạt động và thuộc đúng phiên, tài khoản hiện tại.
   bool get active =>
       !disposed &&
       auth.stage == AuthStage.authenticated &&
       auth.user?.id == owner &&
       auth.user?.role == AppRole.employee;
+
+  /// editable: Kiểm tra bản nháp tại quầy còn được thay đổi.
   bool get editable => !busy && submitted == null && order == null;
+
+  /// emit: Thông báo các thay đổi state cho thành phần đang lắng nghe.
   void emit() {
     if (!disposed) notifyListeners();
   }
 
+  /// sessionChanged: Đồng bộ state và dữ liệu riêng tư khi phiên người dùng thay đổi.
   void sessionChanged() {
     if (active) return;
     epoch++;
@@ -58,6 +69,7 @@ class EmployeeCounterController extends ChangeNotifier {
     emit();
   }
 
+  /// run: Bao thao tác bằng trạng thái chờ và xử lý lỗi của chức năng.
   Future<void> run(Future<void> Function() action) async {
     if (!active || busy) return;
     final version = epoch;
@@ -96,6 +108,7 @@ class EmployeeCounterController extends ChangeNotifier {
     }
   }
 
+  /// lookup: Tra khách hàng theo số điện thoại và cập nhật số dư xu.
   Future<void> lookup(String phone) => run(() async {
     final value = await api.counterCustomer(phone.trim());
     if (!active) return;
@@ -103,6 +116,8 @@ class EmployeeCounterController extends ChangeNotifier {
     name = value.name;
     quote = null;
   });
+
+  /// changeCustomer: Đồng bộ hoặc đặt lại khách hàng của phiên, bản nháp hiện tại.
   void changeCustomer() {
     if (!editable) return;
     customer = null;
@@ -113,6 +128,7 @@ class EmployeeCounterController extends ChangeNotifier {
     emit();
   }
 
+  /// go: Chuyển bước bán tại quầy khi dữ liệu đáp ứng điều kiện.
   void go(int value) {
     if (!editable) return;
     if (value == step) return;
@@ -122,12 +138,14 @@ class EmployeeCounterController extends ChangeNotifier {
     emit();
   }
 
+  /// back: Quay về bước trước của quy trình tạo đơn.
   void back() {
     if (!editable || stepHistory.isEmpty) return;
     step = stepHistory.removeLast();
     emit();
   }
 
+  /// catalog: Tải thuốc để chọn vào đơn hoặc chương trình.
   Future<void> catalog({String? query, bool more = false}) => run(() async {
     final wanted = query ?? search;
     final next = more ? page + 1 : 1;
@@ -138,6 +156,8 @@ class EmployeeCounterController extends ChangeNotifier {
     total = value.total;
     products = more ? [...products, ...value.items] : value.items;
   });
+
+  /// add: Thêm thuốc theo đơn vị được chọn vào bản nháp hoặc giỏ.
   void add(CatalogProduct product, CatalogPrice unit) {
     if (!editable || !unit.available) return;
     final found = cart.where((v) => v.unit.id == unit.id).firstOrNull;
@@ -150,6 +170,7 @@ class EmployeeCounterController extends ChangeNotifier {
     emit();
   }
 
+  /// quantity: Cập nhật số lượng, xóa mục khi phù hợp và làm mới báo giá.
   void quantity(CounterSelection line, int value) {
     if (!editable || value > 2147483647) return;
     if (value <= 0) {
@@ -161,16 +182,21 @@ class EmployeeCounterController extends ChangeNotifier {
     emit();
   }
 
+  /// payload: Tạo dữ liệu gửi từ bản nháp đang thao tác.
   Map<String, dynamic> get payload => {
     'SDT': customer!.phone,
     'DoiDiem': redeem,
     'items': cart.map((v) => v.toJson()).toList(),
   };
+
+  /// pricing: Yêu cầu Backend tính lại giá trị đơn tại quầy.
   Future<void> pricing() => run(() async {
     quote = null;
     final value = await api.counterQuote(payload);
     if (active) quote = value;
   });
+
+  /// usePoints: Đổi lựa chọn dùng xu trong đơn tại quầy và cập nhật báo giá.
   void usePoints(bool value) {
     if (!editable) return;
     redeem = value;
@@ -178,12 +204,14 @@ class EmployeeCounterController extends ChangeNotifier {
     emit();
   }
 
+  /// paymentMethod: Đổi phương thức thanh toán của bản nháp tại quầy.
   void paymentMethod(int value) {
     if (!editable) return;
     method = value;
     emit();
   }
 
+  /// create: Tạo đơn hoặc chương trình theo dữ liệu đã được xác nhận.
   Future<void> create() => run(() async {
     if (submitted == null) {
       if (quote == null || customer == null || cart.isEmpty) return;
@@ -206,6 +234,8 @@ class EmployeeCounterController extends ChangeNotifier {
       payment = null;
     }
   });
+
+  /// readOrder: Đọc lại đơn để đồng bộ trạng thái từ Backend.
   Future<void> readOrder() => run(() async {
     final result = await api.counterRead(order!.id!);
     if (active) {
@@ -214,6 +244,8 @@ class EmployeeCounterController extends ChangeNotifier {
       verifyRequired = false;
     }
   });
+
+  /// cancel: Hủy đơn hoặc tác vụ được chọn sau khi kiểm tra điều kiện.
   Future<void> cancel() => run(() async {
     if (order?.canCancel != true || verifyRequired) return;
     // Chỉ mở thao tác khác sau khi đọc lại kết quả hủy từ máy chủ.
@@ -226,11 +258,15 @@ class EmployeeCounterController extends ChangeNotifier {
       verifyRequired = false;
     }
   });
+
+  /// preparePayment: Lấy liên kết thanh toán QR cho đơn tại quầy.
   Future<void> preparePayment() => run(() async {
     if (verifyRequired) return;
     final result = await api.counterPayment(order!.id!);
     if (active) payment = result;
   });
+
+  /// complete: Yêu cầu hoàn tất đơn tại quầy đủ điều kiện thanh toán.
   Future<void> complete() => run(() async {
     if (verifyRequired) return;
     final result = await api.counterComplete(order!.id!);
@@ -239,10 +275,14 @@ class EmployeeCounterController extends ChangeNotifier {
       payment = null;
     }
   });
+
+  /// loadPending: Tải các đơn tại quầy chưa hoàn tất.
   Future<void> loadPending() => run(() async {
     final result = await api.counterPending();
     if (active) pending = result;
   });
+
+  /// resume: Khôi phục thao tác với đơn tại quầy đã tạo trước đó.
   Future<void> resume(EmployeeOrderPreview value) => run(() async {
     final result = await api.counterRead(value.id!);
     if (active) {
@@ -250,6 +290,8 @@ class EmployeeCounterController extends ChangeNotifier {
       payment = null;
     }
   });
+
+  /// reset: Xóa bản nháp cũ và bắt đầu quy trình tạo đơn mới.
   void reset() {
     if (busy || (submitted != null && order == null)) return;
     customer = null;
@@ -266,6 +308,8 @@ class EmployeeCounterController extends ChangeNotifier {
     emit();
   }
 
+  // ==================== VÒNG ĐỜI ====================
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     disposed = true;

@@ -1,10 +1,14 @@
+// account_widgets.dart — Widget ảnh đại diện và biểu tượng xu dùng trong trang tài khoản.
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Widget ảnh đại diện và biểu tượng xu dùng trong trang tài khoản; giữ nguyên các slot và chú thích màu hiện có.
 class AccountWidgetColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   AccountWidgetColors._();
   // Nền avatar mặc định.
   static const avatarBackground = AppColors.primaryLight;
@@ -20,7 +24,9 @@ class AccountWidgetColors {
   static const coinEdge = Color(0xFF9B6800);
 }
 
+/// Ảnh đại diện với ký tự thay thế khi URL trống hoặc tải ảnh lỗi.
 class AccountAvatar extends StatelessWidget {
+  /// Khởi tạo AccountAvatar với các dữ liệu và phụ thuộc được truyền vào.
   const AccountAvatar({
     super.key,
     this.url,
@@ -28,10 +34,13 @@ class AccountAvatar extends StatelessWidget {
     this.size = 64,
     this.onHeader = false,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String? url;
   final Uint8List? bytes;
   final double size;
   final bool onHeader;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Ảnh đại diện với ký tự thay thế khi URL trống hoặc tải ảnh lỗi.
   @override
   Widget build(BuildContext context) {
     final fallback = Icon(
@@ -83,8 +92,12 @@ class AccountAvatar extends StatelessWidget {
   }
 }
 
+/// Biểu tượng xu dùng chung trong khu vực tài khoản.
 class AccountCoin extends StatelessWidget {
+  /// Khởi tạo AccountCoin với các dữ liệu và phụ thuộc được truyền vào.
   const AccountCoin({super.key});
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Biểu tượng xu dùng chung trong khu vực tài khoản.
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: Container(

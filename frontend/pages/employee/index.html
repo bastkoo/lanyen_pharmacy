@@ -1,5 +1,7 @@
 <!DOCTYPE html>
+<!-- Khung nhân viên: điều hướng tạo đơn tại quầy, xử lý đơn, đổi trả và tư vấn. -->
 <html lang="vi">
+<!-- Khai báo metadata, tài nguyên giao diện và các module JavaScript của trang. -->
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,10 +17,12 @@
     <link rel="stylesheet" href="../../css/components/auth.css">
     <link rel="stylesheet" href="../../css/pages/employee-home.css">
     <link rel="stylesheet" href="../../css/components/chat.css">
+    <!-- Nạp module employee-home.js để xử lý hành vi của trang. -->
     <script type="module" src="../../js/pages/employee-home.js"></script>
 </head>
 <body class="employee-app">
     <a class="skip-link" href="#main">Đến nội dung chính</a>
+    <!-- Phần đầu trang hoặc khu vực nội dung. -->
     <header class="employee-header">
         <button id="employee-menu-toggle" class="icon-button" type="button" aria-label="Mở điều hướng nhân viên" aria-expanded="false" aria-controls="employee-navigation" hidden><svg class="icon" aria-hidden="true"><use href="../../assets/icons/manager-icons.svg#menu"></use></svg></button>
         <a class="brand" href="../customer/home.html" aria-label="Lan Yến Pharmacy — Trang chủ"><img src="../../assets/images/LY-removebg-preview.png" alt="" width="48" height="48"><span>Lan Yến<span class="brand-caption">PHARMACY</span></span></a>
@@ -27,11 +31,14 @@
             <button id="employee-login" class="button button-outline" type="button" aria-haspopup="dialog" hidden>Đăng nhập</button>
             <details id="employee-account" class="employee-account" hidden>
                 <summary><span id="employee-avatar" class="customer-avatar" aria-hidden="true"></span><span class="employee-account-caption"><strong id="employee-name"></strong><small id="employee-role"></small></span><svg class="icon" aria-hidden="true"><use href="../../assets/icons/manager-icons.svg#chevron-down"></use></svg></summary>
+                <!-- Điều hướng: Tài khoản. -->
                 <nav aria-label="Tài khoản"><a href="../customer/profile.html">Thông tin cá nhân</a><a href="../customer/home.html">Về trang nhà thuốc</a><button id="employee-logout" type="button">Đăng xuất</button></nav>
             </details>
         </div>
     </header>
+    <!-- Nội dung chính: main. -->
     <main id="main" tabindex="-1" class="employee-main">
+        <!-- Khu vực Đang kiểm tra tài khoản. -->
         <section id="employee-gate" class="employee-gate" aria-labelledby="employee-gate-title">
             <span class="employee-gate-icon"><svg class="icon" aria-hidden="true"><use href="../../assets/icons/manager-icons.svg#shield-check"></use></svg></span>
             <p class="employee-eyebrow">LAN YẾN · NHÂN VIÊN</p><h1 id="employee-gate-title">Đang kiểm tra tài khoản</h1>
@@ -39,6 +46,7 @@
             <div class="employee-gate-actions"><button id="employee-gate-login" class="button button-primary" type="button" aria-haspopup="dialog" hidden>Đăng nhập tài khoản nhân viên</button><button id="employee-retry" class="button button-outline" type="button" hidden>Kiểm tra lại</button><a class="quiet-link" href="../customer/home.html">Về trang nhà thuốc</a></div>
         </section>
         <div id="employee-workspace" hidden>
+            <!-- Điều hướng: Công việc nhân viên. -->
             <nav id="employee-navigation" class="employee-navigation" aria-label="Công việc nhân viên">
                 <a href="#messages" data-employee-view="messages" aria-current="page"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-3 3V11.5A8.5 8.5 0 0 1 9.5 3h3a8.5 8.5 0 0 1 8.5 8.5Z"/><path d="M7 10h8m-8 4h5"/></svg>Nhắn tin <span class="employee-pending-count" data-employee-chat-count aria-live="polite" aria-atomic="true" hidden></span></a>
                 <a href="#orders" data-employee-view="orders"><svg class="icon" aria-hidden="true"><use href="../../assets/icons/manager-icons.svg#package-open"></use></svg>Xử lý đơn hàng <span class="employee-pending-count" data-employee-pending-count hidden></span></a>
@@ -46,31 +54,41 @@
                 <a href="#returns" data-employee-view="returns"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5H5v4m0-4 5 5M5 5a9 9 0 1 1-2 10"/><path d="M10 14h5m-5 4h3"/></svg>Đổi trả</a>
             </nav>
             <p class="employee-preview-note"><span>Giao diện đang chuẩn bị</span> Các khu vực bên dưới chưa kết nối dữ liệu và thao tác nghiệp vụ.</p>
+            <!-- Khu vực Nhắn tin. -->
             <section id="employee-messages" class="employee-view" aria-labelledby="employee-messages-title">
                 <h1 id="employee-messages-title" class="sr-only" tabindex="-1">Nhắn tin</h1>
                 <div class="employee-message-layout employee-surface">
+                    <!-- Vùng phụ: Danh sách hội thoại. -->
                     <aside class="employee-conversations" aria-label="Danh sách hội thoại"><h3>Hội thoại</h3><label class="sr-only" for="employee-message-search">Tìm hội thoại</label><input id="employee-message-search" type="search" placeholder="Tìm tên hoặc số điện thoại" disabled aria-describedby="employee-data-note"><div class="employee-list-empty"><svg class="icon" aria-hidden="true"><use href="../../assets/icons/manager-icons.svg#circle-dashed"></use></svg><p>Danh sách hội thoại sẽ hiển thị tại đây khi được kết nối.</p></div></aside>
                     <div class="employee-conversation"><div class="employee-conversation-heading"><h3>Nội dung trao đổi</h3><span>Chưa chọn hội thoại</span></div><div class="employee-empty"><span class="employee-empty-mark"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z"/><path d="M7 8h10M7 12h6"/></svg></span><h3>Mỗi cuộc trò chuyện, một sự hỗ trợ</h3><p>Chọn hội thoại để xem nội dung và trả lời khách hàng sau khi chức năng nhắn tin được hoàn thiện.</p></div><div class="employee-composer"><label class="sr-only" for="employee-message-input">Nội dung tin nhắn</label><textarea id="employee-message-input" rows="2" placeholder="Nội dung trả lời khách hàng…" disabled aria-describedby="employee-data-note"></textarea><button class="button button-primary" type="button" disabled>Gửi tin nhắn</button></div></div>
                 </div>
             </section>
+            <!-- Khu vực Xử lý đơn hàng. -->
             <section id="employee-orders" class="employee-view" aria-labelledby="employee-orders-title" hidden>
                 <div class="employee-section-heading"><div><h1 id="employee-orders-title" tabindex="-1">Xử lý đơn hàng</h1><p>Ưu tiên đơn đang chờ xử lý. Chọn đơn để kiểm tra thông tin và cập nhật tiến độ.</p></div></div>
                 <div class="employee-order-filters" role="group" aria-label="Lọc nhanh trạng thái đơn"><button type="button" data-employee-order-filter="all" aria-pressed="true">Tất cả đơn cần xử lý</button><button type="button" data-employee-order-filter="1" aria-pressed="false">Đang chờ xử lý <span class="employee-pending-count" data-employee-pending-count hidden></span></button><button type="button" data-employee-order-filter="2" aria-pressed="false">Đang giao</button></div>
+                <!-- Biểu mẫu employee-order-search-form: các trường nhập và nút gửi dữ liệu. -->
                 <form id="employee-order-search-form" class="employee-order-tools" role="search"><label class="sr-only" for="employee-order-search">Tìm theo mã đơn hoặc số điện thoại khách hàng</label><input id="employee-order-search" type="search" maxlength="40" placeholder="Mã đơn hàng hoặc SĐT khách hàng" autocomplete="off"><button id="employee-order-refresh" class="quiet-link" type="button">Làm mới</button></form>
                 <p id="employee-order-state" role="status"></p><button id="employee-order-retry" class="quiet-link" type="button" hidden>Thử tải lại</button>
-                <div class="employee-orders-layout"><div class="employee-surface employee-order-list" id="employee-order-list" aria-busy="false"><div class="employee-table-scroll"><table><caption class="sr-only">Đơn ở trạng thái 0, 1 và 2, ưu tiên trạng thái 1</caption><thead><tr><th scope="col">Đơn hàng / Thời gian đặt</th><th scope="col">Khách hàng</th><th scope="col">Thanh toán</th><th scope="col">Trạng thái</th></tr></thead><tbody id="employee-order-rows"></tbody></table></div><nav id="employee-order-pagination" class="employee-order-pagination" aria-label="Phân trang đơn hàng" hidden><button id="employee-order-prev" class="quiet-link" type="button">Trang trước</button><span id="employee-order-page"></span><button id="employee-order-next" class="quiet-link" type="button">Trang sau</button></nav></div>
+                <div class="employee-orders-layout"><div class="employee-surface employee-order-list" id="employee-order-list" aria-busy="false"><div class="employee-table-scroll"><table><caption class="sr-only">Đơn ở trạng thái 0, 1 và 2, ưu tiên trạng thái 1</caption><thead><tr><th scope="col">Đơn hàng / Thời gian đặt</th><th scope="col">Khách hàng</th><th scope="col">Thanh toán</th><th scope="col">Trạng thái</th></tr></thead><tbody id="employee-order-rows"></tbody></table></div><!-- Điều hướng: Phân trang đơn hàng. --><nav id="employee-order-pagination" class="employee-order-pagination" aria-label="Phân trang đơn hàng" hidden><button id="employee-order-prev" class="quiet-link" type="button">Trang trước</button><span id="employee-order-page"></span><button id="employee-order-next" class="quiet-link" type="button">Trang sau</button></nav></div>
+                <!-- Hộp thoại Thông tin đơn hàng: nội dung chỉ mở khi người dùng thực hiện thao tác tương ứng. -->
                 <dialog id="employee-order-detail" class="employee-modal employee-order-detail" aria-labelledby="employee-order-detail-title"><header class="employee-modal-heading"><div><span class="employee-eyebrow">CHI TIẾT ĐƠN HÀNG</span><h3 id="employee-order-detail-title" tabindex="-1">Thông tin đơn hàng</h3></div><button id="employee-order-detail-close" class="employee-modal-close" type="button" aria-label="Đóng chi tiết đơn hàng">×</button></header><p id="employee-order-detail-state" role="status"></p><button id="employee-order-detail-retry" class="quiet-link" type="button" hidden>Thử tải chi tiết lại</button><div id="employee-order-detail-content" hidden></div></dialog></div>
                 <p class="employee-order-policy">Đơn QR chưa thanh toán ở trạng thái 0 sẽ tự hủy sau 24 giờ. Đơn COD không áp dụng thời hạn này.</p>
             </section>
+            <!-- Khu vực Tạo đơn hàng. -->
             <section id="employee-counter" class="employee-view" aria-labelledby="employee-counter-title" hidden>
                 <h1 id="employee-counter-title" class="sr-only" tabindex="-1">Tạo đơn hàng</h1><div class="employee-section-heading"><button id="counter-new" type="button" class="button button-primary">Tạo đơn hàng mới</button></div>
                 <p id="counter-state" role="status"></p>
+                <!-- Hộp thoại Tạo đơn hàng mới: nội dung chỉ mở khi người dùng thực hiện thao tác tương ứng. -->
                 <dialog id="counter-editor" class="employee-modal counter-create-dialog" aria-labelledby="counter-editor-title" hidden>
+                    <!-- Phần đầu trang hoặc khu vực nội dung. -->
                     <header class="employee-modal-heading"><div><span class="employee-eyebrow">BÁN HÀNG TẠI QUẦY</span><h2 id="counter-editor-title" tabindex="-1">Tạo đơn hàng mới</h2></div><button id="counter-close-editor" type="button" class="employee-modal-close" aria-label="Đóng tạo đơn hàng">×</button></header>
                     <p id="counter-editor-state" role="status"></p>
                     <div class="counter-sale-layout">
+                        <!-- Vùng phụ: Đơn tại quầy. -->
                         <aside class="employee-surface counter-basket" aria-labelledby="counter-basket-title">
                             <h3 id="counter-basket-title">Đơn tại quầy</h3>
+                            <!-- Biểu mẫu counter-customer-form: các trường nhập và nút gửi dữ liệu. -->
                             <form id="counter-customer-form"><label for="counter-phone">SĐT khách hàng</label><div class="counter-phone-row"><input id="counter-phone" type="tel" maxlength="24" autocomplete="off" required><button id="counter-check" class="button button-outline" type="submit">Kiểm tra</button></div></form>
                             <p id="counter-customer-state" role="status"></p>
                             <div id="counter-name-field" hidden><label for="counter-name">Tên khách hàng mới</label><input id="counter-name" maxlength="255" autocomplete="off"></div>
@@ -84,21 +102,27 @@
                         <div class="employee-surface counter-catalog">
                             <h3>Danh sách thuốc</h3><div class="counter-catalog-filters"><label class="sr-only" for="counter-product-search">Tìm theo tên hoặc mã vạch</label><input id="counter-product-search" type="search" maxlength="255" placeholder="Tên thuốc hoặc mã vạch" autocomplete="off"><label class="sr-only" for="counter-category">Loại thuốc</label><select id="counter-category"><option value="">Tất cả loại thuốc</option></select></div>
                             <p id="counter-catalog-state" role="status"></p><div id="counter-products" class="counter-products"></div>
+                            <!-- Điều hướng: Phân trang thuốc. -->
                             <nav class="employee-order-pagination" aria-label="Phân trang thuốc"><button id="counter-products-prev" type="button" class="quiet-link">Trang trước</button><span id="counter-products-page"></span><button id="counter-products-next" type="button" class="quiet-link">Trang sau</button></nav>
                         </div>
                     </div>
                 </dialog>
+                <!-- Hộp thoại Chi tiết bill: nội dung chỉ mở khi người dùng thực hiện thao tác tương ứng. -->
                 <dialog id="counter-bill" class="employee-modal counter-bill" aria-labelledby="counter-bill-title" hidden><header class="employee-modal-heading"><div><span class="employee-eyebrow">THÔNG TIN ĐƠN HÀNG</span><h3 id="counter-bill-title" tabindex="-1">Chi tiết bill</h3></div><button id="counter-bill-close" class="employee-modal-close" type="button" aria-label="Đóng chi tiết bill">×</button></header><p id="counter-bill-state" role="status"></p><div class="employee-detail-layout"><div id="counter-bill-content"></div><aside class="employee-payment-summary" aria-label="Thanh toán đơn hàng"><h4>Thanh toán</h4><dl id="counter-bill-totals" class="employee-order-totals"></dl><p id="counter-bill-payment"></p><div id="counter-bill-rewards"></div><div class="counter-bill-actions"><button id="counter-print" type="button" class="button employee-order-print" hidden>In hóa đơn</button><button id="counter-pay" type="button" class="button button-primary" hidden>Mở thanh toán QR</button><button id="counter-payment-check" type="button" class="button button-outline" hidden>Kiểm tra thanh toán</button></div></aside></div></dialog>
+                <!-- Khu vực counter-pending-section. -->
                 <section id="counter-pending-section" hidden><h3>Đơn tại quầy đang chờ hoàn tất</h3><div id="counter-pending" class="counter-history-list"></div></section>
                 <div class="employee-section-heading"><h3>Đơn hàng đã hoàn tất</h3><button id="counter-refresh" type="button" class="quiet-link">Làm mới</button></div>
                 <label class="sr-only" for="counter-history-search">Tìm đơn hoàn tất theo mã đơn hoặc SĐT</label><input id="counter-history-search" type="search" maxlength="40" placeholder="Mã đơn hàng hoặc SĐT khách hàng" autocomplete="off">
-                <div id="counter-history" class="counter-history-list"></div><nav class="employee-order-pagination" aria-label="Phân trang đơn hoàn tất"><button id="counter-history-prev" type="button" class="quiet-link">Trang trước</button><span id="counter-history-page"></span><button id="counter-history-next" type="button" class="quiet-link">Trang sau</button></nav>
+                <div id="counter-history" class="counter-history-list"></div><!-- Điều hướng: Phân trang đơn hoàn tất. --><nav class="employee-order-pagination" aria-label="Phân trang đơn hoàn tất"><button id="counter-history-prev" type="button" class="quiet-link">Trang trước</button><span id="counter-history-page"></span><button id="counter-history-next" type="button" class="quiet-link">Trang sau</button></nav>
             </section>
+            <!-- Khu vực Đổi trả. -->
             <section id="employee-returns" class="employee-view" aria-labelledby="employee-returns-title" hidden>
                 <div class="employee-section-heading"><div><h1 id="employee-returns-title" tabindex="-1">Đổi trả</h1><p>Chọn đơn đã hoàn thành để trả sản phẩm. Đơn đã trả có thể tiếp tục trả số lượng còn lại.</p></div></div>
+                <!-- Biểu mẫu return-search-form: các trường nhập và nút gửi dữ liệu. -->
                 <form id="return-search-form" class="employee-order-tools" role="search"><label class="sr-only" for="employee-return-search">Tìm theo mã đơn hoặc số điện thoại khách hàng</label><input id="employee-return-search" type="search" maxlength="40" placeholder="Mã đơn hàng hoặc SĐT khách hàng" autocomplete="off"><button id="return-refresh" type="button" class="quiet-link">Làm mới</button></form>
                 <p id="return-state" role="status"></p>
-                <div id="return-orders" class="employee-surface employee-order-list" aria-busy="false"><div class="employee-table-scroll"><table><caption class="sr-only">Đơn hoàn thành và đơn đã trả</caption><thead><tr><th scope="col">Đơn hàng</th><th scope="col">Khách hàng / SĐT</th><th scope="col">Đã thanh toán</th><th scope="col">Trạng thái</th></tr></thead><tbody id="return-rows"></tbody></table></div><nav class="employee-order-pagination" aria-label="Phân trang đơn đổi trả"><button id="return-prev" type="button" class="quiet-link">Trang trước</button><span id="return-page"></span><button id="return-next" type="button" class="quiet-link">Trang sau</button></nav></div>
+                <div id="return-orders" class="employee-surface employee-order-list" aria-busy="false"><div class="employee-table-scroll"><table><caption class="sr-only">Đơn hoàn thành và đơn đã trả</caption><thead><tr><th scope="col">Đơn hàng</th><th scope="col">Khách hàng / SĐT</th><th scope="col">Đã thanh toán</th><th scope="col">Trạng thái</th></tr></thead><tbody id="return-rows"></tbody></table></div><!-- Điều hướng: Phân trang đơn đổi trả. --><nav class="employee-order-pagination" aria-label="Phân trang đơn đổi trả"><button id="return-prev" type="button" class="quiet-link">Trang trước</button><span id="return-page"></span><button id="return-next" type="button" class="quiet-link">Trang sau</button></nav></div>
+                <!-- Hộp thoại Trả hàng: nội dung chỉ mở khi người dùng thực hiện thao tác tương ứng. -->
                 <dialog id="return-detail" class="employee-modal" aria-labelledby="return-title" hidden><header class="employee-modal-heading"><h2 id="return-title" tabindex="-1">Trả hàng</h2><button id="return-close" type="button" class="employee-modal-close" aria-label="Đóng trả hàng">×</button></header><p id="return-detail-state" role="status"></p><div id="return-content"></div><section id="return-confirm" class="employee-return-confirm" aria-labelledby="return-confirm-title" hidden><h3 id="return-confirm-title">Xác nhận trả hàng</h3><p id="return-confirm-description"></p><div class="order-cancel-actions"><button id="return-confirm-back" type="button" class="button button-outline">Quay lại</button><button id="return-confirm-submit" type="button" class="button button-primary">Xác nhận trả</button></div></section></dialog>
             </section>
             <p id="employee-data-note" class="sr-only">Giao diện xem trước. Chức năng này chưa kết nối dữ liệu và hiện chưa thể sử dụng.</p>
@@ -106,22 +130,28 @@
         <p id="employee-feedback" class="employee-feedback" role="status"></p>
         <noscript><p>Bật JavaScript để kiểm tra tài khoản và sử dụng giao diện nhân viên.</p></noscript>
     </main>
+    <!-- Phần cuối trang hoặc khu vực nội dung. -->
     <footer class="employee-footer"><span>Lan Yến Pharmacy</span><span>Không gian làm việc dành cho nhân viên</span></footer>
+    <!-- Hộp thoại employee-order-action-dialog: nội dung chỉ mở khi người dùng thực hiện thao tác tương ứng. -->
     <dialog id="employee-order-action-dialog" class="feature-dialog" aria-labelledby="employee-order-action-title" aria-describedby="employee-order-action-description"><h2 id="employee-order-action-title"></h2><p id="employee-order-action-description"></p><p id="employee-order-action-state" role="status"></p><div class="order-cancel-actions"><button id="employee-order-action-back" class="button button-outline" type="button">Quay lại</button><button id="employee-order-action-confirm" class="button button-primary" type="button">Xác nhận</button></div></dialog>
+    <!-- Khu vực Hóa đơn bán hàng. -->
     <section id="employee-invoice" class="employee-invoice" aria-label="Hóa đơn bán hàng" data-auth-background hidden></section>
     <div id="auth-backdrop" hidden aria-hidden="true"></div>
+    <!-- Hộp thoại Đăng nhập cùng Lan Yến: nội dung chỉ mở khi người dùng thực hiện thao tác tương ứng. -->
     <dialog id="auth-dialog" aria-modal="true" aria-labelledby="auth-title" aria-describedby="auth-description">
         <div class="auth-heading"><p class="eyebrow">TÀI KHOẢN LAN YẾN</p><button type="button" id="close-auth" class="close-button" aria-label="Đóng đăng nhập">×</button></div>
         <p id="auth-progress" class="auth-progress" hidden></p>
         <h2 id="auth-title">Đăng nhập cùng Lan Yến</h2>
         <p id="auth-description">Nhập số điện thoại để nhận mã xác thực.</p>
         <p id="auth-status" class="auth-status" role="status" aria-live="polite"></p>
+        <!-- Biểu mẫu nhập số điện thoại để yêu cầu OTP. -->
         <form id="phone-form" novalidate>
             <label for="phone">Số điện thoại</label>
             <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" required aria-describedby="phone-error">
             <p id="phone-error" class="field-error" aria-live="polite"></p>
             <button type="submit" class="button button-primary">Gửi mã OTP</button>
         </form>
+        <!-- Biểu mẫu xác minh OTP và gửi lại mã. -->
         <form id="otp-form" hidden novalidate>
             <label for="otp">Mã OTP gồm 6 chữ số</label>
             <div class="otp-digits" role="group" aria-label="Mã OTP gồm 6 chữ số">
@@ -137,6 +167,7 @@
             <button type="submit" class="button button-primary">Xác nhận mã OTP</button>
             <div class="auth-secondary"><button type="button" id="change-phone" class="text-button">Đổi số điện thoại</button><button type="button" id="resend-otp" class="text-button">Gửi lại mã</button></div>
         </form>
+        <!-- Biểu mẫu bổ sung tên để hoàn tất hồ sơ sau xác minh. -->
         <form id="profile-form" hidden novalidate>
             <label for="full-name">Họ và tên</label>
             <input id="full-name" name="ho_ten" type="text" autocomplete="name" maxlength="255" required aria-describedby="name-help name-error">

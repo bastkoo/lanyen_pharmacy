@@ -1,8 +1,10 @@
+"""Ánh xạ mô hình SQLAlchemy với dữ liệu cho bài viết."""
 
 from app.extensions import db
 
 
 class ThemBaiViet(db.Model):
+    """Mô hình dữ liệu bài viết; giữ ánh xạ cột và quan hệ theo schema hiện có."""
     __tablename__ = "ThemBaiViet"
 
     # Khóa chính

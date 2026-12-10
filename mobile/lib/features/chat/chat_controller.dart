@@ -1,3 +1,4 @@
+// chat_controller.dart — Trạng thái hội thoại, hộp thư và số tin chưa đọc theo phiên.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -9,6 +10,7 @@ import '../../core/network/api_exception.dart';
 import '../../models/chat.dart';
 import '../auth/auth_controller.dart';
 
+/// chatError: Chuyển lỗi tư vấn hoặc gửi tin thành thông báo tiếng Việt.
 String chatError(ApiException error) => switch (error.code) {
   'CHAT_NOT_FOUND' || 'CHAT_ALREADY_CLAIMED' => 'Cuộc trò chuyện đã được tiếp nhận hoặc không còn khả dụng. Hãy trở về hộp thư.',
   'CHAT_NOT_ASSIGNED' =>
@@ -23,8 +25,10 @@ String chatError(ApiException error) => switch (error.code) {
   _ => error.message,
 };
 
+/// Controller quản lý dữ liệu, thao tác bất đồng bộ và thông báo trạng thái cho trạng thái hội thoại, hộp thư và số tin chưa đọc theo phiên.
 class CustomerUnreadController extends ChangeNotifier
     with WidgetsBindingObserver {
+  /// Khởi tạo CustomerUnreadController với các dữ liệu và phụ thuộc được truyền vào.
   CustomerUnreadController(this.auth) : api = ChatApi(auth.api) {
     auth.addListener(_changed);
     WidgetsBinding.instance.addObserver(this);
@@ -33,17 +37,22 @@ class CustomerUnreadController extends ChangeNotifier
     });
     _changed();
   }
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController auth;
   final ChatApi api;
   Timer? _timer;
   int? count;
   int _version = 0;
   bool _disposed = false, _loading = false, _foreground = true;
+
+  /// _owner: Lấy mã tài khoản đang làm chủ dữ liệu hội thoại.
   int? get _owner =>
       auth.stage == AuthStage.authenticated &&
           auth.user?.role == AppRole.customer
       ? auth.user?.id
       : null;
+
+  /// _changed: Đồng bộ dữ liệu hoặc trạng thái sau thay đổi của nguồn đang lắng nghe.
   void _changed() {
     _version++;
     count = null;
@@ -52,6 +61,7 @@ class CustomerUnreadController extends ChangeNotifier
     load();
   }
 
+  /// load: Tải dữ liệu của chức năng, quản lý trạng thái chờ và bỏ kết quả không còn phù hợp.
   Future<void> load() async {
     final owner = _owner, version = _version;
     if (_disposed || owner == null || _loading) return;
@@ -69,12 +79,15 @@ class CustomerUnreadController extends ChangeNotifier
     }
   }
 
+  /// didChangeAppLifecycleState: Xử lý đổi vòng đời ứng dụng để dừng hoặc làm mới dữ liệu phù hợp.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
     if (_foreground) load();
   }
 
+  // ==================== VÒNG ĐỜI ====================
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     _disposed = true;
@@ -86,7 +99,9 @@ class CustomerUnreadController extends ChangeNotifier
   }
 }
 
+/// Controller quản lý dữ liệu, thao tác bất đồng bộ và thông báo trạng thái cho trạng thái hội thoại, hộp thư và số tin chưa đọc theo phiên.
 class ChatController extends ChangeNotifier {
+  /// Khởi tạo ChatController với các dữ liệu và phụ thuộc được truyền vào.
   ChatController(
     this.auth, {
     this.employee = false,
@@ -97,6 +112,7 @@ class ChatController extends ChangeNotifier {
        thread = initial {
     auth.addListener(_sessionChanged);
   }
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController auth;
   final int owner;
   final bool employee;
@@ -108,18 +124,27 @@ class ChatController extends ChangeNotifier {
   String? error;
   List<ChatMessage> messages = [];
   Map<String, dynamic>? pending;
+
+  /// active: Kiểm tra đối tượng còn hoạt động và thuộc đúng phiên, tài khoản hiện tại.
   bool get active =>
       !_disposed &&
       !_accessDenied &&
       auth.stage == AuthStage.authenticated &&
       auth.user?.id == owner &&
       auth.user?.role == (employee ? AppRole.employee : AppRole.customer);
+
+  /// assigned: Kiểm tra hội thoại đã được gán cho dược sĩ hiện tại.
   bool get assigned => thread?.status == 1 && thread?.assigned == '$owner';
+
+  /// canSend: Kiểm tra phiên, quyền và trạng thái hội thoại trước khi cho gửi tin.
   bool get canSend => active && !unavailable && (!employee || assigned);
+
+  /// _emit: Thông báo thay đổi cho giao diện nếu đối tượng chưa bị dispose.
   void _emit() {
     if (!_disposed) notifyListeners();
   }
 
+  /// _sessionChanged: Dọn dữ liệu hoặc vô hiệu tác vụ cũ khi phiên hay tài khoản thay đổi.
   void _sessionChanged() {
     if (active) return;
     _version++;
@@ -131,6 +156,7 @@ class ChatController extends ChangeNotifier {
     _emit();
   }
 
+  /// _failure: Chuyển lỗi tác vụ thành trạng thái lỗi hoặc cập nhật phiên.
   void _failure(ApiException failure) {
     error = chatError(failure);
     if ([401, 403, 404].contains(failure.status)) {
@@ -141,6 +167,7 @@ class ChatController extends ChangeNotifier {
     }
   }
 
+  /// _merge: Ghép tin mới với lịch sử đang có, tránh lặp mã tin nhắn.
   void _merge(List<ChatMessage> values) {
     final all = {
       for (final message in messages) message.id: message,
@@ -150,6 +177,7 @@ class ChatController extends ChangeNotifier {
       ..sort((a, b) => BigInt.parse(a.id).compareTo(BigInt.parse(b.id)));
   }
 
+  /// load: Tải dữ liệu của chức năng, quản lý trạng thái chờ và bỏ kết quả không còn phù hợp.
   Future<void> load({bool older = false}) async {
     if (!active ||
         loading ||
@@ -187,6 +215,7 @@ class ChatController extends ChangeNotifier {
     }
   }
 
+  /// switchChannel: Đổi kênh AI hoặc dược sĩ và làm mới lịch sử tương ứng.
   Future<void> switchChannel() async {
     if (employee || busy || pending != null || !active) return;
     _version++;
@@ -201,6 +230,7 @@ class ChatController extends ChangeNotifier {
     await load();
   }
 
+  /// send: Gửi dữ liệu theo giao thức và trạng thái của chức năng hiện tại.
   Future<bool> send(Map<String, dynamic> content) async {
     if (!canSend || busy) return false;
     pending ??= {'request_id': chatRequestId(), ...content};
@@ -243,6 +273,7 @@ class ChatController extends ChangeNotifier {
     }
   }
 
+  /// sendImage: Gửi ảnh qua transport hoặc hội thoại với định dạng đã chọn.
   Future<bool> sendImage(UploadImage image) async {
     if (!canSend || busy || pending != null || ai) return false;
     final version = _version;
@@ -264,6 +295,7 @@ class ChatController extends ChangeNotifier {
     return send({'kind': 'image', 'url': url});
   }
 
+  /// claim: Thực hiện tiếp nhận hội thoại hoặc nhận xu theo chức năng hiện tại.
   Future<bool> claim({bool finish = false}) async {
     if (!active ||
         busy ||
@@ -293,6 +325,7 @@ class ChatController extends ChangeNotifier {
     }
   }
 
+  /// showError: Đưa lỗi tác vụ lên giao diện qua state của controller.
   void showError(String value) {
     if (active) {
       error = value;
@@ -300,6 +333,8 @@ class ChatController extends ChangeNotifier {
     }
   }
 
+  // ==================== VÒNG ĐỜI ====================
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     _disposed = true;
@@ -310,7 +345,9 @@ class ChatController extends ChangeNotifier {
 }
 
 // Hộp thư và huy hiệu dùng chung; chỉ polling khi ứng dụng ở tiền cảnh.
+/// Controller quản lý dữ liệu, thao tác bất đồng bộ và thông báo trạng thái cho trạng thái hội thoại, hộp thư và số tin chưa đọc theo phiên.
 class ChatInboxController extends ChangeNotifier with WidgetsBindingObserver {
+  /// Khởi tạo ChatInboxController với các dữ liệu và phụ thuộc được truyền vào.
   ChatInboxController(this.auth)
     : owner = auth.user!.id,
       api = ChatApi(auth.api) {
@@ -321,6 +358,7 @@ class ChatInboxController extends ChangeNotifier with WidgetsBindingObserver {
     });
     refresh();
   }
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController auth;
   final ChatApi api;
   final int owner;
@@ -337,17 +375,24 @@ class ChatInboxController extends ChangeNotifier with WidgetsBindingObserver {
   String search = '';
   String? error;
   List<ChatThread> threads = [];
+
+  /// active: Kiểm tra đối tượng còn hoạt động và thuộc đúng phiên, tài khoản hiện tại.
   bool get active =>
       !_disposed &&
       !_denied &&
       auth.stage == AuthStage.authenticated &&
       auth.user?.id == owner &&
       auth.user?.role == AppRole.employee;
+
+  /// hasMore: Kiểm tra còn trang dữ liệu tiếp theo có thể tải.
   bool get hasMore => page * 20 < total;
+
+  /// _emit: Thông báo thay đổi cho giao diện nếu đối tượng chưa bị dispose.
   void _emit() {
     if (!_disposed) notifyListeners();
   }
 
+  /// _sessionChanged: Dọn dữ liệu hoặc vô hiệu tác vụ cũ khi phiên hay tài khoản thay đổi.
   void _sessionChanged() {
     if (active) return;
     _version++;
@@ -358,12 +403,14 @@ class ChatInboxController extends ChangeNotifier with WidgetsBindingObserver {
     _emit();
   }
 
+  /// didChangeAppLifecycleState: Xử lý đổi vòng đời ứng dụng để dừng hoặc làm mới dữ liệu phù hợp.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
     if (_foreground) refresh();
   }
 
+  /// refresh: Làm mới dữ liệu hiện tại và đồng bộ giao diện sau khi hoàn tất.
   Future<void> refresh({bool poll = false}) async {
     await Future.wait([
       loadCount(),
@@ -371,6 +418,7 @@ class ChatInboxController extends ChangeNotifier with WidgetsBindingObserver {
     ]);
   }
 
+  /// loadCount: Lấy số tin chưa đọc của hộp thư.
   Future<void> loadCount() async {
     if (!active || _countLoading) return;
     _countLoading = true;
@@ -395,6 +443,7 @@ class ChatInboxController extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// load: Tải dữ liệu của chức năng, quản lý trạng thái chờ và bỏ kết quả không còn phù hợp.
   Future<void> load({bool more = false}) async {
     if (!active || loading || (more && !hasMore)) return;
     final version = _version, next = more ? page + 1 : 1;
@@ -428,6 +477,7 @@ class ChatInboxController extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// searchFor: Áp từ khóa và tải lại danh sách theo tìm kiếm mới.
   Future<void> searchFor(String value) async {
     _version++;
     search = value.trim();
@@ -437,6 +487,8 @@ class ChatInboxController extends ChangeNotifier with WidgetsBindingObserver {
     await load();
   }
 
+  // ==================== VÒNG ĐỜI ====================
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     _disposed = true;

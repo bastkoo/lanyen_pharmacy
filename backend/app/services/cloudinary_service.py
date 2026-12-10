@@ -1,3 +1,4 @@
+"""Thực hiện nghiệp vụ và phối hợp các thành phần liên quan cho lưu trữ hình ảnh trên Cloudinary."""
 import re
 import uuid
 from urllib.parse import urlsplit
@@ -16,6 +17,7 @@ AVATAR_FOLDER = 'lan-yen-pharmacy/avatars'
 
 
 def credentials():
+    """Đọc và kiểm tra cấu hình kết nối Cloudinary."""
     names = ('CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET')
     values = [current_app.config.get(name, '') for name in names]
     if any(not isinstance(value, str) or not value.strip() for value in values):
@@ -25,7 +27,7 @@ def credentials():
 
 
 def canonical_public_id(url, cloud_name, folder=PRODUCT_FOLDER):
-    """Accept only an original versioned image URL, with no transformations."""
+    """Chỉ nhận URL ảnh gốc Cloudinary có phiên bản, đúng vùng lưu trữ và không kèm phép biến đổi."""
     try:
         if not isinstance(url, str):
             raise ValueError
@@ -44,20 +46,24 @@ def canonical_public_id(url, cloud_name, folder=PRODUCT_FOLDER):
 
 
 def validate_resource(result, url, public_id):
+    """Đối chiếu tài nguyên Cloudinary với thông tin ảnh mong đợi."""
     return (isinstance(result, dict) and result.get('public_id') == public_id and
             result.get('secure_url') == url and result.get('resource_type') == 'image' and
             result.get('type') == 'upload' and result.get('format') in ('jpg', 'png', 'webp'))
 
 
 def upload_product_image(file):
+    """Tải hình ảnh thuốc qua quy trình kiểm tra ảnh dùng chung."""
     return upload_image(file, PRODUCT_FOLDER)
 
 
 def upload_avatar_image(file):
+    """Tải ảnh đại diện vào vùng lưu trữ được quy định."""
     return upload_image(file, AVATAR_FOLDER)
 
 
 def upload_image(file, folder):
+    """Kiểm tra tệp, tải lên Cloudinary và xác minh kết quả trả về."""
     stream = validate_image(file)
     options = credentials()
     name = uuid.uuid4().hex
@@ -82,7 +88,7 @@ def upload_image(file, folder):
 
 
 def validate_product_image_url(url, *, folder=PRODUCT_FOLDER):
-    """External HTTPS URLs remain supported. Verify new standard Cloudinary URLs."""
+    """Kiểm tra URL ảnh HTTPS; xác minh ảnh Cloudinary mới theo tài nguyên và vùng lưu trữ tương ứng."""
     try:
         host = (urlsplit(url).hostname or '').encode('idna').decode('ascii').rstrip('.').lower()
     except (ValueError, UnicodeError):

@@ -1,3 +1,4 @@
+// chat_screen.dart — Giao diện tư vấn AI hoặc dược sĩ, tin chữ, ảnh và đề xuất thuốc.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -12,7 +13,10 @@ import '../auth/auth_controller.dart';
 import 'chat_controller.dart';
 import 'chat_product_picker.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Giao diện tư vấn AI hoặc dược sĩ, tin chữ, ảnh và đề xuất thuốc; giữ nguyên các slot và chú thích màu hiện có.
 class ChatColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   ChatColors._();
   // Nền màn hội thoại và ảnh dự phòng.
   static const background = AppColors.background;
@@ -42,7 +46,9 @@ class ChatColors {
   static const headerText = AppColors.appBarForeground;
 }
 
+/// Thành phần ChatScreen dùng cho giao diện tư vấn AI hoặc dược sĩ, tin chữ, ảnh và đề xuất thuốc.
 class ChatScreen extends StatefulWidget {
+  /// Khởi tạo ChatScreen với các dữ liệu và phụ thuộc được truyền vào.
   const ChatScreen({
     super.key,
     required this.auth,
@@ -55,6 +61,7 @@ class ChatScreen extends StatefulWidget {
     this.initialText,
     this.onProductConsultation,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController auth;
   final bool employee, initialAi;
   final ChatThread? initial;
@@ -63,11 +70,15 @@ class ChatScreen extends StatefulWidget {
   final Future<void> Function()? onCartChanged;
   final String? initialText;
   final Future<String?> Function(int)? onProductConsultation;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<ChatScreen> createState() => _ChatScreenState();
 }
 
+/// Trạng thái và vòng đời của widget ChatScreen.
 class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late final controller = ChatController(
     widget.auth,
     employee: widget.employee,
@@ -82,6 +93,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   String? notice;
   final drafts = <bool, String>{};
   final uncertainOffers = <String>{};
+  // ==================== VÒNG ĐỜI ====================
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
@@ -96,6 +109,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     });
   }
 
+  /// initialize: Chuẩn bị dữ liệu và liên kết các thành phần khi bắt đầu chức năng.
   Future<void> initialize() async {
     await controller.load();
     if (mounted && widget.initialText != null && !widget.employee) {
@@ -103,6 +117,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
   }
 
+  /// consult: Mở kênh tư vấn phù hợp với yêu cầu hiện tại.
   Future<void> consult(String text) async {
     if (!mounted || !controller.active) return;
     if (controller.busy || controller.pending != null) {
@@ -120,6 +135,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     await send();
   }
 
+  /// openProduct: Mở chi tiết thuốc được chọn từ hội thoại.
   Future<void> openProduct(int id) async {
     if (widget.onProductConsultation == null) {
       await widget.onProduct?.call(id);
@@ -129,6 +145,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (mounted && text != null) await consult(text);
   }
 
+  /// didChangeAppLifecycleState: Xử lý đổi vòng đời ứng dụng để dừng hoặc làm mới dữ liệu phù hợp.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     foreground = state == AppLifecycleState.resumed;
@@ -137,6 +154,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
   }
 
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     timer?.cancel();
@@ -147,6 +165,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  /// latest: Đưa danh sách tin nhắn về vị trí mới nhất.
   void latest() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && scroll.hasClients) {
@@ -159,6 +178,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     });
   }
 
+  /// send: Gửi dữ liệu theo giao thức và trạng thái của chức năng hiện tại.
   Future<void> send() async {
     final text = draft.text.trim();
     if (controller.pending == null && text.isEmpty) return;
@@ -173,6 +193,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
   }
 
+  /// image: Chọn và gửi ảnh vào hội thoại.
   Future<void> image() async {
     if (picking || controller.busy || controller.pending != null) return;
     setState(() => picking = true);
@@ -220,6 +241,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
   }
 
+  /// products: Mở danh sách thuốc hoặc dựng vùng chọn thuốc của chức năng.
   Future<void> products() async {
     if (picking ||
         controller.busy ||
@@ -245,6 +267,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
   }
 
+  /// finish: Yêu cầu kết thúc hội thoại sau khi nhân viên xác nhận.
   Future<void> finish() async {
     if (controller.busy || controller.pending != null) return;
     final approved = await showDialog<bool>(
@@ -270,6 +293,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (await controller.claim(finish: true) && mounted) Navigator.pop(context);
   }
 
+  /// offer: Thực hiện thao tác với đề xuất thuốc trong hội thoại.
   Future<void> offer(ChatMessage message, {required bool buy}) async {
     if (offerBusy != null ||
         uncertainOffers.contains(message.id) ||
@@ -303,6 +327,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Giao diện tư vấn AI hoặc dược sĩ, tin chữ, ảnh và đề xuất thuốc.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
@@ -491,6 +517,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       );
     },
   );
+
+  /// _composer: Dựng vùng nhập và gửi tin cùng các thao tác đính kèm.
   Widget _composer(BuildContext context) {
     final enabled = controller.canSend && !controller.busy && !picking;
     return Material(
@@ -686,13 +714,18 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 }
 
+/// Thành phần _ChatEmpty dùng cho giao diện tư vấn AI hoặc dược sĩ, tin chữ, ảnh và đề xuất thuốc.
 class _ChatEmpty extends StatelessWidget {
+  /// Khởi tạo _ChatEmpty với các dữ liệu và phụ thuộc được truyền vào.
   const _ChatEmpty({
     required this.ai,
     required this.employee,
     required this.loading,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final bool ai, employee, loading;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Giao diện tư vấn AI hoặc dược sĩ, tin chữ, ảnh và đề xuất thuốc.
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     padding: const EdgeInsets.all(32),
@@ -738,7 +771,9 @@ class _ChatEmpty extends StatelessWidget {
   );
 }
 
+/// Thành phần _MessageBubble dùng cho giao diện tư vấn AI hoặc dược sĩ, tin chữ, ảnh và đề xuất thuốc.
 class _MessageBubble extends StatelessWidget {
+  /// Khởi tạo _MessageBubble với các dữ liệu và phụ thuộc được truyền vào.
   const _MessageBubble({
     required this.message,
     required this.own,
@@ -748,10 +783,13 @@ class _MessageBubble extends StatelessWidget {
     required this.onAdd,
     required this.onBuy,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final ChatMessage message;
   final bool own, canPurchase, busy;
   final Future<void> Function(int)? onProduct;
   final VoidCallback onAdd, onBuy;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Giao diện tư vấn AI hoặc dược sĩ, tin chữ, ảnh và đề xuất thuốc.
   @override
   Widget build(BuildContext context) {
     final time = message.at.isUtc
@@ -907,10 +945,15 @@ class _MessageBubble extends StatelessWidget {
   }
 }
 
+/// Thành phần _CompactChatProduct dùng cho giao diện tư vấn AI hoặc dược sĩ, tin chữ, ảnh và đề xuất thuốc.
 class _CompactChatProduct extends StatelessWidget {
+  /// Khởi tạo _CompactChatProduct với các dữ liệu và phụ thuộc được truyền vào.
   const _CompactChatProduct({required this.product, this.onTap});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final ChatProduct product;
   final VoidCallback? onTap;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Giao diện tư vấn AI hoặc dược sĩ, tin chữ, ảnh và đề xuất thuốc.
   @override
   Widget build(BuildContext context) => Container(
     key: ValueKey('chat-product-card-${product.id}'),
@@ -994,10 +1037,15 @@ class _CompactChatProduct extends StatelessWidget {
   );
 }
 
+/// Thành phần ChatImage dùng cho giao diện tư vấn AI hoặc dược sĩ, tin chữ, ảnh và đề xuất thuốc.
 class ChatImage extends StatelessWidget {
+  /// Khởi tạo ChatImage với các dữ liệu và phụ thuộc được truyền vào.
   const ChatImage({super.key, required this.url, required this.height});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String url;
   final double height;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Giao diện tư vấn AI hoặc dược sĩ, tin chữ, ảnh và đề xuất thuốc.
   @override
   Widget build(BuildContext context) {
     final uri = Uri.tryParse(url);

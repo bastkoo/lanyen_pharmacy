@@ -15,6 +15,7 @@ mobile_auth_bp.add_url_rule("/logout", view_func=controller.logout, methods=["PO
 
 @mobile_auth_bp.before_request
 def mobile_request_limits():
+    """Giới hạn kích thước yêu cầu xác thực Mobile."""
     request.max_content_length = 16 * 1024
     # API token không dùng cookie ambient, nên không cần CSRF token của Web.
     # Không gọi request.session hoặc thay đổi cookie của Website.
@@ -22,16 +23,19 @@ def mobile_request_limits():
 
 @mobile_auth_bp.errorhandler(AuthError)
 def auth_error(error):
+    """Chuyển lỗi xác thực thành phản hồi JSON với mã HTTP của lỗi."""
     return jsonify(code=error.code), error.status
 
 
 @mobile_auth_bp.errorhandler(413)
 def too_large(error):
+    """Trả lỗi HTTP 413 khi yêu cầu vượt giới hạn kích thước."""
     return jsonify(code="INVALID_REQUEST"), 413
 
 
 @mobile_auth_bp.after_request
 def mobile_headers(response):
+    """Thiết lập header bảo mật và CORS cho phản hồi Mobile."""
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     # CORS chỉ bổ sung ở blueprint mới; không thay CORS/Origin của Website.

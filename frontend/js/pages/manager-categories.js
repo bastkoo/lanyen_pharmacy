@@ -1,3 +1,4 @@
+/** Điều phối dữ liệu và sự kiện cho màn hình quản lý danh mục thuốc. */
 import { notifyManager } from '../components/manager-state.js';
 import { getCategories, getCategory, createCategory, updateCategory, deleteCategory } from '../api/categories.js';
 import { ApiError } from '../api/auth.js';
@@ -5,15 +6,19 @@ import { setupLiveSearch } from '../utils/live-search.js';
 import { normalizeCategoryName, categoryErrorMessage } from '../utils/category-validation.js';
 
 const accessErrors = new Set(['UNAUTHENTICATED', 'FORBIDDEN', 'ACCOUNT_LOCKED']);
+/** element: Tạo phần tử DOM để dựng giao diện bằng JavaScript. */
 const element = (tag, text, className) => { const node = document.createElement(tag); if (text !== undefined) node.textContent = text; if (className) node.className = className; return node; };
 
+/** setupCategories: Khởi tạo tìm kiếm, phân trang và biểu mẫu danh mục thuốc. */
 export function setupCategories({ root, onAccessError }) {
+    /** $: Tra phần tử DOM theo mã để các hàm trong module tái sử dụng. */
     const $ = id => document.getElementById(id);
     const dialog = $('category-dialog');
-    const cancelSearch = setupLiveSearch({ input: $('categories-search-input'), form: $('categories-search-form'), isActive: () => active });
+    const cancelSearch = setupLiveSearch({ input: $('categories-search-input'), form: $('categories-search-form'), /** isActive: Kiểm tra màn hình còn hoạt động trước khi tìm kiếm hoặc cập nhật. */ isActive: () => active });
     let active = false, page = 1, perPage = 20, search = '', listVersion = 0, dialogVersion = 0;
     let listController, detailController, mode = 'create', currentId = null, currentName = '', busy = false, ready = false, opener;
 
+    /** feedback: Hiển thị phản hồi thành công hoặc lỗi của tác vụ. */
     function feedback(message, error = false) {
         if (message && !error) notifyManager(message);
         $('categories-feedback').textContent = error ? message : '';
@@ -21,6 +26,7 @@ export function setupCategories({ root, onAccessError }) {
         $('categories-feedback').dataset.error = String(error);
     }
 
+    /** listState: Hiển thị trạng thái và thông báo của danh sách. */
     function listState(type, title, description) {
         root.setAttribute('aria-busy', String(type === 'loading'));
         $('categories-state').hidden = type === 'ready';
@@ -34,6 +40,7 @@ export function setupCategories({ root, onAccessError }) {
         }
     }
 
+    /** setBusy: Khóa hoặc mở điều khiển khi đang xử lý tác vụ. */
     function setBusy(value) {
         busy = value;
         dialog.setAttribute('aria-busy', String(value));
@@ -43,12 +50,14 @@ export function setupCategories({ root, onAccessError }) {
         for (const id of ['category-name', 'category-cancel', 'category-close']) $(id).disabled = value;
     }
 
+    /** fieldError: Hiển thị lỗi tại trường nhập tương ứng. */
     function fieldError(message) {
         $('category-name-error').textContent = message;
         $('category-name').setAttribute('aria-invalid', 'true');
         $('category-name').focus();
     }
 
+    /** closeDialog: Đóng hộp thoại, dọn lỗi và khôi phục focus. */
     function closeDialog() {
         detailController?.abort(); dialogVersion++;
         busy = false; ready = false;
@@ -56,11 +65,13 @@ export function setupCategories({ root, onAccessError }) {
         document.body.classList.remove('category-modal-open');
     }
 
+    /** handleError: Chuyển lỗi thành phản hồi phù hợp hoặc xử lý phiên. */
     function handleError(error) {
         if (accessErrors.has(error.code)) { onAccessError(error); return true; }
         return false;
     }
 
+    /** loadList: Tải danh sách theo bộ lọc và trang hiện tại. */
     async function loadList() {
         if (!active) return;
         listController?.abort(); listController = new AbortController();
@@ -71,7 +82,7 @@ export function setupCategories({ root, onAccessError }) {
         try {
             const data = await getCategories({ search, page, per_page: perPage }, { signal: listController.signal });
             if (!active || attempt !== listVersion) return;
-            if (!Array.isArray(data.items) || !['total', 'pages', 'page', 'per_page'].every(key => Number.isSafeInteger(data[key]) && data[key] >= 0)) throw new ApiError('INVALID_RESPONSE');
+            if (!Array.isArray(data.items) || !['total', 'pages', 'page', 'per_page'].every(/** Callback: Kiểm tra mọi phần tử đáp ứng điều kiện. */ key => Number.isSafeInteger(data[key]) && data[key] >= 0)) throw new ApiError('INVALID_RESPONSE');
             if (page > Math.max(1, data.pages)) { page = Math.max(1, data.pages); return loadList(); }
             const body = $('categories-body'); body.replaceChildren();
             for (const [index, item] of data.items.entries()) {
@@ -100,6 +111,7 @@ export function setupCategories({ root, onAccessError }) {
         }
     }
 
+    /** openDialog: Chuẩn bị biểu mẫu và mở hộp thoại theo chế độ thao tác. */
     async function openDialog(nextMode, id, source) {
         if (!active || busy) return;
         detailController?.abort(); const attempt = ++dialogVersion;
@@ -140,7 +152,7 @@ export function setupCategories({ root, onAccessError }) {
         }
     }
 
-    $('category-form').addEventListener('submit', async event => {
+    $('category-form').addEventListener('submit', /** Callback: Xử lý sự kiện «submit» của phần tử. */ async event => {
         event.preventDefault();
         if (!active || busy || !ready) return;
         const name = mode === 'delete' ? currentName : normalizeCategoryName($('category-name').value);
@@ -170,15 +182,15 @@ export function setupCategories({ root, onAccessError }) {
         } finally { if (attempt === dialogVersion) setBusy(false); }
     });
 
-    $('category-name').addEventListener('input', () => { $('category-name-error').textContent = ''; $('category-name').removeAttribute('aria-invalid'); });
-    $('category-add').addEventListener('click', event => openDialog('create', null, event.currentTarget));
-    $('categories-body').addEventListener('click', event => {
+    $('category-name').addEventListener('input', /** Callback: Xử lý sự kiện «input» của phần tử. */ () => { $('category-name-error').textContent = ''; $('category-name').removeAttribute('aria-invalid'); });
+    $('category-add').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ event => openDialog('create', null, event.currentTarget));
+    $('categories-body').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ event => {
         const button = event.target.closest('[data-category-action]');
         if (button) openDialog(button.dataset.categoryAction, Number(button.dataset.categoryId), button);
     });
-    for (const id of ['category-close', 'category-cancel']) $(id).addEventListener('click', () => { if (!busy) closeDialog(); });
-    dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
-    dialog.addEventListener('close', () => {
+    for (const id of ['category-close', 'category-cancel']) $(id).addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { if (!busy) closeDialog(); });
+    dialog.addEventListener('cancel', /** Callback: Xử lý sự kiện «cancel» của phần tử. */ event => { if (busy) event.preventDefault(); });
+    dialog.addEventListener('close', /** Callback: Xử lý sự kiện «close» của phần tử. */ () => {
         if (dialog.open) return;
         detailController?.abort(); dialogVersion++; busy = false; ready = false;
         document.body.classList.remove('category-modal-open');
@@ -187,21 +199,24 @@ export function setupCategories({ root, onAccessError }) {
             else $('categories-list-title').focus();
         }
     });
-    $('categories-search-form').addEventListener('submit', event => {
+    $('categories-search-form').addEventListener('submit', /** Callback: Xử lý sự kiện «submit» của phần tử. */ event => {
         event.preventDefault();
         const value = $('categories-search-input').value.trim().replace(/\s+/gu, ' ');
         if ([...value].length > 255) { $('categories-search-error').textContent = 'Từ khóa tối đa 255 ký tự.'; $('categories-search-input').focus(); return; }
         $('categories-search-error').textContent = ''; search = value; page = 1; loadList();
     });
-    $('categories-clear-search').addEventListener('click', () => { cancelSearch(); search = ''; page = 1; $('categories-search-input').value = ''; $('categories-search-error').textContent = ''; loadList(); });
-    $('categories-per-page').addEventListener('change', () => { perPage = Number($('categories-per-page').value); page = 1; loadList(); });
-    $('categories-prev').addEventListener('click', () => { if (page > 1) { page--; loadList(); } });
-    $('categories-next').addEventListener('click', () => { page++; loadList(); });
+    $('categories-clear-search').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { cancelSearch(); search = ''; page = 1; $('categories-search-input').value = ''; $('categories-search-error').textContent = ''; loadList(); });
+    $('categories-per-page').addEventListener('change', /** Callback: Xử lý sự kiện «change» của phần tử. */ () => { perPage = Number($('categories-per-page').value); page = 1; loadList(); });
+    $('categories-prev').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { if (page > 1) { page--; loadList(); } });
+    $('categories-next').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { page++; loadList(); });
     for (const id of ['categories-retry', 'categories-reload']) $(id).addEventListener('click', loadList);
 
     return {
+        /** activate: Bật và tải dữ liệu cho màn hình quản lý danh mục thuốc. */
         activate() { if (!active) { active = true; loadList(); } },
+        /** deactivate: Dừng tải và cập nhật khi rời màn hình quản lý danh mục thuốc. */
         deactivate() { cancelSearch(); active = false; listVersion++; listController?.abort(); closeDialog(); },
+        /** clear: Dọn dữ liệu tạm và tác vụ của màn hình quản lý danh mục thuốc. */
         clear() {
             cancelSearch();
             active = false; listVersion++; listController?.abort(); opener = null; closeDialog();

@@ -1,3 +1,4 @@
+"""Khai báo endpoint, kiểm tra yêu cầu và áp dụng cơ chế truy cập cho xử lý đơn hàng của nhân viên."""
 from flask import Blueprint
 from app.controllers import employee_order_controller as controller
 from app.utils.auth import require_roles, csrf_protect
@@ -24,6 +25,7 @@ employee_order_bp.add_url_rule('/<int:order_id>/cancel', view_func=csrf_protect(
 
 @employee_order_bp.after_request
 def no_store(response):
+    """Ngăn trình duyệt và proxy lưu cache phản hồi có dữ liệu thay đổi hoặc riêng tư."""
     response.headers['Cache-Control'] = 'no-store'
     response.headers['X-Content-Type-Options'] = 'nosniff'
     return response

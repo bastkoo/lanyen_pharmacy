@@ -1,3 +1,4 @@
+// customer_home_screen.dart — Trang chủ khách hàng với tìm kiếm, danh mục, ưu đãi và tư vấn.
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -9,6 +10,8 @@ import 'customer_components.dart';
 import 'customer_product_widgets.dart';
 import 'customer_home_controller.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Trang chủ khách hàng với tìm kiếm, danh mục, ưu đãi và tư vấn; giữ nguyên các slot và chú thích màu hiện có.
 class HomeColors {
   // Viền chương trình đang diễn ra được chọn.
   static const activeProgramBorder = AppColors.primaryDark;
@@ -16,6 +19,8 @@ class HomeColors {
   static const upcomingProgramBorder = AppColors.warning;
   // Viền chương trình chưa chọn.
   static const programBorder = AppColors.border;
+
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   HomeColors._();
   // Vòng xanh xuất hiện khi kéo trang chủ xuống để tải lại dữ liệu.
   static const homeRefreshForeground = AppColors.primary;
@@ -331,6 +336,7 @@ class HomeColors {
   static const Color? ordersBackground = null;
 
   // Lớp màu khi nhấn/focus/hover của thẻ chọn chương trình khuyến mãi.
+  /// programOverlay: Chọn lớp màu tương tác cho thẻ chương trình theo trạng thái.
   static WidgetStateProperty<Color?> programOverlay(BuildContext context) =>
       WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.pressed)) return programPressed;
@@ -340,6 +346,7 @@ class HomeColors {
       });
 
   // Màu hiển thị của hộp hiện tên chương trình khi nhấn giữ. Null giữ nguyên màu Theme/SDK.
+  /// programTooltipDecoration: Tạo nền và viền tooltip chương trình theo Theme.
   static Decoration? programTooltipDecoration(BuildContext context) =>
       programTooltipBackground == null
       ? Theme.of(context).tooltipTheme.decoration
@@ -349,6 +356,7 @@ class HomeColors {
         );
 
   // Màu hiển thị của hộp hiện tên chương trình khi nhấn giữ. Null giữ nguyên màu Theme/SDK.
+  /// programTooltipTextStyle: Tạo kiểu chữ tooltip chương trình theo Theme.
   static TextStyle? programTooltipTextStyle(BuildContext context) =>
       programTooltipText == null
       ? Theme.of(context).tooltipTheme.textStyle
@@ -357,6 +365,7 @@ class HomeColors {
             ?.copyWith(color: programTooltipText);
 
   // Màu hiển thị của nút mũi tên đóng tìm kiếm.
+  /// searchBackStyle: Tạo kiểu nút quay lại vùng tìm kiếm từ slot màu hiện có.
   static ButtonStyle searchBackStyle(BuildContext context) => _colors(
     const ButtonStyle().merge(Theme.of(context).iconButtonTheme.style),
     foreground: searchBackForeground,
@@ -369,12 +378,14 @@ class HomeColors {
   );
 
   // Màu hiển thị của thành phần thông báo trên màn hình.
+  /// _effectiveStyle: Chọn kiểu chữ hiệu lực theo Theme và cấu hình truyền vào.
   static ButtonStyle _effectiveStyle(
     ButtonStyle defaults,
     ButtonStyle? themed,
   ) => themed?.merge(defaults) ?? defaults;
 
   // Màu hiển thị của thành phần thông báo trên màn hình. Null giữ nguyên màu Theme/SDK.
+  /// _colors: Tạo bộ màu trạng thái cho điều khiển từ các slot hiện có.
   static ButtonStyle _colors(
     ButtonStyle base, {
     Color? foreground,
@@ -407,6 +418,7 @@ class HomeColors {
   );
 
   // Màu hiển thị của nút Đơn của tôi.
+  /// ordersStyle: Tạo kiểu nút mở đơn hàng từ slot màu hiện có.
   static ButtonStyle ordersStyle(BuildContext context) => _colors(
     _effectiveStyle(
       const TextButton(
@@ -425,6 +437,7 @@ class HomeColors {
   );
 
   // Màu hiển thị của nút Xem thêm/Thu gọn danh mục.
+  /// expandStyle: Tạo kiểu nút mở rộng danh mục từ slot màu hiện có.
   static ButtonStyle expandStyle(BuildContext context) => _colors(
     _effectiveStyle(
       const TextButton(
@@ -443,6 +456,7 @@ class HomeColors {
   );
 
   // Màu hiển thị của nút mũi tên gửi tìm kiếm.
+  /// searchActionStyle: Tạo kiểu thao tác tìm kiếm từ slot màu hiện có.
   static ButtonStyle searchActionStyle(BuildContext context) => _colors(
     const ButtonStyle().merge(Theme.of(context).iconButtonTheme.style),
     foreground: searchActionForeground,
@@ -456,7 +470,9 @@ class HomeColors {
 }
 
 // Trang chủ chỉ gồm nhận diện, lời chào, ưu đãi, danh mục và thông điệp thương hiệu.
+/// Thành phần CustomerHomeScreen dùng cho trang chủ khách hàng với tìm kiếm, danh mục, ưu đãi và tư vấn.
 class CustomerHomeScreen extends StatefulWidget {
+  /// Khởi tạo CustomerHomeScreen với các dữ liệu và phụ thuộc được truyền vào.
   const CustomerHomeScreen({
     super.key,
     required this.home,
@@ -467,33 +483,42 @@ class CustomerHomeScreen extends StatefulWidget {
     required this.onProduct,
     required this.onBrowse,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CustomerHomeController home;
   final String userName;
   final VoidCallback onOrders, onConsult;
   final ValueChanged<CatalogProduct>? onProductConsult;
   final ValueChanged<CatalogProduct> onProduct;
   final void Function(String query, CatalogCategory? category) onBrowse;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<CustomerHomeScreen> createState() => _CustomerHomeScreenState();
 }
 
 // Theo dõi cuộn để chuyển nhận diện lớn thành logo nhỏ cạnh ô tìm kiếm.
+/// Trạng thái và vòng đời của widget CustomerHomeScreen.
 class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final search = TextEditingController();
   final scroll = ScrollController();
   bool collapsed = false;
   double headerHeight = 68;
+  // ==================== VÒNG ĐỜI ====================
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
     scroll.addListener(_scrolled);
   }
 
+  /// _scrolled: Theo dõi vị trí cuộn để cập nhật trạng thái đầu trang.
   void _scrolled() {
     final next = scroll.hasClients && scroll.offset >= headerHeight - 1;
     if (next != collapsed && mounted) setState(() => collapsed = next);
   }
 
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     scroll.removeListener(_scrolled);
@@ -502,6 +527,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     super.dispose();
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện chủ khách hàng với tìm kiếm, danh mục, ưu đãi và tư vấn.
   @override
   Widget build(BuildContext context) {
     headerHeight =
@@ -585,8 +612,12 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
 // Logo và tên nhà thuốc ở đầu trang.
 // Nhận diện căn giữa: logo cạnh hai dòng Lan Yến và PHARMACY có cùng chiều ngang.
+/// Phần nhận diện nhà thuốc ở đầu màn hình.
 class _BrandHeader extends StatelessWidget {
+  /// Khởi tạo _BrandHeader với các dữ liệu và phụ thuộc được truyền vào.
   const _BrandHeader();
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Phần nhận diện nhà thuốc ở đầu màn hình.
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.titleLarge!.copyWith(
@@ -648,27 +679,40 @@ class _BrandHeader extends StatelessWidget {
   }
 }
 
+/// Lớp _SearchHeaderDelegate phục vụ trang chủ khách hàng với tìm kiếm, danh mục, ưu đãi và tư vấn.
 class _SearchHeaderDelegate extends SliverPersistentHeaderDelegate {
+  /// Khởi tạo _SearchHeaderDelegate với các dữ liệu và phụ thuộc được truyền vào.
   _SearchHeaderDelegate({required this.height, required this.child});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final double height;
   final Widget child;
+
+  /// minExtent: Lấy chiều cao tối thiểu của header cuộn.
   @override
   double get minExtent => height;
+
+  /// maxExtent: Lấy chiều cao tối đa của header cuộn.
   @override
   double get maxExtent => height;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện chủ khách hàng với tìm kiếm, danh mục, ưu đãi và tư vấn.
   @override
   Widget build(
     BuildContext context,
     double shrinkOffset,
     bool overlapsContent,
   ) => child;
+
+  /// shouldRebuild: Kiểm tra header cần dựng lại khi cấu hình của delegate thay đổi.
   @override
   bool shouldRebuild(_SearchHeaderDelegate oldDelegate) =>
       oldDelegate.height != height || oldDelegate.child != child;
 }
 
 // Thanh nhập từ khóa và nút tìm thuốc.
+/// Thành phần _SearchBar dùng cho trang chủ khách hàng với tìm kiếm, danh mục, ưu đãi và tư vấn.
 class _SearchBar extends StatelessWidget {
+  /// Khởi tạo _SearchBar với các dữ liệu và phụ thuộc được truyền vào.
   const _SearchBar({
     required this.search,
     this.collapsed = false,
@@ -676,11 +720,14 @@ class _SearchBar extends StatelessWidget {
     required this.onBack,
     required this.onSearch,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final TextEditingController search;
   final bool collapsed;
   final bool browsing;
   final VoidCallback onBack;
   final ValueChanged<String> onSearch;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện chủ khách hàng với tìm kiếm, danh mục, ưu đãi và tư vấn.
   @override
   Widget build(BuildContext context) => Material(
     color: AppColors.resolve(context, HomeColors.searchContainer),
@@ -789,10 +836,15 @@ class _SearchBar extends StatelessWidget {
 }
 
 // Lời chào theo tên và nút Đơn của tôi.
+/// Thành phần _Greeting dùng cho trang chủ khách hàng với tìm kiếm, danh mục, ưu đãi và tư vấn.
 class _Greeting extends StatelessWidget {
+  /// Khởi tạo _Greeting với các dữ liệu và phụ thuộc được truyền vào.
   const _Greeting({required this.name, required this.onOrders});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String name;
   final VoidCallback onOrders;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện chủ khách hàng với tìm kiếm, danh mục, ưu đãi và tư vấn.
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
@@ -834,8 +886,12 @@ class _Greeting extends StatelessWidget {
 }
 
 // Lời nhắn thương hiệu ngắn ở trang chủ.
+/// Thành phần _BrandBanner dùng cho trang chủ khách hàng với tìm kiếm, danh mục, ưu đãi và tư vấn.
 class _BrandBanner extends StatelessWidget {
+  /// Khởi tạo _BrandBanner với các dữ liệu và phụ thuộc được truyền vào.
   const _BrandBanner();
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện chủ khách hàng với tìm kiếm, danh mục, ưu đãi và tư vấn.
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(20),
@@ -917,9 +973,14 @@ class _BrandBanner extends StatelessWidget {
 }
 
 // Ảnh dược sĩ do nhà thuốc cung cấp, giữ nguyên tỷ lệ.
+/// Thành phần _PharmacistIllustration dùng cho trang chủ khách hàng với tìm kiếm, danh mục, ưu đãi và tư vấn.
 class _PharmacistIllustration extends StatelessWidget {
+  /// Khởi tạo _PharmacistIllustration với các dữ liệu và phụ thuộc được truyền vào.
   const _PharmacistIllustration({required this.size});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final double size;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện chủ khách hàng với tìm kiếm, danh mục, ưu đãi và tư vấn.
   @override
   Widget build(BuildContext context) => SizedBox(
     width: size,
@@ -950,9 +1011,14 @@ class _PharmacistIllustration extends StatelessWidget {
   );
 }
 
+/// Thành phần _ConsultBanner dùng cho trang chủ khách hàng với tìm kiếm, danh mục, ưu đãi và tư vấn.
 class _ConsultBanner extends StatelessWidget {
+  /// Khởi tạo _ConsultBanner với các dữ liệu và phụ thuộc được truyền vào.
   const _ConsultBanner({required this.onTap});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final VoidCallback onTap;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện chủ khách hàng với tìm kiếm, danh mục, ưu đãi và tư vấn.
   @override
   Widget build(BuildContext context) => Material(
     color: AppColors.resolve(context, HomeColors.consultBackground),
@@ -1019,17 +1085,22 @@ class _ConsultBanner extends StatelessWidget {
 // Khung ưu đãi tách khỏi nền, chương trình và thời gian cuộn ngang cùng nhau.
 
 // Khung ưu đãi: chương trình, đồng hồ và các thẻ sản phẩm.
+/// Thành phần _PromotionsSection dùng cho trang chủ khách hàng với tìm kiếm, danh mục, ưu đãi và tư vấn.
 class _PromotionsSection extends StatelessWidget {
+  /// Khởi tạo _PromotionsSection với các dữ liệu và phụ thuộc được truyền vào.
   const _PromotionsSection({
     required this.home,
     required this.onProduct,
     required this.onConsult,
     this.onProductConsult,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CustomerHomeController home;
   final ValueChanged<CatalogProduct> onProduct;
   final VoidCallback onConsult;
   final ValueChanged<CatalogProduct>? onProductConsult;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện chủ khách hàng với tìm kiếm, danh mục, ưu đãi và tư vấn.
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
@@ -1131,10 +1202,15 @@ class _PromotionsSection extends StatelessWidget {
 
 // Số ngày, giờ, phút, giây tới mốc bắt đầu/kết thúc.
 // Đồng hồ bốn ô; đơn vị nhỏ nằm dưới mỗi số, không công bố mỗi tick cho screen reader.
+/// Đồng hồ đếm ngược thời gian chương trình.
 class _PromotionClock extends StatelessWidget {
+  /// Khởi tạo _PromotionClock với các dữ liệu và phụ thuộc được truyền vào.
   const _PromotionClock({required this.home, required this.program});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CustomerHomeController home;
   final CatalogPromotion program;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Đồng hồ đếm ngược thời gian chương trình.
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<DateTime>(
     valueListenable: home.clock,
@@ -1229,7 +1305,9 @@ class _PromotionClock extends StatelessWidget {
 }
 
 // Dãy thẻ sản phẩm ưu đãi cuộn ngang.
+/// Dải thẻ thuốc có thể cuộn ngang.
 class _ProductRail extends StatelessWidget {
+  /// Khởi tạo _ProductRail với các dữ liệu và phụ thuộc được truyền vào.
   const _ProductRail({
     required this.home,
     required this.products,
@@ -1237,11 +1315,14 @@ class _ProductRail extends StatelessWidget {
     required this.onConsult,
     this.onProductConsult,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CustomerHomeController home;
   final List<CatalogProduct> products;
   final ValueChanged<CatalogProduct> onProduct;
   final VoidCallback onConsult;
   final ValueChanged<CatalogProduct>? onProductConsult;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Dải thẻ thuốc có thể cuộn ngang.
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
@@ -1285,10 +1366,15 @@ class _ProductRail extends StatelessWidget {
 }
 
 // Sáu danh mục đầu và nút mở rộng toàn bộ.
+/// Nhóm danh mục trên trang chủ.
 class _CategoriesSection extends StatelessWidget {
+  /// Khởi tạo _CategoriesSection với các dữ liệu và phụ thuộc được truyền vào.
   const _CategoriesSection({required this.home, required this.onCategory});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CustomerHomeController home;
   final ValueChanged<CatalogCategory> onCategory;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Nhóm danh mục trên trang chủ.
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1358,10 +1444,15 @@ class _CategoriesSection extends StatelessWidget {
 }
 
 // Một ô tên và biểu tượng danh mục.
+/// Một mục danh mục với biểu tượng và tên.
 class _CategoryTile extends StatelessWidget {
+  /// Khởi tạo _CategoryTile với các dữ liệu và phụ thuộc được truyền vào.
   const _CategoryTile({required this.category, required this.onTap});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CatalogCategory category;
   final VoidCallback onTap;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Một mục danh mục với biểu tượng và tên.
   @override
   Widget build(BuildContext context) => Material(
     color: AppColors.resolve(context, HomeColors.categoryBackground),
@@ -1398,6 +1489,7 @@ class _CategoryTile extends StatelessWidget {
 }
 
 // Chọn biểu tượng theo tên thật, không gán số lượng hoặc ý nghĩa điều trị.
+/// _categoryIcon: Chọn biểu tượng phù hợp với tên danh mục.
 IconData _categoryIcon(String name) {
   final text = name.toLowerCase();
   if (text.contains('tim') || text.contains('huyết áp')) {
@@ -1415,8 +1507,12 @@ IconData _categoryIcon(String name) {
 }
 
 // Thông điệp thương hiệu cuối trang.
+/// Thành phần _BrandQuestions dùng cho trang chủ khách hàng với tìm kiếm, danh mục, ưu đãi và tư vấn.
 class _BrandQuestions extends StatelessWidget {
+  /// Khởi tạo _BrandQuestions với các dữ liệu và phụ thuộc được truyền vào.
   const _BrandQuestions();
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện chủ khách hàng với tìm kiếm, danh mục, ưu đãi và tư vấn.
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1490,15 +1586,20 @@ class _BrandQuestions extends StatelessWidget {
 }
 
 // Một thẻ chọn chương trình đang diễn ra/sắp tới.
+/// Thẻ lựa chọn chương trình khuyến mãi.
 class _PromotionTab extends StatelessWidget {
+  /// Khởi tạo _PromotionTab với các dữ liệu và phụ thuộc được truyền vào.
   const _PromotionTab({
     required this.program,
     required this.selected,
     required this.onTap,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CatalogPromotion program;
   final bool selected;
   final VoidCallback onTap;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Thẻ lựa chọn chương trình khuyến mãi.
   @override
   Widget build(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context).scale(16) / 16;

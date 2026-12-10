@@ -1,4 +1,6 @@
-"""Environment-isolated checkout forms and SECRET_KEY IPN authentication.
+"""Tạo biểu mẫu SePay và xác thực IPN; tách biệt cấu hình và đơn hàng theo môi trường thanh toán.
+
+Environment-isolated checkout forms and SECRET_KEY IPN authentication.
 
 Official contract: https://developer.sepay.vn/vi/cong-thanh-toan/API/don-hang/form-thanh-toan
 No provider credentials or IPN bodies are logged. No live provider requests.
@@ -33,6 +35,7 @@ SIGNED_FIELDS = (
 
 
 def gateway_config(environment=None, for_ipn=False):
+    """Đọc cấu hình SePay đúng môi trường và kiểm tra điều kiện sử dụng."""
     source = current_app.config
     env = environment if environment is not None else source.get('SEPAY_ENV', 'sandbox')
     if env not in ENVIRONMENTS:
@@ -79,6 +82,7 @@ def gateway_config(environment=None, for_ipn=False):
 
 
 def require_environment(order, environment):
+    """Bảo đảm môi trường thanh toán của đơn trùng môi trường thông báo."""
     if order.MoiTruongThanhToan not in ENVIRONMENTS:
         raise AuthError('ORDER_PAYMENT_ENVIRONMENT_UNKNOWN', 409)
     if order.MoiTruongThanhToan != environment:
@@ -87,6 +91,7 @@ def require_environment(order, environment):
 
 def sign_fields(fields, secret):
     # SePay signs unencoded values in this fixed order, skipping PHP-empty values.
+    """Ký các trường biểu mẫu SePay theo thứ tự và quy tắc của cổng thanh toán."""
     signed = ','.join(f'{key}={fields[key]}' for key in SIGNED_FIELDS
                       if key in fields and fields[key] not in (None, '', 0, '0', False))
     return base64.b64encode(hmac.new(secret.encode('utf-8'), signed.encode('utf-8'), hashlib.sha256).digest()).decode('ascii')
@@ -95,10 +100,12 @@ def sign_fields(fields, secret):
 def storefront_key(origin):
     # A public selector, not an authentication token. The return handler only
     # resolves it against configured origins; no redirect URL is carried in it.
+    """Tạo mã nhận diện nguồn giao diện dùng khi quay lại sau thanh toán."""
     return hashlib.sha256(origin.encode('utf-8')).hexdigest()[:16]
 
 
 def require_pending(order):
+    """Kiểm tra đơn còn đủ điều kiện khởi tạo thanh toán QR."""
     from app.services.order_expiry_service import overdue
     if overdue(order):
         raise AuthError('ORDER_EXPIRED', 409)
@@ -114,6 +121,7 @@ def require_pending(order):
 
 @operation
 def initialize(user_id, order_id, *, employee=False, frontend_origin=None, mobile=False):
+    """Chuẩn bị các trường biểu mẫu thanh toán SePay đã được ký."""
     config = gateway_config()
     if not 0 < order_id <= MAX_ID:
         raise AuthError('ORDER_NOT_FOUND', 404)
@@ -159,6 +167,7 @@ def initialize(user_id, order_id, *, employee=False, frontend_origin=None, mobil
 def amount_equals(value, expected):
     # Gateway sends decimal strings such as "50000.00". Never use floats or
     # truncate fractions, and bound parsing of untrusted numeric strings.
+    """So sánh chính xác số tiền dạng thập phân, tránh sai lệch do số thực."""
     return (isinstance(value, str) and len(value) <= 32
             and re.fullmatch(r'[0-9]+(?:\.[0-9]{1,2})?', value) is not None
             and Decimal(value) == expected)
@@ -166,6 +175,7 @@ def amount_equals(value, expected):
 
 @operation
 def receive_ipn(received_key, data):
+    """Xác thực thông báo SePay, đối chiếu môi trường và số tiền trước khi ghi nhận thanh toán."""
     if not isinstance(data, dict):
         raise AuthError('INVALID_REQUEST', 400)
     provider_order = data.get('order')

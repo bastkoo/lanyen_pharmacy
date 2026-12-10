@@ -15,6 +15,7 @@ from app.services.otp_service import AuthError
 
 @cart_service.operation
 def quote(user_id, data, *, reorder_id=None, offer_id=None):
+    """Tính giá trị dự kiến theo lựa chọn thuốc và quy tắc giá hiện hành."""
     if offer_id is not None:
         from types import SimpleNamespace
         from app.services.chat_service import quote_offer
@@ -45,6 +46,7 @@ def quote(user_id, data, *, reorder_id=None, offer_id=None):
 
 
 def create(user, data, *, reorder_id=None, offer_id=None):
+    """Chuẩn hóa lựa chọn và băm nội dung yêu cầu Mobile trước khi gọi nghiệp vụ tạo đơn dùng chung."""
     values = dict(data)
     request_id = str(values.pop('request_id'))
     selection = 'MaChiTiet' if reorder_id is not None else 'MaDonGia'
@@ -61,6 +63,7 @@ def create(user, data, *, reorder_id=None, offer_id=None):
 
 @cart_service.operation
 def recover(user_id, request_id):
+    """Tra lại đơn theo mã yêu cầu để khôi phục sau gián đoạn tạo đơn Mobile."""
     if carts.lock_user(user_id) is None:
         raise AuthError('UNAUTHENTICATED', 401)
     order = orders.find_mobile_request(user_id, str(request_id))
@@ -72,16 +75,19 @@ def recover(user_id, request_id):
 
 
 def signer():
+    """Tạo bộ ký ticket thanh toán Mobile từ cấu hình ứng dụng."""
     return URLSafeTimedSerializer(current_app.config['SECRET_KEY'], salt='mobile-sepay-bridge-v1')
 
 
 def payment_ticket(user_id, order_id):
     # Kiểm tra chủ đơn và môi trường trước khi cấp vé mở cổng thanh toán.
+    """Tạo ticket ngắn hạn để mở thanh toán mà không đưa JWT vào URL."""
     sepay_gateway_service.initialize(user_id, order_id, mobile=True)
     return signer().dumps({'owner': user_id, 'order': order_id})
 
 
 def payment_form(ticket):
+    """Kiểm tra chữ ký và thời hạn ticket 5 phút rồi khởi tạo lại biểu mẫu SePay cho đúng chủ đơn."""
     try:
         value = signer().loads(ticket, max_age=300)
         if (not isinstance(value, dict) or type(value.get('owner')) is not int or type(value.get('order')) is not int

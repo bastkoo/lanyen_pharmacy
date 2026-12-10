@@ -1,3 +1,4 @@
+// customer_checkout_screen.dart — Giao diện chọn nhận hàng, thanh toán và xác nhận đơn.
 import '../account/address_book_screen.dart';
 
 import 'package:flutter/material.dart';
@@ -12,7 +13,10 @@ import '../../models/session_user.dart';
 import 'customer_checkout_controller.dart';
 import 'customer_order_screen.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Giao diện chọn nhận hàng, thanh toán và xác nhận đơn; giữ nguyên các slot và chú thích màu hiện có.
 class CustomerCheckoutColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   CustomerCheckoutColors._();
   // Nền toàn trang xác nhận đặt hàng.
   static const background = AppColors.background;
@@ -81,7 +85,9 @@ class CustomerCheckoutColors {
 }
 
 // Xác nhận đặt hàng riêng, chỉ nhận mã đơn vị đã chọn; mọi giá đều lấy lại từ Backend.
+/// Thành phần CustomerCheckoutScreen dùng cho giao diện chọn nhận hàng, thanh toán và xác nhận đơn.
 class CustomerCheckoutScreen extends StatefulWidget {
+  /// Khởi tạo CustomerCheckoutScreen với các dữ liệu và phụ thuộc được truyền vào.
   const CustomerCheckoutScreen({
     super.key,
     required this.api,
@@ -91,20 +97,27 @@ class CustomerCheckoutScreen extends StatefulWidget {
     required this.onCreated,
     this.reorder,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CheckoutApi api;
   final List<int> units;
   final SessionUser user;
   final CheckoutStorage storage;
   final VoidCallback onCreated;
   final ReorderSelection? reorder;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<CustomerCheckoutScreen> createState() => _CustomerCheckoutScreenState();
 }
 
+/// Trạng thái và vòng đời của widget CustomerCheckoutScreen.
 class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
     with WidgetsBindingObserver {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late final CustomerCheckoutController controller;
   bool notified = false;
+  // ==================== VÒNG ĐỜI ====================
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
@@ -118,6 +131,7 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
     controller.initialize();
   }
 
+  /// changed: Đồng bộ dữ liệu hoặc liên kết thanh toán khi controller đổi trạng thái.
   void changed() {
     if (controller.order != null && !notified) {
       notified = true;
@@ -125,6 +139,7 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
     }
   }
 
+  /// didChangeAppLifecycleState: Xử lý đổi vòng đời ứng dụng để dừng hoặc làm mới dữ liệu phù hợp.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed &&
@@ -134,6 +149,7 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
     }
   }
 
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -142,6 +158,7 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
     super.dispose();
   }
 
+  /// manageAddresses: Mở sổ địa chỉ và tải lại khi quay về trang thanh toán.
   Future<void> manageAddresses() async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -151,6 +168,7 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
     if (mounted) await controller.reloadAddresses();
   }
 
+  /// chooseAddress: Mở sheet để chọn địa chỉ nhận hàng.
   Future<void> chooseAddress() async {
     final result = await showModalBottomSheet<String>(
       context: context,
@@ -177,6 +195,8 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
     }
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Giao diện chọn nhận hàng, thanh toán và xác nhận đơn.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
@@ -478,9 +498,14 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
 }
 
 // Hai cách nhận hàng cùng một thanh; nhãn xuống dòng khi phóng lớn chữ.
+/// Lựa chọn nhận trực tiếp tại quầy hoặc giao tận nơi.
 class _ReceiptSelector extends StatelessWidget {
+  /// Khởi tạo _ReceiptSelector với các dữ liệu và phụ thuộc được truyền vào.
   const _ReceiptSelector({required this.controller});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CustomerCheckoutController controller;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Lựa chọn nhận trực tiếp tại quầy hoặc giao tận nơi.
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(4),
@@ -581,15 +606,20 @@ class _ReceiptSelector extends StatelessWidget {
   );
 }
 
+/// Địa chỉ và thông tin người nhận trong luồng đặt hàng.
 class _DeliveryDetails extends StatelessWidget {
+  /// Khởi tạo _DeliveryDetails với các dữ liệu và phụ thuộc được truyền vào.
   const _DeliveryDetails({
     required this.user,
     required this.address,
     required this.onAdd,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final SessionUser user;
   final DeliveryAddress? address;
   final VoidCallback? onAdd;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Địa chỉ và thông tin người nhận trong luồng đặt hàng.
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -662,10 +692,15 @@ class _DeliveryDetails extends StatelessWidget {
 }
 
 // Bảng chọn ngắn từ dưới, đóng bảng trước khi mở trang quản lý địa chỉ.
+/// Sheet lựa chọn địa chỉ đã lưu.
 class _AddressSheet extends StatelessWidget {
+  /// Khởi tạo _AddressSheet với các dữ liệu và phụ thuộc được truyền vào.
   const _AddressSheet({required this.addresses, required this.selectedId});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final List<DeliveryAddress> addresses;
   final String? selectedId;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Sheet lựa chọn địa chỉ đã lưu.
   @override
   Widget build(BuildContext context) => ConstrainedBox(
     constraints: BoxConstraints(
@@ -827,9 +862,14 @@ class _AddressSheet extends StatelessWidget {
 }
 
 // Trang đích được yêu cầu; chưa cung cấp chức năng tạo/sửa địa chỉ.
+/// Các phương thức thanh toán có thể chọn.
 class _PaymentChoices extends StatelessWidget {
+  /// Khởi tạo _PaymentChoices với các dữ liệu và phụ thuộc được truyền vào.
   const _PaymentChoices({required this.controller});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CustomerCheckoutController controller;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Các phương thức thanh toán có thể chọn.
   @override
   Widget build(BuildContext context) => RadioGroup<int>(
     groupValue: controller.paymentMethod,
@@ -928,8 +968,12 @@ class _PaymentChoices extends StatelessWidget {
 }
 
 // Đồng xu cùng kiểu giỏ hàng, không dùng cỡ chữ hệ thống cho ký hiệu trang trí.
+/// Thành phần _CheckoutCoin dùng cho giao diện chọn nhận hàng, thanh toán và xác nhận đơn.
 class _CheckoutCoin extends StatelessWidget {
+  /// Khởi tạo _CheckoutCoin với các dữ liệu và phụ thuộc được truyền vào.
   const _CheckoutCoin();
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Giao diện chọn nhận hàng, thanh toán và xác nhận đơn.
   @override
   Widget build(BuildContext context) => Semantics(
     label: 'Xu',
@@ -982,15 +1026,20 @@ class _CheckoutCoin extends StatelessWidget {
 }
 
 // Một phần biểu mẫu có tiêu đề, khoảng cách nhất quán.
+/// Khung một nhóm thông tin của trang thanh toán.
 class _CheckoutSection extends StatelessWidget {
+  /// Khởi tạo _CheckoutSection với các dữ liệu và phụ thuộc được truyền vào.
   const _CheckoutSection({
     required this.title,
     required this.child,
     this.action,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String title;
   final Widget child;
   final Widget? action;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Khung một nhóm thông tin của trang thanh toán.
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
@@ -1035,9 +1084,14 @@ class _CheckoutSection extends StatelessWidget {
 }
 
 // Sản phẩm: ảnh, tên, quy cách và giá theo lượng ưu đãi; không lặp thành tiền từng dòng.
+/// Ảnh, số lượng và giá của thuốc đang thanh toán.
 class _CheckoutProduct extends StatelessWidget {
+  /// Khởi tạo _CheckoutProduct với các dữ liệu và phụ thuộc được truyền vào.
   const _CheckoutProduct({required this.line});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CartLine line;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Ảnh, số lượng và giá của thuốc đang thanh toán.
   @override
   Widget build(BuildContext context) {
     final details = Column(
@@ -1197,9 +1251,14 @@ class _CheckoutProduct extends StatelessWidget {
 }
 
 // Ảnh từ dữ liệu giỏ; dự phòng khi thiếu ảnh hoặc tải ảnh thất bại.
+/// Ảnh thuốc trong phần tổng hợp thanh toán.
 class _CheckoutProductImage extends StatelessWidget {
+  /// Khởi tạo _CheckoutProductImage với các dữ liệu và phụ thuộc được truyền vào.
   const _CheckoutProductImage({required this.line});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CartLine line;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Ảnh thuốc trong phần tổng hợp thanh toán.
   @override
   Widget build(BuildContext context) {
     final placeholder = Icon(
@@ -1244,15 +1303,20 @@ class _CheckoutProductImage extends StatelessWidget {
 }
 
 // Hai cột: nhãn trái, giá trị phải; nhãn tự xuống dòng với cỡ chữ lớn.
+/// Một dòng nhãn và giá trị tiền.
 class _TotalRow extends StatelessWidget {
+  /// Khởi tạo _TotalRow với các dữ liệu và phụ thuộc được truyền vào.
   const _TotalRow({
     required this.label,
     required this.value,
     this.strong = false,
     this.reward = false,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String label, value;
   final bool strong, reward;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Một dòng nhãn và giá trị tiền.
   @override
   Widget build(BuildContext context) => Padding(
     key: ValueKey('checkout-total-$label'),
@@ -1316,9 +1380,14 @@ class _TotalRow extends StatelessWidget {
 }
 
 // Số tiền hàng và nút xác nhận cố định, không gửi lại khi chưa biết kết quả yêu cầu cũ.
+/// Vùng tổng thanh toán và nút xác nhận ở cuối trang.
 class _CheckoutBottom extends StatelessWidget {
+  /// Khởi tạo _CheckoutBottom với các dữ liệu và phụ thuộc được truyền vào.
   const _CheckoutBottom({required this.controller});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CustomerCheckoutController controller;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Vùng tổng thanh toán và nút xác nhận ở cuối trang.
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),

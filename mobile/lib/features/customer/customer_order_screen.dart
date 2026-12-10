@@ -1,3 +1,4 @@
+// customer_order_screen.dart — Chi tiết đơn, tiến trình, nhận hàng và thông tin thanh toán.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -13,7 +14,10 @@ import '../../models/catalog.dart';
 import '../../models/checkout.dart';
 import 'customer_checkout_controller.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Chi tiết đơn, tiến trình, nhận hàng và thông tin thanh toán; giữ nguyên các slot và chú thích màu hiện có.
 class CustomerOrderColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   CustomerOrderColors._();
   // Nền toàn trang kết quả đặt hàng và danh sách đơn đã đặt.
   static const background = AppColors.background;
@@ -62,29 +66,38 @@ class CustomerOrderColors {
 }
 
 // Kết quả đặt hàng và thanh toán: chỉ trạng thái từ Backend mới xác nhận đã trả tiền.
+/// Thành phần CustomerOrderScreen dùng cho chi tiết đơn, tiến trình, nhận hàng và thông tin thanh toán.
 class CustomerOrderScreen extends StatefulWidget {
+  /// Khởi tạo CustomerOrderScreen với các dữ liệu và phụ thuộc được truyền vào.
   const CustomerOrderScreen({
     super.key,
     required this.api,
     required this.initial,
     this.openPayment,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CheckoutApi api;
   final PlacedOrder initial;
   final Future<bool> Function(Uri)? openPayment;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<CustomerOrderScreen> createState() => _CustomerOrderScreenState();
 }
 
 // Theo dõi đơn còn chờ thanh toán, làm mới khi quay về ứng dụng và hủy timer khi rời trang.
+/// Trạng thái và vòng đời của widget CustomerOrderScreen.
 class _CustomerOrderScreenState extends State<CustomerOrderScreen>
     with WidgetsBindingObserver {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late PlacedOrder order;
   Timer? timer;
   Uri? payment;
   DateTime? preparedAt;
   bool reading = false, preparing = false, opening = false, foreground = true;
   String? error, linkError;
+  // ==================== VÒNG ĐỜI ====================
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
@@ -97,6 +110,7 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
     });
   }
 
+  /// prepare: Chuẩn bị dữ liệu hoặc liên kết thanh toán của đơn.
   Future<void> prepare() async {
     if (!order.pendingPayment || preparing || !mounted) return;
     setState(() {
@@ -120,6 +134,7 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
     }
   }
 
+  /// refresh: Làm mới dữ liệu hiện tại và đồng bộ giao diện sau khi hoàn tất.
   Future<void> refresh() async {
     if (reading || !mounted) return;
     reading = true;
@@ -146,6 +161,7 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
     }
   }
 
+  /// open: Mở trang, sheet hoặc liên kết của đối tượng được chọn.
   Future<void> open() async {
     final uri = payment;
     if (uri == null || opening) return;
@@ -180,12 +196,14 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
     }
   }
 
+  /// didChangeAppLifecycleState: Xử lý đổi vòng đời ứng dụng để dừng hoặc làm mới dữ liệu phù hợp.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     foreground = state == AppLifecycleState.resumed;
     if (state == AppLifecycleState.resumed) refresh();
   }
 
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     timer?.cancel();
@@ -194,7 +212,9 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
   }
 
   // Web dùng liên kết thật để trình duyệt mở trực tiếp, thay vì window.open có thể bị chặn.
+  /// paymentButton: Dựng nút thanh toán theo trạng thái đơn và liên kết hiện có.
   Widget paymentButton() {
+    /// button: Dựng nút thao tác theo điều kiện hiện tại.
     Widget button(VoidCallback? follow) => FilledButton.icon(
       key: const ValueKey('order-open-payment'),
       onPressed: payment == null || preparing || opening ? null : follow,
@@ -221,6 +241,175 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
     return button(open);
   }
 
+  /// Dựng thông tin người nhận, địa chỉ và ghi chú từ dữ liệu đơn.
+  Widget _buildReceiptSection(
+    BuildContext context,
+    _OrderReceipt receipt,
+  ) => _DetailSection(
+    title: 'Thông tin nhận hàng',
+    child: Column(
+      children: [
+        _InfoRow(
+          icon: Icons.person_outline,
+          title: 'Thông tin người nhận',
+          value:
+              receipt.recipient ??
+              'Thông tin người nhận chưa được lưu trong đơn.',
+        ),
+        Divider(
+          color: AppColors.resolve(context, CustomerOrderColors.divider),
+          height: 28,
+        ),
+        _InfoRow(
+          icon: Icons.location_on_outlined,
+          title: receipt.pickup ? 'Nhận hàng tại' : 'Địa chỉ nhận hàng',
+          value:
+              receipt.address ?? 'Thông tin nhận hàng chưa được lưu trong đơn.',
+        ),
+        Divider(
+          color: AppColors.resolve(context, CustomerOrderColors.divider),
+          height: 28,
+        ),
+        _InfoRow(
+          icon: Icons.local_shipping_outlined,
+          title: 'Trạng thái nhận hàng',
+          value: order.status == 3 ? 'Giao hàng thành công' : order.statusLabel,
+        ),
+        if (receipt.note.isNotEmpty) ...[
+          Divider(
+            color: AppColors.resolve(context, CustomerOrderColors.divider),
+            height: 28,
+          ),
+          _InfoRow(
+            icon: Icons.notes_outlined,
+            title: 'Ghi chú',
+            value: receipt.note,
+          ),
+        ],
+      ],
+    ),
+  );
+
+  /// Dựng phương thức và trạng thái thanh toán đã đọc từ đơn.
+  Widget _buildPaymentSection(BuildContext context) => _DetailSection(
+    title: 'Phương thức thanh toán',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _InfoRow(
+          icon: order.paymentMethod == 0
+              ? Icons.payments_outlined
+              : Icons.qr_code_scanner_outlined,
+          title: order.paymentMethod == 0
+              ? 'Thanh toán tiền mặt khi nhận hàng'
+              : 'Thanh toán QR',
+          value: order.paymentStatus == 1
+              ? 'Nhà thuốc đã xác nhận thanh toán.'
+              : order.paymentMethod == 0
+              ? 'Thanh toán khi nhận hàng.'
+              : 'Chưa xác nhận thanh toán.',
+        ),
+      ],
+    ),
+  );
+
+  /// Dựng danh sách thuốc đã đặt cùng ảnh và đường phân cách.
+  Widget _buildProductSection(BuildContext context) => _DetailSection(
+    title: 'Danh sách sản phẩm (${order.items.length})',
+    child: Column(
+      children: [
+        if (order.items.isEmpty)
+          Text(
+            'Chưa tải được danh sách sản phẩm.',
+            style: TextStyle(
+              color: AppColors.resolve(
+                context,
+                CustomerOrderColors.description,
+              ),
+            ),
+          ),
+        for (var i = 0; i < order.items.length; i++) ...[
+          _DetailProduct(item: order.items[i]),
+          if (i + 1 < order.items.length)
+            Divider(
+              color: AppColors.resolve(context, CustomerOrderColors.divider),
+              height: 28,
+            ),
+        ],
+      ],
+    ),
+  );
+
+  /// Dựng tổng tiền, ưu đãi, xu và số tiền thanh toán của đơn.
+  Widget _buildTotalsSection(BuildContext context, _OrderReceipt receipt) =>
+      _DetailSection(
+        title: 'Thông tin thanh toán',
+        child: Column(
+          children: [
+            _PaymentRow(label: 'Tổng tiền', value: formatVnd(order.original)),
+            _PaymentRow(
+              label: 'Giảm giá trực tiếp',
+              value: order.productDiscount == null
+                  ? '—'
+                  : _discount(order.productDiscount!),
+            ),
+            _PaymentRow(
+              label: 'Giảm giá điểm thưởng',
+              value: order.pointsDiscount == null
+                  ? '—'
+                  : _discount(order.pointsDiscount!),
+            ),
+            if (order.productDiscount == null || order.pointsDiscount == null)
+              _PaymentRow(
+                label: 'Tổng giảm giá đã lưu',
+                value: _discount(order.discount),
+              ),
+            _PaymentRow(
+              label: 'Phí vận chuyển',
+              value: receipt.pickup ? 'Không áp dụng' : 'Xác nhận riêng',
+            ),
+            Divider(
+              color: AppColors.resolve(context, CustomerOrderColors.divider),
+              height: 28,
+            ),
+            _PaymentRow(
+              label: 'Thành tiền',
+              value: formatVnd(order.total),
+              strong: true,
+            ),
+            if (order.discount > BigInt.zero)
+              _PaymentRow(
+                label: 'Tiết kiệm được',
+                value: formatVnd(order.discount),
+              ),
+            _PaymentRow(
+              label: order.status <= 2 ? 'Điểm thưởng dự kiến' : 'Điểm thưởng',
+              value: (order.earnedPoints ?? order.estimatedPoints) == null
+                  ? 'Chưa ghi nhận'
+                  : '+${order.earnedPoints ?? order.estimatedPoints}',
+              coin: true,
+            ),
+            if (!receipt.pickup)
+              Padding(
+                padding: EdgeInsets.only(top: 12),
+                child: Text(
+                  'Thành tiền là tiền hàng. Phí giao hàng nếu có được nhà thuốc xác nhận riêng.',
+                  style: TextStyle(
+                    color: AppColors.resolve(
+                      context,
+                      CustomerOrderColors.description,
+                    ),
+                    fontSize: 12,
+                    height: 1.5,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Chi tiết đơn, tiến trình, nhận hàng và thông tin thanh toán.
   @override
   Widget build(BuildContext context) {
     final receipt = _OrderReceipt(order.note);
@@ -350,187 +539,10 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
                 onPressed: prepare,
                 child: const Text('Tải lại liên kết thanh toán'),
               ),
-            _DetailSection(
-              title: 'Thông tin nhận hàng',
-              child: Column(
-                children: [
-                  _InfoRow(
-                    icon: Icons.person_outline,
-                    title: 'Thông tin người nhận',
-                    value:
-                        receipt.recipient ??
-                        'Thông tin người nhận chưa được lưu trong đơn.',
-                  ),
-                  Divider(
-                    color: AppColors.resolve(
-                      context,
-                      CustomerOrderColors.divider,
-                    ),
-                    height: 28,
-                  ),
-                  _InfoRow(
-                    icon: Icons.location_on_outlined,
-                    title: receipt.pickup
-                        ? 'Nhận hàng tại'
-                        : 'Địa chỉ nhận hàng',
-                    value:
-                        receipt.address ??
-                        'Thông tin nhận hàng chưa được lưu trong đơn.',
-                  ),
-                  Divider(
-                    color: AppColors.resolve(
-                      context,
-                      CustomerOrderColors.divider,
-                    ),
-                    height: 28,
-                  ),
-                  _InfoRow(
-                    icon: Icons.local_shipping_outlined,
-                    title: 'Trạng thái nhận hàng',
-                    value: order.status == 3
-                        ? 'Giao hàng thành công'
-                        : order.statusLabel,
-                  ),
-                  if (receipt.note.isNotEmpty) ...[
-                    Divider(
-                      color: AppColors.resolve(
-                        context,
-                        CustomerOrderColors.divider,
-                      ),
-                      height: 28,
-                    ),
-                    _InfoRow(
-                      icon: Icons.notes_outlined,
-                      title: 'Ghi chú',
-                      value: receipt.note,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            _DetailSection(
-              title: 'Phương thức thanh toán',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _InfoRow(
-                    icon: order.paymentMethod == 0
-                        ? Icons.payments_outlined
-                        : Icons.qr_code_scanner_outlined,
-                    title: order.paymentMethod == 0
-                        ? 'Thanh toán tiền mặt khi nhận hàng'
-                        : 'Thanh toán QR',
-                    value: order.paymentStatus == 1
-                        ? 'Nhà thuốc đã xác nhận thanh toán.'
-                        : order.paymentMethod == 0
-                        ? 'Thanh toán khi nhận hàng.'
-                        : 'Chưa xác nhận thanh toán.',
-                  ),
-                ],
-              ),
-            ),
-            _DetailSection(
-              title: 'Danh sách sản phẩm (${order.items.length})',
-              child: Column(
-                children: [
-                  if (order.items.isEmpty)
-                    Text(
-                      'Chưa tải được danh sách sản phẩm.',
-                      style: TextStyle(
-                        color: AppColors.resolve(
-                          context,
-                          CustomerOrderColors.description,
-                        ),
-                      ),
-                    ),
-                  for (var i = 0; i < order.items.length; i++) ...[
-                    _DetailProduct(item: order.items[i]),
-                    if (i + 1 < order.items.length)
-                      Divider(
-                        color: AppColors.resolve(
-                          context,
-                          CustomerOrderColors.divider,
-                        ),
-                        height: 28,
-                      ),
-                  ],
-                ],
-              ),
-            ),
-            _DetailSection(
-              title: 'Thông tin thanh toán',
-              child: Column(
-                children: [
-                  _PaymentRow(
-                    label: 'Tổng tiền',
-                    value: formatVnd(order.original),
-                  ),
-                  _PaymentRow(
-                    label: 'Giảm giá trực tiếp',
-                    value: order.productDiscount == null
-                        ? '—'
-                        : _discount(order.productDiscount!),
-                  ),
-                  _PaymentRow(
-                    label: 'Giảm giá điểm thưởng',
-                    value: order.pointsDiscount == null
-                        ? '—'
-                        : _discount(order.pointsDiscount!),
-                  ),
-                  if (order.productDiscount == null ||
-                      order.pointsDiscount == null)
-                    _PaymentRow(
-                      label: 'Tổng giảm giá đã lưu',
-                      value: _discount(order.discount),
-                    ),
-                  _PaymentRow(
-                    label: 'Phí vận chuyển',
-                    value: receipt.pickup ? 'Không áp dụng' : 'Xác nhận riêng',
-                  ),
-                  Divider(
-                    color: AppColors.resolve(
-                      context,
-                      CustomerOrderColors.divider,
-                    ),
-                    height: 28,
-                  ),
-                  _PaymentRow(
-                    label: 'Thành tiền',
-                    value: formatVnd(order.total),
-                    strong: true,
-                  ),
-                  if (order.discount > BigInt.zero)
-                    _PaymentRow(
-                      label: 'Tiết kiệm được',
-                      value: formatVnd(order.discount),
-                    ),
-                  _PaymentRow(
-                    label: order.status <= 2
-                        ? 'Điểm thưởng dự kiến'
-                        : 'Điểm thưởng',
-                    value: (order.earnedPoints ?? order.estimatedPoints) == null
-                        ? 'Chưa ghi nhận'
-                        : '+${order.earnedPoints ?? order.estimatedPoints}',
-                    coin: true,
-                  ),
-                  if (!receipt.pickup)
-                    Padding(
-                      padding: EdgeInsets.only(top: 12),
-                      child: Text(
-                        'Thành tiền là tiền hàng. Phí giao hàng nếu có được nhà thuốc xác nhận riêng.',
-                        style: TextStyle(
-                          color: AppColors.resolve(
-                            context,
-                            CustomerOrderColors.description,
-                          ),
-                          fontSize: 12,
-                          height: 1.5,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+            _buildReceiptSection(context, receipt),
+            _buildPaymentSection(context),
+            _buildProductSection(context),
+            _buildTotalsSection(context, receipt),
             TextButton.icon(
               onPressed: reading ? null : refresh,
               icon: const Icon(Icons.refresh),
@@ -543,11 +555,14 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
   }
 }
 
+/// _discount: Dựng phần thể hiện ưu đãi hoặc xu của đơn.
 String _discount(BigInt amount) =>
     '${amount > BigInt.zero ? '−' : ''}${formatVnd(amount)}';
 
 // Tách đúng snapshot người nhận/địa chỉ đã lưu; không lấy địa chỉ hiện tại để thay đơn cũ.
+/// Đọc thông tin người nhận, địa chỉ và ghi chú từ dữ liệu đơn.
 class _OrderReceipt {
+  /// Khởi tạo _OrderReceipt với các dữ liệu và phụ thuộc được truyền vào.
   _OrderReceipt(String raw) {
     final lines = raw.split('\n');
     known =
@@ -566,15 +581,21 @@ class _OrderReceipt {
       note = raw;
     }
   }
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   bool known = false, pickup = false;
   String? recipient, address;
   String note = '';
 }
 
+/// Khung một nhóm thông tin trong trang chi tiết đơn.
 class _DetailSection extends StatelessWidget {
+  /// Khởi tạo _DetailSection với các dữ liệu và phụ thuộc được truyền vào.
   const _DetailSection({required this.title, required this.child});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String title;
   final Widget child;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Khung một nhóm thông tin trong trang chi tiết đơn.
   @override
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.only(bottom: 10),
@@ -601,14 +622,19 @@ class _DetailSection extends StatelessWidget {
   );
 }
 
+/// Hàng nhãn, biểu tượng và giá trị thông tin.
 class _InfoRow extends StatelessWidget {
+  /// Khởi tạo _InfoRow với các dữ liệu và phụ thuộc được truyền vào.
   const _InfoRow({
     required this.icon,
     required this.title,
     required this.value,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final IconData icon;
   final String title, value;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Hàng nhãn, biểu tượng và giá trị thông tin.
   @override
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -651,9 +677,14 @@ class _InfoRow extends StatelessWidget {
   );
 }
 
+/// Thông tin và hình ảnh một thuốc trong đơn.
 class _DetailProduct extends StatelessWidget {
+  /// Khởi tạo _DetailProduct với các dữ liệu và phụ thuộc được truyền vào.
   const _DetailProduct({required this.item});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final OrderLine item;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Thông tin và hình ảnh một thuốc trong đơn.
   @override
   Widget build(BuildContext context) {
     final fallback = Icon(
@@ -721,15 +752,20 @@ class _DetailProduct extends StatelessWidget {
   }
 }
 
+/// Dòng nhãn và số tiền trong tổng hợp thanh toán.
 class _PaymentRow extends StatelessWidget {
+  /// Khởi tạo _PaymentRow với các dữ liệu và phụ thuộc được truyền vào.
   const _PaymentRow({
     required this.label,
     required this.value,
     this.strong = false,
     this.coin = false,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String label, value;
   final bool strong, coin;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Dòng nhãn và số tiền trong tổng hợp thanh toán.
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 8),
@@ -779,8 +815,12 @@ class _PaymentRow extends StatelessWidget {
   );
 }
 
+/// Thành phần _DetailCoin dùng cho chi tiết đơn, tiến trình, nhận hàng và thông tin thanh toán.
 class _DetailCoin extends StatelessWidget {
+  /// Khởi tạo _DetailCoin với các dữ liệu và phụ thuộc được truyền vào.
   const _DetailCoin();
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Chi tiết đơn, tiến trình, nhận hàng và thông tin thanh toán.
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: Container(
@@ -820,24 +860,35 @@ class _DetailCoin extends StatelessWidget {
 }
 
 // Chỉ animate đoạn đang tiến tới bước tiếp theo; tắt hoàn toàn với đơn 0 hoặc reduced motion.
+/// Các bước tiến trình theo trạng thái xử lý đơn.
 class _OrderProgress extends StatefulWidget {
+  /// Khởi tạo _OrderProgress với các dữ liệu và phụ thuộc được truyền vào.
   const _OrderProgress({required this.status, required this.placedAt});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final int status;
   final DateTime? placedAt;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<_OrderProgress> createState() => _OrderProgressState();
 }
 
+/// Trạng thái và vòng đời của widget OrderProgress.
 class _OrderProgressState extends State<_OrderProgress>
     with SingleTickerProviderStateMixin {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late final AnimationController flow = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1500),
   );
+
+  /// animate: Chạy hiệu ứng tiến trình theo trạng thái hiện tại.
   bool get animate =>
       widget.status > 0 &&
       widget.status < 3 &&
       !MediaQuery.disableAnimationsOf(context);
+
+  /// sync: Đồng bộ giá trị nội bộ với dữ liệu mới từ widget.
   void sync() {
     if (animate) {
       if (!flow.isAnimating) flow.repeat();
@@ -846,24 +897,30 @@ class _OrderProgressState extends State<_OrderProgress>
     }
   }
 
+  // ==================== VÒNG ĐỜI ====================
+  /// didChangeDependencies: Đồng bộ dữ liệu phụ thuộc vào ngữ cảnh hoặc cấu hình từ widget cha.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     sync();
   }
 
+  /// didUpdateWidget: Đồng bộ state khi widget cha cung cấp cấu hình mới.
   @override
   void didUpdateWidget(covariant _OrderProgress oldWidget) {
     super.didUpdateWidget(oldWidget);
     sync();
   }
 
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     flow.dispose();
     super.dispose();
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Chi tiết đơn, tiến trình, nhận hàng và thông tin thanh toán.
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {

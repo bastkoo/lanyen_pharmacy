@@ -1,3 +1,4 @@
+// employee_orders_controller.dart — Danh sách đơn nhân viên, lọc, tìm kiếm và chuyển trạng thái.
 import 'package:flutter/foundation.dart';
 
 import '../../core/constants/app_roles.dart';
@@ -6,12 +7,15 @@ import '../../core/network/api_exception.dart';
 import '../../models/employee_order.dart';
 import '../auth/auth_controller.dart';
 
+/// Controller quản lý dữ liệu, thao tác bất đồng bộ và thông báo trạng thái cho danh sách đơn nhân viên, lọc, tìm kiếm và chuyển trạng thái.
 class EmployeeOrdersController extends ChangeNotifier {
+  /// Khởi tạo EmployeeOrdersController với các dữ liệu và phụ thuộc được truyền vào.
   EmployeeOrdersController(this.auth)
     : api = EmployeeOrdersApi(auth.api),
       owner = auth.user!.id {
     auth.addListener(_sessionChanged);
   }
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController auth;
   final EmployeeOrdersApi api;
   final int owner;
@@ -25,20 +29,28 @@ class EmployeeOrdersController extends ChangeNotifier {
   int page = 0, pages = 0, _version = 0, _homeVersion = 0;
   bool loading = false, homeLoading = false, _disposed = false;
   String? error, homeError;
+
+  /// active: Kiểm tra đối tượng còn hoạt động và thuộc đúng phiên, tài khoản hiện tại.
   bool get active =>
       !_disposed &&
       auth.stage == AuthStage.authenticated &&
       auth.user?.id == owner &&
       auth.user?.role == AppRole.employee;
+
+  /// hasMore: Kiểm tra còn trang dữ liệu tiếp theo có thể tải.
   bool get hasMore => page < pages;
+
+  /// acceptVerifiedRead: Áp dữ liệu đơn đã được đọc lại, dùng để đồng bộ sau thao tác.
   void acceptVerifiedRead(EmployeeOrderPreview order) {
     if (active && uncertain.remove(order.id)) _emit();
   }
 
+  /// _emit: Thông báo thay đổi cho giao diện nếu đối tượng chưa bị dispose.
   void _emit() {
     if (!_disposed) notifyListeners();
   }
 
+  /// _sessionChanged: Dọn dữ liệu hoặc vô hiệu tác vụ cũ khi phiên hay tài khoản thay đổi.
   void _sessionChanged() {
     if (active) return;
     _version++;
@@ -57,6 +69,7 @@ class EmployeeOrdersController extends ChangeNotifier {
     _emit();
   }
 
+  /// handleAccessFailure: Xử lý lỗi xác thực, vai trò và trạng thái truy cập của nhân viên.
   void handleAccessFailure(ApiException failure) {
     if (failure.status == 401 || failure.status == 403) {
       _version++;
@@ -73,6 +86,7 @@ class EmployeeOrdersController extends ChangeNotifier {
     }
   }
 
+  /// loadHome: Tải các số liệu tổng quan cho màn hình nhân viên.
   Future<void> loadHome() async {
     if (!active || homeLoading) return;
     final version = ++_homeVersion;
@@ -96,17 +110,20 @@ class EmployeeOrdersController extends ChangeNotifier {
     }
   }
 
+  /// filter: Đổi bộ lọc trạng thái và tải lại danh sách đơn.
   Future<void> filter(String value) async {
     if (value == status) return;
     status = value;
     await load(reset: true);
   }
 
+  /// searchFor: Áp từ khóa và tải lại danh sách theo tìm kiếm mới.
   Future<void> searchFor(String value) async {
     search = value.trim();
     await load(reset: true);
   }
 
+  /// load: Tải dữ liệu của chức năng, quản lý trạng thái chờ và bỏ kết quả không còn phù hợp.
   Future<void> load({bool reset = false}) async {
     if (!active || (loading && !reset)) return;
     final version = ++_version;
@@ -151,21 +168,27 @@ class EmployeeOrdersController extends ChangeNotifier {
     }
   }
 
+  /// retry: Thử lại thao tác tải sau lỗi theo trạng thái hiện tại.
   Future<void> retry() => load(reset: orders == null);
 
+  /// updateOrder: Gửi chuyển trạng thái và đồng bộ dữ liệu đơn sau xác nhận.
   Future<void> updateOrder(EmployeeOrderPreview order) async {
     if (order.nextStatus == null) return;
     await _mutate(order, cancel: false, target: order.nextStatus!);
   }
 
+  /// cancelOrder: Yêu cầu hủy đơn và cập nhật lại trạng thái liên quan.
   Future<void> cancelOrder(EmployeeOrderPreview order) =>
       _mutate(order, cancel: true, target: 4);
+
+  /// _refreshAfterMutation: Đọc lại dữ liệu sau khi đơn đã được thay đổi trên Backend.
   Future<void> _refreshAfterMutation() async {
     _homeVersion++;
     homeLoading = false;
     await Future.wait([load(reset: true), loadHome()]);
   }
 
+  /// _mutate: Thực hiện thay đổi đơn, chặn gửi trùng và quản lý lỗi.
   Future<void> _mutate(
     EmployeeOrderPreview order, {
     required bool cancel,
@@ -242,6 +265,8 @@ class EmployeeOrdersController extends ChangeNotifier {
     }
   }
 
+  // ==================== VÒNG ĐỜI ====================
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     _disposed = true;

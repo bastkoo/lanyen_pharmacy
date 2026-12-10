@@ -1,3 +1,4 @@
+"""Tập hợp các model để SQLAlchemy nhận diện đầy đủ bảng và quan hệ của nhà thuốc."""
 
 from app.models.nguoi_dung import NguoiDung
 from app.models.dia_chi import DiaChi

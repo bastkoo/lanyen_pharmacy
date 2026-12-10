@@ -1,9 +1,12 @@
+// app_typography.dart — Các kiểu chữ dùng chung trong ứng dụng.
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
 // Font được đóng gói cục bộ, hỗ trợ dấu tiếng Việt.
+/// Lớp AppTypography phục vụ các kiểu chữ dùng chung trong ứng dụng.
 abstract final class AppTypography {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   static const textTheme = TextTheme(
     headlineLarge: TextStyle(
       fontSize: 30,

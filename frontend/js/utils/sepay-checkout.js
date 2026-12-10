@@ -1,3 +1,4 @@
+/** Hàm hỗ trợ cho biểu mẫu chuyển sang SePay. */
 const environments = {
     sandbox: { action: 'https://pay-sandbox.sepay.vn/v1/checkout/init', prefix: 'LYSGTEST' },
     production: { action: 'https://pay.sepay.vn/v1/checkout/init', prefix: 'LYSGLIVE' }
@@ -5,6 +6,7 @@ const environments = {
 const fieldOrder = ['order_amount', 'merchant', 'currency', 'operation', 'order_description',
     'order_invoice_number', 'customer_id', 'payment_method', 'success_url', 'error_url', 'cancel_url', 'signature'];
 
+/** checkoutFields: Kiểm tra các trường biểu mẫu SePay trước khi dùng. */
 export function checkoutFields(payment, order) {
     const fields = payment?.fields;
     const selected = Object.hasOwn(environments, payment?.environment) ? environments[payment.environment] : null;
@@ -14,7 +16,7 @@ export function checkoutFields(payment, order) {
     if (!selected || payment.action !== selected.action || payment.method !== 'POST'
         || (order.payment_environment && order.payment_environment !== payment.environment)
         || !fields || typeof fields !== 'object' || Array.isArray(fields)
-        || Object.keys(fields).some(key => !fieldOrder.includes(key) || typeof fields[key] !== 'string')
+        || Object.keys(fields).some(/** Callback: Kiểm tra có phần tử đáp ứng điều kiện. */ key => !fieldOrder.includes(key) || typeof fields[key] !== 'string')
         || !/^[1-9][0-9]*$/.test(fields.order_amount || '') || fields.order_amount !== String(order.TongThanhToan)
         || fields.order_invoice_number !== `${selected.prefix}${order.MaDonHang}` || !merchantValid
         || fields.currency !== 'VND' || fields.operation !== 'PURCHASE' || fields.payment_method !== 'BANK_TRANSFER'
@@ -22,9 +24,10 @@ export function checkoutFields(payment, order) {
         throw Object.assign(new Error('INVALID_RESPONSE'), { code: 'INVALID_RESPONSE' });
     }
     // Flask JSON keys may be sorted. Restore SePay's required input order.
-    return fieldOrder.filter(key => Object.hasOwn(fields, key)).map(key => [key, fields[key]]);
+    return fieldOrder.filter(/** Callback: Giữ các phần tử đáp ứng điều kiện. */ key => Object.hasOwn(fields, key)).map(/** Callback: Chuyển từng phần tử thành dữ liệu dùng cho bước xử lý tiếp theo. */ key => [key, fields[key]]);
 }
 
+/** submitCheckout: Gửi biểu mẫu đến địa chỉ cổng SePay đã kiểm tra. */
 export function submitCheckout(payment, order, newTab = false) {
     const entries = checkoutFields(payment, order);
     document.getElementById('sepay-checkout-form')?.remove();
@@ -38,6 +41,7 @@ export function submitCheckout(payment, order, newTab = false) {
     HTMLFormElement.prototype.submit.call(form);
 }
 
+/** paymentMessage: Chuyển lỗi thanh toán sang hướng dẫn cho người dùng. */
 export function paymentMessage(error) {
     return ({ GATEWAY_NOT_CONFIGURED: 'Thanh toán QR chưa được cấu hình. Vui lòng liên hệ nhà thuốc.',
         GATEWAY_CONFIG_INVALID: 'Cấu hình thanh toán QR chưa hợp lệ. Vui lòng liên hệ nhà thuốc.',

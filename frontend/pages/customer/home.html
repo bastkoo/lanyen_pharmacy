@@ -1,6 +1,8 @@
 <!doctype html>
+<!-- Trang chủ: danh mục, thuốc, chương trình khuyến mãi và tư vấn. -->
 <html lang="vi">
 
+<!-- Khai báo metadata, tài nguyên giao diện và các module JavaScript của trang. -->
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -16,12 +18,15 @@
   <link rel="stylesheet" href="../../css/pages/home.css" />
   <link rel="stylesheet" href="../../css/pages/public-sale.css" />
   <link rel="stylesheet" href="../../css/components/auth.css" />
+  <!-- Nạp module home.js để xử lý hành vi của trang. -->
   <script type="module" src="../../js/pages/home.js"></script>
+  <!-- Nạp module public-home.js để xử lý hành vi của trang. -->
   <script type="module" src="../../js/pages/public-home.js"></script>
 </head>
 
 <body class="public-home">
   <a class="skip-link" href="#main">Đến nội dung chính</a>
+  <!-- Phần đầu trang hoặc khu vực nội dung. -->
   <header class="site-header">
     <div class="header-inner">
       <a class="brand" href="home.html" aria-label="Lan Yến Pharmacy — Trang chủ">
@@ -29,6 +34,7 @@
         <span>Lan Yến<span class="brand-caption">PHARMACY</span></span>
       </a>
       <div class="header-search">
+        <!-- Biểu mẫu public-search-form: các trường nhập và nút gửi dữ liệu. -->
         <form id="public-search-form" class="public-search" role="search" action="products.html" method="get"
           novalidate>
           <label class="sr-only" for="public-search">Tìm thuốc và sản phẩm chăm sóc sức khỏe</label>
@@ -67,7 +73,9 @@
       </div>
     </div>
   </header>
+  <!-- Nội dung chính: main. -->
   <main id="main" tabindex="-1">
+    <!-- Khu vực Chăm sóc sức khỏe, bắt đầu từsự an tâm.. -->
     <section class="hero" aria-labelledby="welcome-title">
       <div class="page-width hero-grid">
         <div class="hero-copy">
@@ -99,6 +107,7 @@
         </figure>
       </div>
     </section>
+    <!-- Khu vực Tinh thần Lan Yến. -->
     <section class="brand-principles page-width" aria-label="Tinh thần Lan Yến">
       <div>
         <svg class="icon" aria-hidden="true">
@@ -125,6 +134,7 @@
         </p>
       </div>
     </section>
+    <!-- Khu vực Giá tốt, thêm an tâm.. -->
     <section id="public-sale" class="sale-section page-width" aria-labelledby="sale-title">
       <div class="sale-heading">
         <div>
@@ -141,6 +151,7 @@
           Thử tải chương trình lại
         </button>
         <ul id="sale-programs" class="sale-programs" aria-label="Chọn chương trình khuyến mãi" hidden></ul>
+        <!-- Khu vực sale-products. -->
         <section id="sale-products" aria-labelledby="sale-program-title" hidden>
           <div class="sale-program-heading">
             <div>
@@ -174,6 +185,7 @@
         </section>
       </div>
     </section>
+    <!-- Khu vực Danh mục sản phẩm. -->
     <section id="categories" class="catalog-section page-width section-space" aria-labelledby="categories-title"
       tabindex="-1">
       <div class="section-heading">
@@ -200,6 +212,7 @@
       </div>
       <ul id="public-categories-grid" class="catalog-grid" aria-label="Chọn danh mục sản phẩm" hidden></ul>
     </section>
+    <!-- Khu vực Sức khỏe là chuyệncủa mỗi ngày.. -->
     <section id="about" class="about-section" aria-labelledby="about-title" tabindex="-1">
       <div class="page-width about-grid">
         <div>
@@ -222,6 +235,7 @@
         </div>
       </div>
     </section>
+    <!-- Khu vực Sự an tâm của bạn.. -->
     <section id="health-journal" class="journal-section page-width section-space" aria-labelledby="journal-title"
       tabindex="-1">
       <div class="section-heading">
@@ -256,6 +270,7 @@
       </p>
     </noscript>
   </main>
+  <!-- Phần cuối contact. -->
   <footer id="contact" class="site-footer" tabindex="-1">
     <div class="page-width footer-grid">
       <div class="footer-brand">
@@ -266,6 +281,7 @@
       </div>
       <div>
         <h2>Khám phá</h2>
+        <!-- Điều hướng: Điều hướng cuối trang. -->
         <nav aria-label="Điều hướng cuối trang">
           <a href="home.html">Trang chủ</a><a href="#categories">Danh mục</a><a href="#health-journal">Tinh thần Lan
             Yến</a><a href="#contact">Liên hệ</a>
@@ -304,6 +320,7 @@
       <span>© Lan Yến Pharmacy.</span><span>Quan tâm mỗi ngày. An tâm mỗi lựa chọn.</span>
     </div>
   </footer>
+  <!-- Hộp thoại Chức năng đang được phát triển: nội dung chỉ mở khi người dùng thực hiện thao tác tương ứng. -->
   <dialog id="feature-dialog" class="feature-dialog" aria-labelledby="feature-title"
     aria-describedby="feature-description">
     <button id="feature-close" class="icon-button" type="button" aria-label="Đóng thông báo">
@@ -319,6 +336,7 @@
     </button>
   </dialog>
   <div id="auth-backdrop" hidden aria-hidden="true"></div>
+  <!-- Hộp thoại Đăng nhập cùng Lan Yến: nội dung chỉ mở khi người dùng thực hiện thao tác tương ứng. -->
   <dialog id="auth-dialog" aria-modal="true" aria-labelledby="auth-title" aria-describedby="auth-description">
     <div class="auth-heading">
       <p class="eyebrow">TÀI KHOẢN LAN YẾN</p>
@@ -330,6 +348,7 @@
     <h2 id="auth-title">Đăng nhập cùng Lan Yến</h2>
     <p id="auth-description">Nhập số điện thoại để nhận mã xác thực.</p>
     <p id="auth-status" class="auth-status" role="status" aria-live="polite"></p>
+    <!-- Biểu mẫu nhập số điện thoại để yêu cầu OTP. -->
     <form id="phone-form" novalidate>
       <label for="phone">Số điện thoại</label>
       <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" required
@@ -337,6 +356,7 @@
       <p id="phone-error" class="field-error" aria-live="polite"></p>
       <button type="submit" class="button button-primary">Gửi mã OTP</button>
     </form>
+    <!-- Biểu mẫu xác minh OTP và gửi lại mã. -->
     <form id="otp-form" hidden novalidate>
       <label for="otp">Mã OTP gồm 6 chữ số</label>
       <div class="otp-digits" role="group" aria-label="Mã OTP gồm 6 chữ số">
@@ -367,6 +387,7 @@
         </button>
       </div>
     </form>
+    <!-- Biểu mẫu bổ sung tên để hoàn tất hồ sơ sau xác minh. -->
     <form id="profile-form" hidden novalidate>
       <label for="full-name">Họ và tên</label>
       <input id="full-name" name="ho_ten" type="text" autocomplete="name" maxlength="255" required

@@ -1,4 +1,6 @@
-"""Mobile employee reads reuse the approved order serializers and detail service."""
+"""Cung cấp dữ liệu và thao tác đơn hàng cho Mobile qua nghiệp vụ nhân viên dùng chung.
+
+Mobile employee reads reuse the approved order serializers and detail service."""
 from app.repositories import mobile_employee_order_repository as repository
 from app.services import employee_order_service
 from app.services.cart_service import operation
@@ -9,11 +11,13 @@ from app.services.points_service import earned_points
 
 
 def summary(order, customer):
+    """Tổng hợp dữ liệu tóm tắt phục vụ màn hình tương ứng."""
     return dict(employee_order_service.summary(order, customer), GhiChu=order.GhiChu or '')
 
 
 @operation
 def list_orders(status, page, per_page, search=''):
+    """Lấy danh sách đơn hàng theo bộ lọc và phạm vi truy cập."""
     states = {'processing': (0, 1), 'shipping': (2,),
               'delivered': (3,), 'returns': (5,)}[status]
     rows, total = repository.list_orders(states, page, per_page, search) if search else repository.list_orders(states, page, per_page)
@@ -24,12 +28,14 @@ def list_orders(status, page, per_page, search=''):
 
 @operation
 def home():
+    """Tổng hợp thông tin phục vụ màn hình chính của nhân viên Mobile."""
     rows, total = repository.list_orders((1,), 1, 5)
     return dict(pending_count=total, items=[summary(order, customer) for order, customer in rows])
 
 
 def detail(order_id):
     # Existing service reads stored prices/items/images and does not mutate orders.
+    """Lấy thông tin chi tiết xử lý đơn hàng của nhân viên cho Mobile."""
     result = employee_order_service.detail(order_id)
     result.pop('CanPrint', None)
     return result
@@ -38,11 +44,13 @@ def detail(order_id):
 def cancel(actor, order_id):
     # Exactly the Web compensation path: locks, snapshot validation, quota,
     # stock and points refund. Never implement a second compensation algorithm.
+    """Hủy đơn hàng sau khi kiểm tra quyền truy cập và điều kiện trạng thái."""
     return employee_order_service.cancel(actor, order_id)
 
 
 @operation
 def update(actor, order_id, from_status, to_status):
+    """Cập nhật dữ liệu xử lý đơn hàng của nhân viên cho Mobile."""
     if not 0 < order_id <= 9223372036854775807:
         raise AuthError('ORDER_NOT_FOUND', 404)
     if (from_status, to_status) not in ((0, 3), (1, 2), (2, 3)):

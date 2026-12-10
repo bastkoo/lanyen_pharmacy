@@ -1,8 +1,12 @@
+// login_required_dialog.dart — Hộp thoại giải thích quyền lợi và mở đăng nhập khi tính năng yêu cầu.
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Hộp thoại giải thích quyền lợi và mở đăng nhập khi tính năng yêu cầu; giữ nguyên các slot và chú thích màu hiện có.
 class LoginRequiredColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   LoginRequiredColors._();
   // Nền hộp thoại yêu cầu đăng nhập.
   static const background = AppColors.surface;
@@ -33,6 +37,7 @@ class LoginRequiredColors {
 }
 
 // Một hộp thoại dùng chung cho các chức năng cần tài khoản.
+/// showLoginRequired: Mở hộp thoại yêu cầu đăng nhập và trả lựa chọn tiếp tục của người dùng.
 Future<bool> showLoginRequired(BuildContext context) async =>
     await showDialog<bool>(
       context: context,
@@ -41,8 +46,12 @@ Future<bool> showLoginRequired(BuildContext context) async =>
     ) ??
     false;
 
+/// Thành phần LoginRequiredDialog dùng cho hộp thoại giải thích quyền lợi và mở đăng nhập khi tính năng yêu cầu.
 class LoginRequiredDialog extends StatelessWidget {
+  /// Khởi tạo LoginRequiredDialog với các dữ liệu và phụ thuộc được truyền vào.
   const LoginRequiredDialog({super.key});
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Hộp thoại giải thích quyền lợi và mở đăng nhập khi tính năng yêu cầu.
   @override
   Widget build(BuildContext context) => Dialog(
     key: const ValueKey('login-required-dialog'),
@@ -144,8 +153,12 @@ class LoginRequiredDialog extends StatelessWidget {
 }
 
 // Ba nhóm chức năng dành cho thành viên, không đưa các cam kết thương mại chưa có.
+/// Thành phần _MemberFeatures dùng cho hộp thoại giải thích quyền lợi và mở đăng nhập khi tính năng yêu cầu.
 class _MemberFeatures extends StatelessWidget {
+  /// Khởi tạo _MemberFeatures với các dữ liệu và phụ thuộc được truyền vào.
   const _MemberFeatures();
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Hộp thoại giải thích quyền lợi và mở đăng nhập khi tính năng yêu cầu.
   @override
   Widget build(BuildContext context) => Wrap(
     alignment: WrapAlignment.center,
@@ -189,8 +202,12 @@ class _MemberFeatures extends StatelessWidget {
 }
 
 // Minh họa đăng nhập bằng icon cục bộ, không phụ thuộc mạng.
+/// Thành phần _LoginIllustration dùng cho hộp thoại giải thích quyền lợi và mở đăng nhập khi tính năng yêu cầu.
 class _LoginIllustration extends StatelessWidget {
+  /// Khởi tạo _LoginIllustration với các dữ liệu và phụ thuộc được truyền vào.
   const _LoginIllustration();
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Hộp thoại giải thích quyền lợi và mở đăng nhập khi tính năng yêu cầu.
   @override
   Widget build(BuildContext context) => Container(
     width: 128,

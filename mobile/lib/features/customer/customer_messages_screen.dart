@@ -1,11 +1,16 @@
+// customer_messages_screen.dart — Lựa chọn kênh hỗ trợ AI hoặc nhắn tin với dược sĩ.
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_colors.dart';
 
+/// Các giá trị trạng thái hoặc lựa chọn dùng cho lựa chọn kênh hỗ trợ AI hoặc nhắn tin với dược sĩ.
 enum SupportChannel { pharmacist, ai }
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Lựa chọn kênh hỗ trợ AI hoặc nhắn tin với dược sĩ; giữ nguyên các slot và chú thích màu hiện có.
 class CustomerMessagesColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   CustomerMessagesColors._();
   // Nền bảng lựa chọn hỗ trợ.
   static const background = AppColors.surface;
@@ -19,6 +24,7 @@ class CustomerMessagesColors {
   static const iconBackground = AppColors.primaryLight;
 }
 
+/// showSupportOptions: Mở lựa chọn kênh tư vấn AI hoặc dược sĩ.
 Future<SupportChannel?> showSupportOptions(
   BuildContext context,
 ) => showModalBottomSheet<SupportChannel>(
@@ -98,16 +104,21 @@ Future<SupportChannel?> showSupportOptions(
   ),
 );
 
+/// Thành phần _SupportOption dùng cho lựa chọn kênh hỗ trợ AI hoặc nhắn tin với dược sĩ.
 class _SupportOption extends StatelessWidget {
+  /// Khởi tạo _SupportOption với các dữ liệu và phụ thuộc được truyền vào.
   const _SupportOption({
     required this.icon,
     required this.title,
     required this.subtitle,
     required this.onTap,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final IconData icon;
   final String title, subtitle;
   final VoidCallback onTap;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Lựa chọn kênh hỗ trợ AI hoặc nhắn tin với dược sĩ.
   @override
   Widget build(BuildContext context) => ListTile(
     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),

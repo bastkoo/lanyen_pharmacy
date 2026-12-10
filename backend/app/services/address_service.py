@@ -1,3 +1,4 @@
+"""Thực hiện nghiệp vụ và phối hợp các thành phần liên quan cho địa chỉ nhận hàng."""
 from functools import wraps
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -10,13 +11,17 @@ from app.services.auth_service import AuthError, check_user
 
 
 class AddressError(Exception):
+    """Lỗi nghiệp vụ mang mã lỗi và trạng thái HTTP để trả về an toàn."""
     def __init__(self, code, status):
+        """Khởi tạo lỗi với mã nghiệp vụ và trạng thái HTTP để tầng gọi xử lý."""
         self.code, self.status = code, status
 
 
 def operation(view):
+    """Bọc thao tác nghiệp vụ bằng xử lý giao dịch và lỗi an toàn."""
     @wraps(view)
     def wrapped(*args, **kwargs):
+        """Thực thi hàm được bọc trong các bước kiểm tra và xử lý lỗi của operation."""
         try:
             return view(*args, **kwargs)
         except (AddressError, AuthError):
@@ -34,11 +39,13 @@ def operation(view):
 
 def locked_rows(user_id):
     # Lock the owner even for an empty address book; all writes share this lock.
+    """Lấy và khóa các địa chỉ thuộc người dùng trong giao dịch."""
     check_user(users.lock_by_id(user_id))
     return addresses.list_owned(user_id)
 
 
 def owned(rows, address_id):
+    """Tìm địa chỉ thuộc người dùng; từ chối khi không có quyền sở hữu."""
     item = next((row for row in rows if row.MaDiaChi == address_id), None)
     if item is None:
         raise AddressError('ADDRESS_NOT_FOUND', 404)
@@ -46,6 +53,7 @@ def owned(rows, address_id):
 
 
 def select_primary(rows, chosen=None):
+    """Cập nhật địa chỉ mặc định trong tập địa chỉ đã khóa."""
     if rows:
         chosen = chosen or next((row for row in rows if row.DiaChiGiao), rows[0])
         for row in rows:
@@ -54,12 +62,14 @@ def select_primary(rows, chosen=None):
 
 @operation
 def list_addresses(user_id):
+    """Lấy danh sách địa chỉ nhận hàng của người dùng."""
     rows = addresses.list_owned(user_id)
     return AddressOutputSchema(many=True).dump(sorted(rows, key=lambda row: (not row.DiaChiGiao, row.MaDiaChi)))
 
 
 @operation
 def create_address(user_id, data):
+    """Kiểm tra điều kiện nghiệp vụ, tạo và lưu địa chỉ."""
     rows = locked_rows(user_id)
     select_primary(rows)
     item = addresses.create(user_id, data, primary=not rows)
@@ -71,6 +81,7 @@ def create_address(user_id, data):
 
 @operation
 def update_address(user_id, address_id, data):
+    """Kiểm tra bản ghi cùng dữ liệu thay đổi rồi lưu địa chỉ."""
     rows = locked_rows(user_id)
     item = owned(rows, address_id)
     addresses.update(item, data)
@@ -82,6 +93,7 @@ def update_address(user_id, address_id, data):
 
 @operation
 def make_primary(user_id, address_id):
+    """Đặt địa chỉ được chọn làm địa chỉ nhận hàng mặc định."""
     rows = locked_rows(user_id)
     item = owned(rows, address_id)
     select_primary(rows, item)
@@ -90,6 +102,7 @@ def make_primary(user_id, address_id):
 
 @operation
 def delete_address(user_id, address_id):
+    """Kiểm tra điều kiện được phép trước khi xóa địa chỉ."""
     rows = locked_rows(user_id)
     item = owned(rows, address_id)
     remaining = [row for row in rows if row is not item]

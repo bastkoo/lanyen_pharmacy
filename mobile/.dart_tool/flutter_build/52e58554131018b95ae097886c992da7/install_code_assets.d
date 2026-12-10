@@ -1,1 +1,0 @@
- D:\\MaNguonMo\\LanYenPharmacy\\mobile\\.dart_tool\\flutter_build\\52e58554131018b95ae097886c992da7\\native_assets.json: 

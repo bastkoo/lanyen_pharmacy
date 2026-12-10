@@ -1,16 +1,19 @@
+/** Hàm hỗ trợ cho kiểm tra thuốc, URL và tệp ảnh. */
 export const PRODUCT_GROUPS = [
     { title: 'Thông tin cơ bản', fields: [['TenThuoc', 'Tên thuốc', 255], ['MaLoaiThuoc', 'Danh mục thuốc', 'category'], ['MaDuoc', 'Mã dược', 50], ['MaVach', 'Mã vạch', 255], ['SoDangKy', 'Số đăng ký', 100], ['KeDon', 'Phân loại kê đơn', 'boolean'], ['PhanLoai', 'Tư vấn dược sĩ', 'boolean']] },
     { title: 'Thông tin sản xuất', fields: [['DangBaoChe', 'Dạng bào chế', 255], ['QuyCachDongGoi', 'Quy cách đóng gói', 255], ['NhaSanXuat', 'Nhà sản xuất', 255], ['NuocSanXuat', 'Nước sản xuất', 255]] },
     { title: 'Thông tin sử dụng', fields: [['MoTa', 'Mô tả', 'text'], ['CachDung', 'Cách dùng', 'text'], ['ChongChiDinh', 'Chống chỉ định', 'text'], ['BaoQuan', 'Bảo quản', 'text']] },
     { title: 'Quản lý tồn kho', fields: [['NguongTonKho', 'Ngưỡng tồn kho', 'integer']] }
 ];
-export const PRODUCT_FIELDS = PRODUCT_GROUPS.flatMap(group => group.fields);
+export const PRODUCT_FIELDS = PRODUCT_GROUPS.flatMap(/** Callback: Cung cấp bước xử lý cho flatMap trong luồng hiện tại. */ group => group.fields);
 
+/** validHttps: Kiểm tra URL HTTPS theo cấu trúc được chấp nhận. */
 export function validHttps(value) {
     if (typeof value !== 'string' || /[\s\\\0]/u.test(value)) return false;
     try { const url = new URL(value); return value.startsWith('https://') && !!url.hostname && !url.username && !url.password; } catch { return false; }
 }
 
+/** validateProduct: Kiểm tra các trường thuốc trước khi gửi API. */
 export function validateProduct(values) {
     const data = {}, errors = {};
     for (const [name, label, type] of PRODUCT_FIELDS) {
@@ -32,6 +35,7 @@ export function validateProduct(values) {
     return { data, errors };
 }
 
+/** validateImageFile: Kiểm tra loại và kích thước tệp trước khi tải lên. */
 export function validateImageFile(file) {
     if (!file || !file.size) return 'Ảnh không có dữ liệu. Chọn ảnh JPEG, PNG hoặc WebP.';
     if (file.size > 5 * 1024 * 1024) return 'Ảnh vượt quá 5 MiB. Vui lòng chọn ảnh nhỏ hơn.';
@@ -39,6 +43,7 @@ export function validateImageFile(file) {
     return '';
 }
 
+/** productErrorMessage: Chuyển lỗi thuốc hoặc ảnh thành thông báo. */
 export function productErrorMessage(error) {
     return {
         PRODUCT_NOT_FOUND: 'Thuốc không còn tồn tại. Hãy tải lại danh sách.',

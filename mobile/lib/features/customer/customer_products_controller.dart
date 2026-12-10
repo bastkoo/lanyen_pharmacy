@@ -1,3 +1,4 @@
+// customer_products_controller.dart — Tìm kiếm, lọc và phân trang danh sách thuốc.
 import 'package:flutter/foundation.dart';
 
 import '../../core/network/api.dart';
@@ -5,13 +6,16 @@ import '../../core/network/api_exception.dart';
 import '../../models/catalog.dart';
 
 // State riêng của trang danh sách: query, hai bộ lọc và phân trang không trộn vào trang chủ.
+/// Controller quản lý dữ liệu, thao tác bất đồng bộ và thông báo trạng thái cho tìm kiếm, lọc và phân trang danh sách thuốc.
 class CustomerProductsController extends ChangeNotifier {
+  /// Khởi tạo CustomerProductsController với các dữ liệu và phụ thuộc được truyền vào.
   CustomerProductsController(
     this.api, {
     this.search = '',
     this.categoryId,
     List<CatalogCategory> categories = const [],
   }) : categories = List.of(categories);
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CatalogApi api;
   String search;
   int? categoryId;
@@ -21,7 +25,11 @@ class CustomerProductsController extends ChangeNotifier {
   bool loading = false, categoriesLoading = false;
   String? error, categoriesError;
   int page = 1, pages = 0, total = 0;
+
+  /// hasFilters: Kiểm tra có bộ lọc nào khác mặc định.
   bool get hasFilters => categoryId != null || prescription != null;
+
+  /// title: Lấy tiêu đề phù hợp với lựa chọn hoặc dữ liệu hiện tại.
   String get title {
     for (final category in categories) {
       if (category.id == categoryId) return category.name;
@@ -31,12 +39,17 @@ class CustomerProductsController extends ChangeNotifier {
 
   int _version = 0;
   bool _disposed = false;
+
+  /// _emit: Thông báo thay đổi cho giao diện nếu đối tượng chưa bị dispose.
   void _emit() {
     if (!_disposed) notifyListeners();
   }
 
+  /// initialize: Chuẩn bị dữ liệu và liên kết các thành phần khi bắt đầu chức năng.
   Future<void> initialize() =>
       Future.wait([load(), if (categories.isEmpty) loadCategories()]);
+
+  /// loadCategories: Tải danh mục thuốc cho giao diện và bộ lọc.
   Future<void> loadCategories() async {
     if (categoriesLoading) return;
     categoriesLoading = true;
@@ -61,6 +74,7 @@ class CustomerProductsController extends ChangeNotifier {
     }
   }
 
+  /// load: Tải dữ liệu của chức năng, quản lý trạng thái chờ và bỏ kết quả không còn phù hợp.
   Future<void> load({int requestedPage = 1}) async {
     final version = ++_version;
     loading = true;
@@ -100,27 +114,33 @@ class CustomerProductsController extends ChangeNotifier {
     }
   }
 
+  /// updateSearch: Áp từ khóa và tải lại danh sách thuốc.
   Future<void> updateSearch(String value) {
     search = value.trim();
     return load();
   }
 
+  /// filterCategory: Đổi danh mục đang lọc và quay về trang kết quả đầu.
   Future<void> filterCategory(int? value) {
     categoryId = value;
     return load();
   }
 
+  /// filterPrescription: Đổi bộ lọc thuốc kê đơn và tải lại kết quả.
   Future<void> filterPrescription(bool? value) {
     prescription = value;
     return load();
   }
 
+  /// clearFilters: Đưa bộ lọc thuốc về mặc định.
   Future<void> clearFilters() {
     categoryId = null;
     prescription = null;
     return load();
   }
 
+  // ==================== VÒNG ĐỜI ====================
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     _disposed = true;

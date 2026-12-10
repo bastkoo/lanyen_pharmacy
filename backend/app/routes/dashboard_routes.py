@@ -1,3 +1,4 @@
+"""Khai báo endpoint, kiểm tra yêu cầu và áp dụng cơ chế truy cập cho thống kê tổng quan."""
 from flask import Blueprint
 
 from app.controllers import dashboard_controller as controller

@@ -1,3 +1,4 @@
+// app_theme.dart — Cấu hình ThemeData sáng, tối và kiểu dáng điều khiển.
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
@@ -7,10 +8,14 @@ import 'app_spacing.dart';
 import 'app_typography.dart';
 
 // Một Theme chung cho cả ba vai trò, không sinh palette cạnh tranh.
+/// Lớp AppTheme phục vụ cấu hình ThemeData sáng, tối và kiểu dáng điều khiển.
 abstract final class AppTheme {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   static const appBarShape = Border(
     bottom: BorderSide(color: AppColors.appBarDivider),
   );
+
+  /// dark: Tạo ThemeData tối từ token màu, kiểu chữ và điều khiển hiện có.
   static ThemeData get dark {
     final base = light;
     const scheme = ColorScheme.dark(
@@ -104,6 +109,7 @@ abstract final class AppTheme {
     );
   }
 
+  /// light: Tạo ThemeData sáng từ token màu, kiểu chữ và điều khiển hiện có.
   static ThemeData get light {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.md),

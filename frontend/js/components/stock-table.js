@@ -1,11 +1,14 @@
+/** Thành phần dùng lại cho bảng tồn kho và phân trang. */
 import { ApiError } from '../api/auth.js';
 
+/** stockNode: Tạo phần tử DOM cho ô dữ liệu bảng kho. */
 export const stockNode = (tag, text, className) => {
     const element = document.createElement(tag);
     if (text !== undefined) element.textContent = text;
     if (className) element.className = className;
     return element;
 };
+/** setupStockTable: Khởi tạo bảng tồn kho dùng chung, trạng thái tải, lỗi và phân trang. */
 export function setupStockTable({ root, id, title, description, columns, filterLabel, onLoad, renderRow }) {
     const n = stockNode;
     const header = n('header', undefined, 'categories-list-header'), intro = n('div');
@@ -29,9 +32,10 @@ export function setupStockTable({ root, id, title, description, columns, filterL
     prev.type = next.type = 'button'; prev.id = `${id}-prev`; next.id = `${id}-next`; prev.disabled = next.disabled = true;
     nav.append(prev, next); footer.append(pageText, nav); root.append(header, toolbar, state, scroll, footer);
     let items = [], metadata, page = 1;
+    /** draw: Dựng hàng dữ liệu và điều khiển phân trang. */
     function draw() {
         body.replaceChildren(); const term = search.value.trim().toLocaleLowerCase('vi');
-        const visible = items.filter(item => !term || renderRow.search(item).toLocaleLowerCase('vi').includes(term));
+        const visible = items.filter(/** Callback: Giữ các phần tử đáp ứng điều kiện. */ item => !term || renderRow.search(item).toLocaleLowerCase('vi').includes(term));
         for (const item of visible) {
             const row = renderRow(item);
             row.prepend(n('td', String((page - 1) * (metadata.per_page || 20) + items.indexOf(item) + 1), 'stock-number'));
@@ -42,22 +46,27 @@ export function setupStockTable({ root, id, title, description, columns, filterL
         message.textContent = items.length ? 'Không có kết quả trong trang này. Xóa bộ lọc hoặc chuyển trang.' : 'Chưa có dữ liệu phù hợp.';
         retry.hidden = true;
     }
+    /** status: Cập nhật thông báo và trạng thái của thành phần. */
     function status(text, error = false) {
         items = []; metadata = undefined; body.replaceChildren(); state.hidden = false; scroll.hidden = true; message.textContent = text; retry.hidden = !error;
         count.textContent = ''; pageText.textContent = ''; prev.disabled = next.disabled = true; search.disabled = true;
     }
-    refresh.addEventListener('click', () => onLoad(page)); retry.addEventListener('click', () => onLoad(page));
-    prev.addEventListener('click', () => onLoad(page - 1)); next.addEventListener('click', () => onLoad(page + 1)); search.addEventListener('input', () => { if (metadata) draw(); });
+    refresh.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => onLoad(page)); retry.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => onLoad(page));
+    prev.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => onLoad(page - 1)); next.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => onLoad(page + 1)); search.addEventListener('input', /** Callback: Xử lý sự kiện «input» của phần tử. */ () => { if (metadata) draw(); });
     return {
         body,
+        /** loading: Đưa vùng nội dung sang trạng thái đang tải. */
         loading() { root.setAttribute('aria-busy', 'true'); status('Đang tải dữ liệu…'); },
+        /** error: Hiển thị lỗi cùng thao tác khôi phục được hỗ trợ. */
         error(text) { root.setAttribute('aria-busy', 'false'); status(text, true); },
+        /** render: Dựng nội dung theo dữ liệu hiện tại của bảng tồn kho và phân trang. */
         render(data) {
             if (!Array.isArray(data.items) || !Number.isInteger(data.total) || !Number.isInteger(data.page) || !Number.isInteger(data.pages)) throw new ApiError('INVALID_RESPONSE');
             root.setAttribute('aria-busy', 'false'); items = data.items; metadata = data; page = data.page; search.disabled = false; draw();
             pageText.textContent = data.pages ? `Trang ${data.page} / ${data.pages}` : '';
             prev.disabled = page <= 1; next.disabled = page >= data.pages;
         },
+        /** clear: Dọn dữ liệu tạm và tác vụ của bảng tồn kho và phân trang. */
         clear(text = 'Chưa có dữ liệu.') { search.value = ''; page = 1; root.setAttribute('aria-busy', 'false'); status(text); }
     };
 }

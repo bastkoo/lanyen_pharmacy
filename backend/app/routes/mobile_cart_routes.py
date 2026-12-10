@@ -12,30 +12,36 @@ mobile_cart_bp = Blueprint('mobile_cart', __name__, url_prefix='/api/mobile/cart
 
 
 class GuestCartLineSchema(CartAddSchema):
+    """Schema GuestCartLineSchema: định nghĩa các trường và ràng buộc dữ liệu cho giỏ thuốc cho Mobile."""
     SoLuong = fields.Integer(required=True, strict=True, validate=validate.Range(min=1, max=2147483647))
 
 
 class GuestCartMergeSchema(Schema):
+    """Schema GuestCartMergeSchema: định nghĩa các trường và ràng buộc dữ liệu cho giỏ thuốc cho Mobile."""
     merge_id = fields.String(required=True, validate=validate.Regexp(r'^[a-f0-9]{32}$'))
     created_at = fields.Integer(required=True, strict=True, validate=validate.Range(min=1))
     items = fields.List(fields.Nested(GuestCartLineSchema), required=True, validate=validate.Length(min=1, max=50))
 
 
 class CartQuoteSchema(Schema):
+    """Schema CartQuoteSchema: định nghĩa các trường và ràng buộc dữ liệu cho giỏ thuốc cho Mobile."""
     items = fields.List(fields.Nested(GuestCartLineSchema), required=True, validate=validate.Length(max=50))
 
 
 class CartRemoveSchema(Schema):
+    """Schema CartRemoveSchema: định nghĩa các trường và ràng buộc dữ liệu cho giỏ thuốc cho Mobile."""
     MaDonGia = fields.Integer(required=True, strict=True, validate=validate.Range(min=1, max=2147483647))
 
 
 class CartEditSchema(CartRemoveSchema):
+    """Schema CartEditSchema: định nghĩa các trường và ràng buộc dữ liệu cho giỏ thuốc cho Mobile."""
     DonViMoi = fields.Integer(required=True, strict=True, validate=validate.Range(min=1, max=2147483647))
     SoLuong = fields.Integer(required=True, strict=True, validate=validate.Range(min=1, max=2147483647))
 
 
 @mobile_cart_bp.before_request
 def authenticate_customer():
+    """Xác thực JWT và kiểm tra vai trò được dùng giỏ thuốc Mobile."""
     request.max_content_length = 16 * 1024
     if request.method == 'OPTIONS':
         return None
@@ -53,6 +59,7 @@ def authenticate_customer():
 
 @mobile_cart_bp.get('')
 def read():
+    """Đọc dữ liệu giỏ thuốc cho Mobile."""
     from flask import g
     if request.args:
         raise AuthError('INVALID_REQUEST', 400)
@@ -62,6 +69,7 @@ def read():
 @mobile_cart_bp.post('/quote')
 @payload(CartQuoteSchema)
 def quote(data):
+    """Tính giá trị dự kiến theo lựa chọn thuốc và quy tắc giá hiện hành."""
     from flask import g
     owner_id = getattr(g, 'mobile_cart_owner', None)
     if owner_id is None:
@@ -72,6 +80,7 @@ def quote(data):
 @mobile_cart_bp.post('/items/update')
 @payload(CartEditSchema)
 def update(data):
+    """Cập nhật dữ liệu giỏ thuốc cho Mobile."""
     from flask import g
     return cart_service.update_item(data['MaDonGia'], data['DonViMoi'], data['SoLuong'], owner_id=g.mobile_cart_owner)
 
@@ -79,6 +88,7 @@ def update(data):
 @mobile_cart_bp.post('/items/remove')
 @payload(CartRemoveSchema)
 def remove(data):
+    """Xóa bản ghi giỏ thuốc cho Mobile."""
     from flask import g
     return cart_service.remove_item(data['MaDonGia'], owner_id=g.mobile_cart_owner)
 
@@ -87,6 +97,7 @@ def remove(data):
 @payload(CartAddSchema)
 @cart_service.operation
 def add(data):
+    """Thêm dữ liệu giỏ thuốc cho Mobile."""
     from flask import g
     cart_service.add_database(g.mobile_cart_owner, [(data['MaThuoc'], data['MaDonGia'], 1)], check_stock=True)
     return {'code': 'CART_ITEM_ADDED'}
@@ -96,12 +107,14 @@ def add(data):
 @payload(GuestCartMergeSchema)
 @cart_service.operation
 def merge(data):
+    """Hợp nhất giỏ gửi từ Mobile vào giỏ của người dùng đã xác thực."""
     from flask import g
     return mobile_cart_merge_service.merge(g.mobile_cart_owner, data)
 
 
 @mobile_cart_bp.errorhandler(AuthError)
 def cart_error(error):
+    """Chuyển lỗi giỏ thuốc thành phản hồi JSON."""
     if error.status == 409:
         current_app.logger.warning('Mobile cart request rejected: %s', error.code)
     return jsonify(code=error.code), error.status
@@ -109,11 +122,13 @@ def cart_error(error):
 
 @mobile_cart_bp.errorhandler(413)
 def too_large(error):
+    """Trả lỗi HTTP 413 khi yêu cầu vượt giới hạn kích thước."""
     return jsonify(code='INVALID_REQUEST'), 413
 
 
 @mobile_cart_bp.after_request
 def mobile_headers(response):
+    """Thiết lập header bảo mật và CORS cho phản hồi Mobile."""
     response.headers['Cache-Control'] = 'no-store'
     response.headers['X-Content-Type-Options'] = 'nosniff'
     response.vary.add('Origin')

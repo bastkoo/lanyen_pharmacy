@@ -1,3 +1,4 @@
+"""Khai báo endpoint, kiểm tra yêu cầu và áp dụng cơ chế truy cập cho danh mục thuốc."""
 from flask import Blueprint, jsonify
 
 from app.controllers import category_controller as controller
@@ -21,11 +22,13 @@ for path, method, view in (
 
 @category_bp.errorhandler(CategoryError)
 def category_error(error):
+    """Chuyển lỗi danh mục thuốc thành phản hồi JSON."""
     return jsonify(code=error.code), error.status
 
 
 @category_bp.after_request
 def no_store(response):
+    """Ngăn trình duyệt và proxy lưu cache phản hồi có dữ liệu thay đổi hoặc riêng tư."""
     response.headers['Cache-Control'] = 'no-store'
     response.headers['X-Content-Type-Options'] = 'nosniff'
     return response

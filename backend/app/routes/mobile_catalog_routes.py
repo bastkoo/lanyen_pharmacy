@@ -16,11 +16,13 @@ mobile_catalog_bp.add_url_rule('/promotions/<int:promotion_id>/products', view_f
 @mobile_catalog_bp.errorhandler(ProductError)
 @mobile_catalog_bp.errorhandler(CategoryError)
 def catalog_error(error):
+    """Chuyển lỗi danh mục công khai thành phản hồi JSON."""
     return jsonify(code=error.code), error.status
 
 
 @mobile_catalog_bp.after_request
 def catalog_headers(response):
+    """Thiết lập các header phản hồi của API danh mục công khai."""
     response.headers['Cache-Control'] = 'no-store'
     response.headers['X-Content-Type-Options'] = 'nosniff'
     # Chỉ mở CORS đọc công khai trên endpoint mới; không dùng cookie hoặc token.

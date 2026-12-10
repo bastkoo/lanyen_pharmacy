@@ -1,3 +1,4 @@
+// customer_rewards_controller.dart — Số dư xu, lịch sử và điểm danh nhận xu.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -7,8 +8,11 @@ import '../../core/network/api_exception.dart';
 import '../../models/rewards.dart';
 
 // Số dư, tuần điểm danh và lịch sử lấy từ Backend; không tự cộng xu trên máy.
+/// Controller quản lý dữ liệu, thao tác bất đồng bộ và thông báo trạng thái cho số dư xu, lịch sử và điểm danh nhận xu.
 class CustomerRewardsController extends ChangeNotifier {
+  /// Khởi tạo CustomerRewardsController với các dữ liệu và phụ thuộc được truyền vào.
   CustomerRewardsController(this.api);
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final RewardsApi api;
   RewardsData? data;
   bool loading = false, claiming = false, _disposed = false;
@@ -16,15 +20,20 @@ class CustomerRewardsController extends ChangeNotifier {
   bool messageConfirmed = false;
   int _version = 0;
   Timer? _rollover;
+
+  /// _emit: Thông báo thay đổi cho giao diện nếu đối tượng chưa bị dispose.
   void _emit() {
     if (!_disposed) notifyListeners();
   }
 
+  /// canClaim: Kiểm tra ngày điểm danh đủ điều kiện nhận xu.
   bool get canClaim =>
       !loading &&
       !claiming &&
       error == null &&
       data?.todayDay.status == 'today';
+
+  /// load: Tải dữ liệu của chức năng, quản lý trạng thái chờ và bỏ kết quả không còn phù hợp.
   Future<void> load({int? page}) async {
     if (_disposed) return;
     final version = ++_version;
@@ -52,6 +61,7 @@ class CustomerRewardsController extends ChangeNotifier {
     }
   }
 
+  /// claim: Thực hiện tiếp nhận hội thoại hoặc nhận xu theo chức năng hiện tại.
   Future<void> claim() async {
     if (!canClaim || _disposed) return;
     claiming = true;
@@ -80,6 +90,8 @@ class CustomerRewardsController extends ChangeNotifier {
     }
   }
 
+  // ==================== VÒNG ĐỜI ====================
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     _disposed = true;

@@ -1,7 +1,10 @@
+/** Thành phần dùng lại cho hộp thoại hủy đơn. */
 import { cancelOrder } from '../api/orders.js';
 
+/** node: Tạo phần tử DOM với nội dung và lớp CSS được chỉ định. */
 const node = (tag, text) => { const element = document.createElement(tag); if (text) element.textContent = text; return element; };
 
+/** setupOrderCancellation: Khởi tạo hộp thoại xác nhận hủy đơn, gọi API và báo kết quả. */
 export function setupOrderCancellation({ getUser, onCancelled, onClosed }) {
     const dialog = node('dialog'); dialog.className = 'feature-dialog'; dialog.id = 'order-cancel-dialog';
     dialog.setAttribute('aria-labelledby', 'order-cancel-title'); dialog.setAttribute('aria-describedby', 'order-cancel-description');
@@ -13,11 +16,12 @@ export function setupOrderCancellation({ getUser, onCancelled, onClosed }) {
     const confirm = node('button', 'Xác nhận hủy'); confirm.type = 'button'; confirm.id = 'order-cancel-confirm'; confirm.className = 'button button-primary';
     actions.append(back, confirm); dialog.append(title, description, feedback, actions); document.body.append(dialog);
     let order, owner, opener, generation = 0, busy = false;
+    /** clear: Dọn dữ liệu tạm và tác vụ của hộp thoại hủy đơn. */
     function clear() { generation++; order = owner = null; busy = false; feedback.textContent = ''; if (dialog.open) dialog.close(); }
-    back.addEventListener('click', () => dialog.close());
-    dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
-    dialog.addEventListener('close', () => { generation++; if (opener?.isConnected) opener.focus(); onClosed?.(); });
-    confirm.addEventListener('click', async () => {
+    back.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => dialog.close());
+    dialog.addEventListener('cancel', /** Callback: Xử lý sự kiện «cancel» của phần tử. */ event => { if (busy) event.preventDefault(); });
+    dialog.addEventListener('close', /** Callback: Xử lý sự kiện «close» của phần tử. */ () => { generation++; if (opener?.isConnected) opener.focus(); onClosed?.(); });
+    confirm.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ async () => {
         if (busy || !order || owner !== String(getUser()?.MaNguoiDung)) return;
         const attempt = generation, account = owner, id = String(order.MaDonHang);
         let blocked = false;
@@ -45,10 +49,11 @@ export function setupOrderCancellation({ getUser, onCancelled, onClosed }) {
             if (attempt === generation) { busy = false; back.disabled = false; confirm.disabled = blocked; dialog.setAttribute('aria-busy', 'false'); }
         }
     });
-    window.addEventListener('auth-changed', event => { if (owner !== String(event.detail?.user?.MaNguoiDung)) clear(); });
+    window.addEventListener('auth-changed', /** Callback: Xử lý sự kiện «auth-changed» của phần tử. */ event => { if (owner !== String(event.detail?.user?.MaNguoiDung)) clear(); });
     window.addEventListener('pagehide', clear);
     return {
-        clear, isOpen: () => dialog.open,
+        clear, /** isOpen: Cho biết hộp thoại hiện đang mở hay không. */ isOpen: () => dialog.open,
+        /** open: Mở vùng nội dung hoặc hộp thoại với dữ liệu cần thiết. */
         open(value, trigger) {
             clear(); if (![0, 1].includes(value.TrangThaiDonHang) || !getUser()) return;
             order = value; owner = String(getUser().MaNguoiDung); opener = trigger;

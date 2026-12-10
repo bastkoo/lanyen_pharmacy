@@ -1,8 +1,12 @@
+// pharmacy_information_screen.dart — Các trang thông tin, hướng dẫn và chính sách nhà thuốc.
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Các trang thông tin, hướng dẫn và chính sách nhà thuốc; giữ nguyên các slot và chú thích màu hiện có.
 class PharmacyInformationColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   PharmacyInformationColors._();
   // Nền trang nội dung nhà thuốc.
   static const background = AppColors.background;
@@ -24,6 +28,7 @@ class PharmacyInformationColors {
   static const divider = AppColors.border;
 }
 
+/// Các giá trị trạng thái hoặc lựa chọn dùng cho các trang thông tin, hướng dẫn và chính sách nhà thuốc.
 enum PharmacyDocument {
   shopping(
     'Hướng dẫn mua hàng',
@@ -135,20 +140,27 @@ enum PharmacyDocument {
     ],
   );
 
+  /// Khởi tạo PharmacyDocument với các dữ liệu và phụ thuộc được truyền vào.
   const PharmacyDocument(
     this.title,
     this.icon,
     this.description,
     this.sections,
   );
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String title, description;
   final IconData icon;
   final List<(String, String)> sections;
 }
 
+/// Thành phần PharmacyInformationScreen dùng cho các trang thông tin, hướng dẫn và chính sách nhà thuốc.
 class PharmacyInformationScreen extends StatelessWidget {
+  /// Khởi tạo PharmacyInformationScreen với các dữ liệu và phụ thuộc được truyền vào.
   const PharmacyInformationScreen({super.key, required this.document});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final PharmacyDocument document;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Các trang thông tin, hướng dẫn và chính sách nhà thuốc.
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.resolve(

@@ -1,3 +1,4 @@
+/** Điều phối dữ liệu và sự kiện cho màn hình quản lý lô thuốc. */
 import { notifyManager } from '../components/manager-state.js';
 import { getProducts, getProduct } from '../api/products.js';
 import { getCategories } from '../api/categories.js';
@@ -9,8 +10,9 @@ import { formatUnitPrice } from '../utils/unit-validation.js';
 import { BATCH_FIELDS, validateBatch, formatBatchDate, expiryText, vietnamToday, dateValue, stockError } from '../utils/batch-validation.js';
 import { stockNode as n, setupStockTable } from '../components/stock-table.js';
 
+/** setupBatches: Khởi tạo tìm thuốc, tải danh sách lô và biểu mẫu thao tác với lô. */
 export function setupBatches({ root, onAccessError }) {
-    const $ = id => document.getElementById(id), dialog = $('batch-dialog');
+    const $ = /** $: Tra phần tử DOM theo mã để các hàm trong module tái sử dụng. */ id => document.getElementById(id), dialog = $('batch-dialog');
     const picker = $('batch-picker');
     function setPickerOpen(open) {
         $('batch-picker-panel').hidden = !open;
@@ -33,16 +35,21 @@ export function setupBatches({ root, onAccessError }) {
     let pickerVersion = 0, selectionVersion = 0, listVersion = 0, dialogVersion = 0;
     let pickerController, selectionController, listController, dialogController;
     let busy = false, ready = false, mode, batchId, opener;
-    const cancelSearch = setupLiveSearch({ input: $('batch-search'), form: $('batch-product-search'), isActive: () => active });
+    const cancelSearch = setupLiveSearch({ input: $('batch-search'), form: $('batch-product-search'), /** isActive: Kiểm tra màn hình còn hoạt động trước khi tìm kiếm hoặc cập nhật. */ isActive: () => active });
+    /** count: Định dạng số lượng trong màn hình lô thuốc. */
     const count = value => new Intl.NumberFormat('vi-VN').format(value);
+    /** checkBatch: Kiểm tra dữ liệu lô nhận từ API trước khi sử dụng. */
     function checkBatch(batch, id) {
         if (!batch || !Number.isInteger(batch.MaLo) || batch.MaThuoc !== id || typeof batch.SoLoSanXuat !== 'string' || dateValue(batch.NgaySanXuat) === null || dateValue(batch.HanSuDung) === null || ![batch.SoLuongNhap, batch.SoLuongTon, batch.GiaNhap].every(Number.isSafeInteger)) throw new ApiError('INVALID_RESPONSE');
     }
+    /** access: Chuyển lỗi xác thực, quyền truy cập về bộ xử lý của màn hình. */
     function access(error) {
         if (['UNAUTHENTICATED', 'FORBIDDEN', 'ACCOUNT_LOCKED'].includes(error.code)) { onAccessError(error); return true; }
         return false;
     }
+    /** feedback: Hiển thị phản hồi thành công hoặc lỗi của tác vụ. */
     function feedback(text = '') { if (text) notifyManager(text); $('batch-feedback').textContent = ''; $('batch-feedback').hidden = true; }
+    /** row: Dựng hàng lô thuốc cùng thao tác tương ứng. */
     const row = batch => {
         checkBatch(batch, productId);
         const tr = n('tr'), actions = n('td');
@@ -55,7 +62,7 @@ export function setupBatches({ root, onAccessError }) {
         tr.append(name, n('td', formatBatchDate(batch.NgaySanXuat), 'stock-date'), n('td', formatBatchDate(batch.HanSuDung), 'stock-date'), n('td', count(batch.SoLuongNhap), 'stock-number'), n('td', count(batch.SoLuongTon), 'stock-number'), n('td', formatUnitPrice(batch.GiaNhap), 'stock-number'), n('td', expiryText(batch.HanSuDung, vietnamToday())), actions);
         return tr;
     };
-    row.search = batch => batch.SoLoSanXuat;
+    row.search = /** Callback: Thực hiện bước xử lý được truyền cho thành phần hiện tại. */ batch => batch.SoLoSanXuat;
     const table = setupStockTable({ root: $('batch-table'), id: 'batches', title: 'Các lô của thuốc đang chọn', description: 'Trạng thái hạn theo ngày Việt Nam trên thiết bị. Backend hiện không cho phép xóa lô.', columns: [['Số lô sản xuất'], ['Ngày sản xuất'], ['Hạn sử dụng'], ['SL nhập', true], ['SL tồn', true], ['Giá nhập (VND)', true], ['Trạng thái hạn'], ['Thao tác']], filterLabel: 'Lọc số lô trong trang này', onLoad: loadList, renderRow: row });
     table.clear('Chọn một thuốc để tải danh sách lô.');
     for (const [name, label, type] of BATCH_FIELDS) {
@@ -63,12 +70,13 @@ export function setupBatches({ root, onAccessError }) {
         input.id = `batch-${name}`; input.name = name; input.type = type; input.required = true;
         if (['GiaNhap', 'SoLuongNhap'].includes(name)) input.inputMode = 'numeric';
         caption.htmlFor = input.id; error.id = `${input.id}-error`; error.setAttribute('role', 'status'); input.setAttribute('aria-describedby', error.id);
-        input.addEventListener('input', () => { error.textContent = ''; input.removeAttribute('aria-invalid'); });
+        input.addEventListener('input', /** Callback: Xử lý sự kiện «input» của phần tử. */ () => { error.textContent = ''; input.removeAttribute('aria-invalid'); });
         wrap.append(caption, input, error); $('batch-fields').append(wrap);
     }
     const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
     let categories = [], categoriesTask, streams = [], streamIndex = 0, pickerLoading = false;
     let seenProducts = new Set();
+    /** loadCategories: Tải danh mục thuốc vào lựa chọn hoặc bộ lọc. */
     async function loadCategories() {
         categoryController?.abort(); categoryController = new AbortController(); const attempt = ++categoryVersion;
         $('batch-categories-status').textContent = ''; $('batch-categories-retry').hidden = true;
@@ -92,6 +100,7 @@ export function setupBatches({ root, onAccessError }) {
     }
     // API hiện có tìm tên/mã và lọc category_id. Hợp nhất các nguồn, bỏ trùng,
     // tải từng trang khi cuộn; không tải toàn bộ kho về trình duyệt.
+    /** loadProducts: Tải thuốc theo tìm kiếm, bộ lọc và trang hiện tại. */
     async function loadProducts(reset = true) {
         if (!active || (!reset && pickerLoading)) return;
         if (reset) {
@@ -148,6 +157,7 @@ export function setupBatches({ root, onAccessError }) {
         const panel = $('batch-picker-panel');
         if (active && !panel.hidden && !pickerLoading && $('batch-products-retry').hidden && streamIndex < streams.length && panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 100) loadProducts(false);
     }
+    /** selectProduct: Chọn thuốc và tải dữ liệu phụ thuộc của thuốc đó. */
     async function selectProduct(id) {
         if (!active || busy || !Number.isInteger(id) || id <= 0) return;
         closeDialog(); listVersion++; listController?.abort(); selectionController?.abort();
@@ -160,7 +170,7 @@ export function setupBatches({ root, onAccessError }) {
             if (data.code !== 'PRODUCT_FOUND' || data.product?.MaThuoc !== id || typeof data.product.TenThuoc !== 'string') throw new ApiError('INVALID_RESPONSE');
             product = data.product; const identity = n('div'); identity.append(n('h3', product.TenThuoc), n('p', `Mã dược: ${product.MaDuoc} · SĐK: ${product.SoDangKy}`), n('p', `Mã vạch: ${product.MaVach || 'Chưa có'}`));
             identity.append(n('p', `Quy cách đóng gói: ${product.QuyCachDongGoi || 'Chưa có thông tin'}`));
-            if (validHttps(product.HinhAnh)) { const image = n('img'); image.alt = `Ảnh ${product.TenThuoc}`; image.referrerPolicy = 'no-referrer'; image.src = product.HinhAnh; image.addEventListener('error', () => { image.hidden = true; }); $('batch-product-identity').append(image); }
+            if (validHttps(product.HinhAnh)) { const image = n('img'); image.alt = `Ảnh ${product.TenThuoc}`; image.referrerPolicy = 'no-referrer'; image.src = product.HinhAnh; image.addEventListener('error', /** Callback: Xử lý sự kiện «error» của phần tử. */ () => { image.hidden = true; }); $('batch-product-identity').append(image); }
             $('batch-product-identity').append(identity); $('batch-product-identity').hidden = false; $('batch-add').disabled = false;
             $('batch-search').placeholder = `${product.TenThuoc} · Tìm thuốc khác…`;
             if (!$('batch-picker-panel').hidden) $('batch-search').focus({ preventScroll: true });
@@ -172,6 +182,7 @@ export function setupBatches({ root, onAccessError }) {
             if (!access(error)) table.error(stockError(error));
         }
     }
+    /** loadList: Tải danh sách theo bộ lọc và trang hiện tại. */
     async function loadList(nextPage = page) {
         if (!active) return;
         if (!product) { if (productId) selectProduct(productId); return; }
@@ -181,7 +192,7 @@ export function setupBatches({ root, onAccessError }) {
             const data = await getBatches(id, { page, per_page: 20 }, { signal: listController.signal });
             if (!active || attempt !== listVersion || id !== productId) return;
             if (data.code !== 'BATCHES_LISTED' || !Array.isArray(data.items)) throw new ApiError('INVALID_RESPONSE');
-            data.items.forEach(batch => checkBatch(batch, id));
+            data.items.forEach(/** Callback: Thực hiện thao tác trên từng phần tử. */ batch => checkBatch(batch, id));
             if (!data.items.length && page > 1) return loadList(Math.max(1, data.pages));
             table.render(data);
         } catch (error) {
@@ -189,10 +200,12 @@ export function setupBatches({ root, onAccessError }) {
             if (!access(error)) table.error(stockError(error));
         }
     }
+    /** clearErrors: Xóa lỗi các trường trước lần kiểm tra tiếp theo. */
     function clearErrors() {
         $('batch-dialog-error').textContent = '';
         for (const [name] of BATCH_FIELDS) { $(`batch-${name}-error`).textContent = ''; $(`batch-${name}`).removeAttribute('aria-invalid'); }
     }
+    /** setBusy: Khóa hoặc mở điều khiển khi đang xử lý tác vụ. */
     function setBusy(value) {
         busy = value; dialog.setAttribute('aria-busy', String(value));
         for (const control of dialog.querySelectorAll('input,button')) control.disabled = value;
@@ -201,7 +214,9 @@ export function setupBatches({ root, onAccessError }) {
         $('batch-save').textContent = value ? 'Đang lưu…' : mode === 'create' ? 'Thêm lô thuốc' : 'Lưu thay đổi';
         $('batch-delete-confirm').textContent = value ? 'Đang gửi…' : 'Xác nhận yêu cầu xóa';
     }
+    /** closeDialog: Đóng hộp thoại, dọn lỗi và khôi phục focus. */
     function closeDialog() { dialogVersion++; dialogController?.abort(); ready = false; busy = false; if (dialog.open) dialog.close(); document.body.classList.remove('category-modal-open'); }
+    /** openDialog: Chuẩn bị biểu mẫu và mở hộp thoại theo chế độ thao tác. */
     async function openDialog(action, id, source) {
         if (!active || !product || busy) return;
         dialogController?.abort(); dialogController = new AbortController(); const attempt = ++dialogVersion, selectedId = productId;
@@ -234,10 +249,11 @@ export function setupBatches({ root, onAccessError }) {
             if (!access(error)) { $('batch-dialog-status').textContent = ''; $('batch-dialog-error').textContent = stockError(error); }
         }
     }
+    /** save: Kiểm tra biểu mẫu, lưu thay đổi và cập nhật giao diện. */
     async function save(remove = false) {
         if (!active || !ready || busy || !product) return;
         clearErrors(); const create = mode === 'create';
-        const { data, errors } = validateBatch(Object.fromEntries(BATCH_FIELDS.map(([name]) => [name, $(`batch-${name}`).value])), create);
+        const { data, errors } = validateBatch(Object.fromEntries(BATCH_FIELDS.map(/** Callback: Chuyển từng phần tử thành dữ liệu dùng cho bước xử lý tiếp theo. */ ([name]) => [name, $(`batch-${name}`).value])), create);
         if (!remove && Object.keys(errors).length) {
             for (const [name, message] of Object.entries(errors)) { $(`batch-${name}-error`).textContent = message; $(`batch-${name}`).setAttribute('aria-invalid', 'true'); }
             $(`batch-${Object.keys(errors)[0]}`).focus(); return;
@@ -261,7 +277,7 @@ export function setupBatches({ root, onAccessError }) {
             }
         } finally { if (attempt === dialogVersion) setBusy(false); }
     }
-    $('batch-form').addEventListener('submit', event => { event.preventDefault(); save(); });
+    $('batch-form').addEventListener('submit', /** Callback: Xử lý sự kiện «submit» của phần tử. */ event => { event.preventDefault(); save(); });
     $('batch-search').addEventListener('focus', () => { if (active) setPickerOpen(true); });
     $('batch-search').addEventListener('click', () => {
         if (active) { $('batch-search').focus({ preventScroll: true }); setPickerOpen(true); }
@@ -279,31 +295,35 @@ export function setupBatches({ root, onAccessError }) {
         if (!picker.contains(event.target)) setPickerOpen(false);
     });
     picker.addEventListener('focusout', event => { if (event.relatedTarget && !picker.contains(event.relatedTarget)) setPickerOpen(false); });
-    $('batch-delete-confirm').addEventListener('click', () => save(true));
-    for (const id of ['batch-close', 'batch-cancel']) $(id).addEventListener('click', () => { if (!busy) closeDialog(); });
-    dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
-    document.addEventListener('keydown', event => { if (dialog.open && busy && event.key === 'Escape') event.preventDefault(); });
-    dialog.addEventListener('close', () => { if (dialog.open) return; dialogVersion++; dialogController?.abort(); ready = false; busy = false; document.body.classList.remove('category-modal-open'); if (active) (opener?.isConnected && opener.getClientRects().length ? opener : $('batch-add')).focus(); });
-    $('batch-add').addEventListener('click', event => openDialog('create', undefined, event.currentTarget));
-    table.body.addEventListener('click', event => { const button = event.target.closest('[data-batch-action]'); if (button) openDialog(button.dataset.batchAction, Number(button.dataset.id), button); });
+    $('batch-delete-confirm').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => save(true));
+    for (const id of ['batch-close', 'batch-cancel']) $(id).addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { if (!busy) closeDialog(); });
+    dialog.addEventListener('cancel', /** Callback: Xử lý sự kiện «cancel» của phần tử. */ event => { if (busy) event.preventDefault(); });
+    document.addEventListener('keydown', /** Callback: Xử lý sự kiện «keydown» của phần tử. */ event => { if (dialog.open && busy && event.key === 'Escape') event.preventDefault(); });
+    dialog.addEventListener('close', /** Callback: Xử lý sự kiện «close» của phần tử. */ () => { if (dialog.open) return; dialogVersion++; dialogController?.abort(); ready = false; busy = false; document.body.classList.remove('category-modal-open'); if (active) (opener?.isConnected && opener.getClientRects().length ? opener : $('batch-add')).focus(); });
+    $('batch-add').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ event => openDialog('create', undefined, event.currentTarget));
+    table.body.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ event => { const button = event.target.closest('[data-batch-action]'); if (button) openDialog(button.dataset.batchAction, Number(button.dataset.id), button); });
     $('batch-product-results').addEventListener('click', event => {
-        const button = event.target.closest('button[data-id]');
+        const button = event.target.closest/** Callback: Xử lý sự kiện «change» của phần tử. */ ('button[data-id]');
         if (button) selectProduct(Number(button.dataset.id));
     });
-    $('batch-product-search').addEventListener('submit', event => {
+    $('batch-product-search').addEventListener('submit', /** Callback: Xử lý sự kiện «submit» của phần tử. */ event => {
         event.preventDefault(); const value = $('batch-search').value.trim();
         $('batch-search-error').textContent = [...value].length > 255 || value.includes('\0') ? 'Từ khóa tối đa 255 ký tự, không chứa NUL.' : '';
         if ($('batch-search-error').textContent) return;
         search = value; setPickerOpen(true); loadProducts();
     });
-    $('batch-categories-retry').addEventListener('click', () => { categoriesTask = loadCategories(); loadProducts(); });
+    $('batch-categories-retry').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { categoriesTask = loadCategories(); loadProducts(); });
     $('batch-picker-panel').addEventListener('scroll', maybeLoadMore, { passive: true });
     $('batch-products-retry').addEventListener('click', () => loadProducts(false));
+    /** deactivate: Dừng tải và cập nhật khi rời màn hình quản lý lô thuốc. */
     function deactivate() { cancelSearch(); active = false; setPickerOpen(false); categoryVersion++; categoryController?.abort(); pickerVersion++; selectionVersion++; listVersion++; pickerController?.abort(); selectionController?.abort(); listController?.abort(); closeDialog(); }
     return {
+        /** activate: Bật và tải dữ liệu cho màn hình quản lý lô thuốc. */
         activate() { if (active) return; active = true; categoriesTask = loadCategories(); loadProducts(); if (pendingId) selectProduct(pendingId); },
+        /** openProduct: Ghi nhớ mã thuốc và chọn thuốc ngay nếu màn hình lô đang hoạt động. */
         openProduct(id) { pendingId = id; if (active) selectProduct(id); },
         deactivate,
+        /** clear: Dọn dữ liệu tạm và tác vụ của màn hình quản lý lô thuốc. */
         clear() {
             deactivate(); productId = product = pendingId = undefined; page = 1; search = ''; categories = []; streams = []; seenProducts = new Set(); pickerLoading = false;
             $('batch-search').placeholder = 'Tên thuốc, danh mục, mã vạch, mã dược…';

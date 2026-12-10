@@ -1,3 +1,4 @@
+// auth_controller.dart — Quản lý phiên JWT, luồng OTP, đăng ký và đăng xuất.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -10,10 +11,13 @@ import '../../core/storage/guest_cart_storage.dart';
 import '../../core/storage/checkout_storage.dart';
 import '../../core/storage/session_storage.dart';
 
+/// Các giá trị trạng thái hoặc lựa chọn dùng cho quản lý phiên JWT, luồng OTP, đăng ký và đăng xuất.
 enum AuthStage { checking, sessionError, phone, otp, profile, authenticated }
 
 // State đăng nhập chỉ tin user đã được Backend xác thực, không chọn vai trò cục bộ.
+/// Controller quản lý dữ liệu, thao tác bất đồng bộ và thông báo trạng thái cho quản lý phiên JWT, luồng OTP, đăng ký và đăng xuất.
 class AuthController extends ChangeNotifier {
+  /// Khởi tạo AuthController với các dữ liệu và phụ thuộc được truyền vào.
   AuthController({
     required this.api,
     DateTime Function()? now,
@@ -22,6 +26,7 @@ class AuthController extends ChangeNotifier {
   }) : guestCart = guestCart ?? GuestCartStorage.local(api.client.baseUrl),
        checkoutStore = checkoutStore ?? CheckoutTokenStore(api.client.baseUrl),
        _now = now ?? DateTime.now;
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthApi api;
   final GuestCartStorage guestCart;
   final TokenStore checkoutStore;
@@ -29,6 +34,7 @@ class AuthController extends ChangeNotifier {
   AuthStage stage = AuthStage.checking;
   SessionUser? user;
   // Phản hồi hồ sơ chỉ được áp dụng cho chính phiên đang tồn tại, không khôi phục phiên đã thoát.
+  /// acceptProfile: Đồng bộ hồ sơ người dùng sau khi cập nhật thành công.
   bool acceptProfile(SessionUser value) {
     if (_disposed || stage != AuthStage.authenticated || user?.id != value.id) {
       return false;
@@ -42,6 +48,8 @@ class AuthController extends ChangeNotifier {
   String? error;
   String phone = '';
   String? _challenge;
+
+  /// challenge: Lấy thông tin thử thách OTP hiện có của luồng xác thực.
   String? get challenge => _challenge;
   String? _registrationToken;
   DateTime? _expiresAt;
@@ -49,15 +57,21 @@ class AuthController extends ChangeNotifier {
   Timer? _timer;
   bool _disposed = false;
 
+  /// _remaining: Tính thời gian còn lại tới hạn của một bước xác thực.
   int _remaining(DateTime? deadline) => deadline == null
       ? 0
       : ((deadline.difference(_now()).inMilliseconds / 1000).ceil()).clamp(
           0,
           86400,
         );
+
+  /// otpRemaining: Lấy thời gian OTP còn hiệu lực để cập nhật đếm ngược.
   int get otpRemaining => _remaining(_expiresAt);
+
+  /// resendRemaining: Lấy thời gian cần chờ trước khi yêu cầu gửi lại OTP.
   int get resendRemaining => _remaining(_retryAt);
 
+  /// validatePhone: Kiểm tra và chuẩn hóa số điện thoại trước khi yêu cầu OTP.
   static String? validatePhone(String? value) {
     final phone = (value ?? '').trim().replaceAll(RegExp(r'[\s().-]'), '');
     return RegExp(r'^(0|\+84)[35789][0-9]{8}$').hasMatch(phone)
@@ -65,10 +79,13 @@ class AuthController extends ChangeNotifier {
         : 'Nhập số điện thoại Việt Nam hợp lệ, ví dụ 09xxxxxxxx.';
   }
 
+  /// validateOtp: Kiểm tra mã OTP đáp ứng định dạng yêu cầu.
   static String? validateOtp(String? value) =>
       RegExp(r'^[0-9]{6}$').hasMatch(value ?? '')
       ? null
       : 'Vui lòng nhập đủ 6 chữ số.';
+
+  /// validateName: Kiểm tra tên khách hàng trước khi hoàn tất đăng ký.
   static String? validateName(String? value) {
     final name = (value ?? '').trim();
     return name.isEmpty || name.length > 255 || name.runes.any((v) => v < 32)
@@ -76,10 +93,12 @@ class AuthController extends ChangeNotifier {
         : null;
   }
 
+  /// _notify: Thông báo trạng thái xác thực mới cho các thành phần lắng nghe.
   void _notify() {
     if (!_disposed) notifyListeners();
   }
 
+  /// restoreSession: Khôi phục token đã lưu và đối chiếu tài khoản với Backend.
   Future<void> restoreSession({bool background = false}) async {
     if (busy) return;
     // Mở bộ chọn ảnh hoặc chuyển ứng dụng cũng phát sinh resumed. Giữ nguyên
@@ -104,6 +123,7 @@ class AuthController extends ChangeNotifier {
     });
   }
 
+  /// requestOtp: Yêu cầu OTP và cập nhật thử thách xác minh, thời hạn gửi lại.
   Future<void> requestOtp(String value) async {
     if (busy || (stage != AuthStage.phone && stage != AuthStage.otp)) return;
     final validation = validatePhone(value);
@@ -126,6 +146,7 @@ class AuthController extends ChangeNotifier {
     });
   }
 
+  /// verifyOtp: Xác minh mã OTP rồi chuyển sang đăng nhập hoặc bổ sung hồ sơ.
   Future<void> verifyOtp(String otp) async {
     if (busy || stage != AuthStage.otp || _challenge == null) return;
     final validation = validateOtp(otp);
@@ -146,6 +167,7 @@ class AuthController extends ChangeNotifier {
     });
   }
 
+  /// register: Hoàn tất đăng ký từ token xác minh và tên khách hàng.
   Future<void> register(String name) async {
     if (busy || stage != AuthStage.profile || _registrationToken == null) {
       return;
@@ -163,6 +185,7 @@ class AuthController extends ChangeNotifier {
     });
   }
 
+  /// _apply: Áp dụng kết quả xác thực vào trạng thái phiên của controller.
   void _apply(AuthResult result) {
     _timer?.cancel();
     if (result.user != null && result.tokens != null) {
@@ -178,6 +201,7 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+  /// logout: Kết thúc phiên trên Backend và dọn trạng thái đăng nhập cục bộ.
   Future<void> logout() async {
     if (busy || user == null) return;
     await _perform(() async {
@@ -188,12 +212,14 @@ class AuthController extends ChangeNotifier {
     });
   }
 
+  /// changePhone: Quay lại bước số điện thoại và xóa trạng thái xác minh không còn phù hợp.
   void changePhone() {
     if (busy) return;
     _reset();
     _notify();
   }
 
+  /// _reset: Đưa luồng xác thực về trạng thái ban đầu.
   void _reset() {
     _timer?.cancel();
     _challenge = null;
@@ -204,6 +230,7 @@ class AuthController extends ChangeNotifier {
     error = null;
   }
 
+  /// _startTimer: Khởi động lịch cập nhật thời gian chờ OTP và gửi lại mã.
   void _startTimer() {
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
@@ -216,6 +243,7 @@ class AuthController extends ChangeNotifier {
     });
   }
 
+  /// _perform: Bao thao tác xác thực bằng trạng thái đang xử lý và chuyển lỗi an toàn.
   Future<void> _perform(Future<void> Function() work) async {
     if (_disposed || busy) return;
     busy = true;
@@ -246,6 +274,7 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+  /// errorMessage: Chuyển mã lỗi thành thông báo tiếng Việt phù hợp.
   static String errorMessage(ApiException failure) => switch (failure.code) {
     'INVALID_PHONE' => 'Số điện thoại chưa hợp lệ. Vui lòng kiểm tra lại.',
     'OTP_INVALID' => 'Mã xác thực chưa đúng. Vui lòng kiểm tra và nhập lại.',
@@ -266,6 +295,8 @@ class AuthController extends ChangeNotifier {
     _ => failure.message,
   };
 
+  // ==================== VÒNG ĐỜI ====================
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     _disposed = true;

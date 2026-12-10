@@ -18,11 +18,13 @@ AUDIENCE = "lanyen-mobile-app"
 
 def signing_key():
     # Tách mục đích khóa ký, không dùng JWT_SECRET_KEY mặc định của Web.
+    """Dẫn xuất khóa ký riêng cho JWT Mobile từ khóa bí mật ứng dụng."""
     secret = current_app.config["SECRET_KEY"]
     return hmac.new(secret.encode(), b"lanyen/mobile/jwt/v1", hashlib.sha256).digest()
 
 
 def encode(kind, subject, lifetime, **extra):
+    """Ký JWT với loại token, thời hạn và các claim bắt buộc."""
     now = int(datetime.now(timezone.utc).timestamp())
     claims = dict(iss=ISSUER, aud=AUDIENCE, sub=str(subject), iat=now,
                   nbf=now, exp=now + lifetime, jti=secrets.token_urlsafe(32),
@@ -31,6 +33,7 @@ def encode(kind, subject, lifetime, **extra):
 
 
 def decode(token, kind):
+    """Xác minh chữ ký, loại token và các claim JWT Mobile; chuyển token hết hạn hoặc sai thành lỗi xác thực."""
     try:
         claims = jwt.decode(token, signing_key(), algorithms=["HS256"],
                             audience=AUDIENCE, issuer=ISSUER,
@@ -68,6 +71,7 @@ return 1
 
 
 def session_key(claims):
+    """Kiểm tra mã phiên và tạo khóa lưu phiên JWT trong Redis."""
     sid = claims.get("sid")
     if not isinstance(sid, str) or len(sid) != 43:
         raise otp_service.AuthError("INVALID_TOKEN", 401)
@@ -75,6 +79,7 @@ def session_key(claims):
 
 
 def active_user(claims):
+    """Đối chiếu phiên JWT trong Redis với tài khoản còn hoạt động."""
     subject = claims["sub"]
     if not subject.isdigit() or int(subject) < 1:
         raise otp_service.AuthError("INVALID_TOKEN", 401)
@@ -90,6 +95,7 @@ def active_user(claims):
 
 
 def token_pair(user, sid=None, refresh_exp=None):
+    """Tạo cặp access và refresh token với thời hạn phiên tương ứng."""
     now = int(datetime.now(timezone.utc).timestamp())
     sid = sid or secrets.token_urlsafe(32)
     refresh_exp = refresh_exp or now + REFRESH_SECONDS
@@ -104,6 +110,7 @@ def token_pair(user, sid=None, refresh_exp=None):
 
 
 def authenticated(user):
+    """Phát hành cặp JWT và tạo phiên refresh tương ứng trong Redis."""
     result, claims = token_pair(user)
     otp_service.evaluate(CREATE_SESSION, [session_key(claims)],
                          [claims["sub"], otp_service.digest(claims["jti"]), REFRESH_SECONDS])
@@ -111,6 +118,7 @@ def authenticated(user):
 
 
 def request_otp(phone, ip):
+    """Yêu cầu gửi OTP sau khi kiểm tra số điện thoại và giới hạn tần suất."""
     phone = otp_service.normalize_phone(phone)
     result = otp_service.request_otp(phone, ip)
     token, _ = encode("otp_challenge", phone, current_app.config["OTP_TTL_SECONDS"],
@@ -119,6 +127,7 @@ def request_otp(phone, ip):
 
 
 def verify_otp(challenge_token, code, ip):
+    """Xác minh OTP và trả kết quả đăng nhập hoặc bước đăng ký tiếp theo."""
     claims = decode(challenge_token, "otp_challenge")
     phone = otp_service.normalize_phone(claims["sub"])
     proof = otp_service.verify_otp(phone, code, ip, claims["binding"])
@@ -131,17 +140,20 @@ def verify_otp(challenge_token, code, ip):
 
 
 def register(registration_token, name):
+    """Hoàn tất đăng ký từ thông tin khách hàng và bằng chứng OTP."""
     claims = decode(registration_token, "registration")
     phone = otp_service.consume_proof(claims["proof"], claims["binding"])
     return authenticated(auth_service.login_phone(phone, name))
 
 
 def me(access_token):
+    """Trả thông tin tài khoản hiện đang đăng nhập."""
     user = active_user(decode(access_token, "access"))
     return dict(code="AUTHENTICATED", user=UserSchema().dump(user))
 
 
 def refresh(refresh_token):
+    """Xoay refresh token trong Redis, giữ hạn phiên và từ chối token phát lại."""
     claims = decode(refresh_token, "refresh")
     user = active_user(claims)
     result, new_claims = token_pair(user, sid=claims["sid"], refresh_exp=claims["exp"])
@@ -154,6 +166,7 @@ def refresh(refresh_token):
 
 
 def logout(refresh_token):
+    """Kết thúc phiên đăng nhập theo cơ chế xác thực của API."""
     claims = decode(refresh_token, "refresh")
     # Thu hồi cả family, access token cũ cũng không dùng được sau logout.
     otp_service.evaluate(DELETE_SESSION, [session_key(claims)], [claims["sub"]])

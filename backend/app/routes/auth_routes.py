@@ -1,3 +1,4 @@
+"""Khai báo endpoint, kiểm tra yêu cầu và áp dụng cơ chế truy cập cho đăng nhập, OTP và phiên người dùng."""
 from flask import Blueprint, request, jsonify, session
 from werkzeug.exceptions import RequestEntityTooLarge, BadRequest
 from app.controllers import auth_controller, upload_controller
@@ -35,6 +36,7 @@ for path, method, view in (
 @auth_bp.errorhandler(AddressError)
 @auth_bp.errorhandler(AuthError)
 def address_error(error):
+    """Chuyển lỗi địa chỉ thành phản hồi JSON và mã HTTP tương ứng."""
     if error.code in ('ACCOUNT_LOCKED', 'UNAUTHENTICATED'):
         session.clear()
         return jsonify(code=error.code, csrf_token=csrf_token()), error.status
@@ -43,6 +45,7 @@ def address_error(error):
 
 @auth_bp.before_request
 def limit_avatar():
+    """Giới hạn kích thước yêu cầu tải ảnh đại diện."""
     if request.endpoint == 'auth.upload_avatar':
         request.max_content_length = MAX_IMAGE_BYTES + 64 * 1024
         request.max_form_memory_size = 256 * 1024
@@ -51,21 +54,25 @@ def limit_avatar():
 
 @auth_bp.errorhandler(ImageError)
 def image_error(error):
+    """Chuyển lỗi kiểm tra hoặc tải ảnh thành phản hồi JSON."""
     return jsonify(code=error.code), error.status
 
 
 @auth_bp.errorhandler(RequestEntityTooLarge)
 def too_large(error):
+    """Trả lỗi HTTP 413 khi yêu cầu vượt giới hạn kích thước."""
     return jsonify(code='IMAGE_TOO_LARGE'), 413
 
 
 @auth_bp.errorhandler(BadRequest)
 def bad_request(error):
+    """Trả lỗi khi nội dung yêu cầu không thể đọc hoặc không hợp lệ."""
     return jsonify(code='INVALID_REQUEST'), 400
 
 
 @auth_bp.after_request
 def no_store(response):
+    """Ngăn trình duyệt và proxy lưu cache phản hồi có dữ liệu thay đổi hoặc riêng tư."""
     response.headers['Cache-Control'] = 'no-store'
     response.headers['X-Content-Type-Options'] = 'nosniff'
     return response

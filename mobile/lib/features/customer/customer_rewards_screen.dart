@@ -1,3 +1,4 @@
+// customer_rewards_screen.dart — Giao diện số dư xu, lịch điểm danh và lịch sử phát sinh.
 import 'package:flutter/material.dart';
 
 import '../../core/network/api.dart';
@@ -6,7 +7,10 @@ import '../../models/rewards.dart';
 import 'customer_components.dart';
 import 'customer_rewards_controller.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Giao diện số dư xu, lịch điểm danh và lịch sử phát sinh; giữ nguyên các slot và chú thích màu hiện có.
 class CustomerRewardsColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   CustomerRewardsColors._();
   // Nền toàn trang Điểm thưởng.
   static const background = AppColors.background;
@@ -81,18 +85,27 @@ class CustomerRewardsColors {
 }
 
 // Trang Điểm thưởng: xu hiện có, điểm danh tuần rồi đến lịch sử xu.
+/// Thành phần CustomerRewardsScreen dùng cho giao diện số dư xu, lịch điểm danh và lịch sử phát sinh.
 class CustomerRewardsScreen extends StatefulWidget {
+  /// Khởi tạo CustomerRewardsScreen với các dữ liệu và phụ thuộc được truyền vào.
   const CustomerRewardsScreen({super.key, required this.api, this.onBack});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final RewardsApi api;
   final VoidCallback? onBack;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<CustomerRewardsScreen> createState() => _CustomerRewardsScreenState();
 }
 
 // Tải lại khi trở về ứng dụng; controller tự cập nhật qua ngày mới theo giờ Backend.
+/// Trạng thái và vòng đời của widget CustomerRewardsScreen.
 class _CustomerRewardsScreenState extends State<CustomerRewardsScreen>
     with WidgetsBindingObserver {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late final CustomerRewardsController controller;
+  // ==================== VÒNG ĐỜI ====================
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
@@ -100,11 +113,13 @@ class _CustomerRewardsScreenState extends State<CustomerRewardsScreen>
     controller = CustomerRewardsController(widget.api)..load();
   }
 
+  /// didChangeAppLifecycleState: Xử lý đổi vòng đời ứng dụng để dừng hoặc làm mới dữ liệu phù hợp.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) controller.load();
   }
 
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -112,6 +127,8 @@ class _CustomerRewardsScreenState extends State<CustomerRewardsScreen>
     super.dispose();
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Giao diện số dư xu, lịch điểm danh và lịch sử phát sinh.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
@@ -172,9 +189,14 @@ class _CustomerRewardsScreenState extends State<CustomerRewardsScreen>
 }
 
 // Thẻ số dư xu thật từ Backend, không cộng trước trên giao diện.
+/// Thẻ số dư xu và thông tin điểm danh.
 class _RewardsBalance extends StatelessWidget {
+  /// Khởi tạo _RewardsBalance với các dữ liệu và phụ thuộc được truyền vào.
   const _RewardsBalance({required this.data});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final RewardsData data;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Thẻ số dư xu và thông tin điểm danh.
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(20),
@@ -225,10 +247,15 @@ class _RewardsBalance extends StatelessWidget {
 }
 
 // Bảng tuần bắt đầu thứ Hai; các trạng thái và số xu đều do Backend xác định.
+/// Lịch và thao tác điểm danh trong tuần.
 class _WeeklyCheckIn extends StatelessWidget {
+  /// Khởi tạo _WeeklyCheckIn với các dữ liệu và phụ thuộc được truyền vào.
   const _WeeklyCheckIn({required this.data, required this.controller});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final RewardsData data;
   final CustomerRewardsController controller;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Lịch và thao tác điểm danh trong tuần.
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
@@ -379,10 +406,15 @@ class _WeeklyCheckIn extends StatelessWidget {
 }
 
 // Một ô ngày: nền riêng cho đã nhận, đã qua, hôm nay và sắp tới; có nhãn và dấu tích.
+/// Ô trạng thái một ngày điểm danh.
 class _CheckInDay extends StatelessWidget {
+  /// Khởi tạo _CheckInDay với các dữ liệu và phụ thuộc được truyền vào.
   const _CheckInDay({required this.day, required this.index});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final RewardDay day;
   final int index;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Ô trạng thái một ngày điểm danh.
   @override
   Widget build(BuildContext context) {
     final (background, border, text, caption) = switch (day.status) {
@@ -490,10 +522,15 @@ class _CheckInDay extends StatelessWidget {
 }
 
 // Lịch sử cộng/trừ xu theo tài khoản, giữ phân trang và thời gian Việt Nam.
+/// Danh sách lịch sử phát sinh xu.
 class _RewardsHistory extends StatelessWidget {
+  /// Khởi tạo _RewardsHistory với các dữ liệu và phụ thuộc được truyền vào.
   const _RewardsHistory({required this.data, required this.controller});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final RewardsData data;
   final CustomerRewardsController controller;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Danh sách lịch sử phát sinh xu.
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -559,9 +596,14 @@ class _RewardsHistory extends StatelessWidget {
 }
 
 // Một giao dịch xu có lý do, ngày giờ và dấu cộng/trừ rõ ràng.
+/// Một giao dịch cộng hoặc trừ xu.
 class _RewardHistoryRow extends StatelessWidget {
+  /// Khởi tạo _RewardHistoryRow với các dữ liệu và phụ thuộc được truyền vào.
   const _RewardHistoryRow({required this.entry});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final RewardEntry entry;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Một giao dịch cộng hoặc trừ xu.
   @override
   Widget build(BuildContext context) {
     final vn = entry.timestamp.toUtc().add(const Duration(hours: 7));
@@ -645,9 +687,14 @@ class _RewardHistoryRow extends StatelessWidget {
 }
 
 // Đồng xu cùng hình thức Website: nền vàng, hai vòng viền nâu và ký hiệu ₫.
+/// Biểu tượng xu theo thiết kế đang dùng của ứng dụng.
 class _RewardCoin extends StatelessWidget {
+  /// Khởi tạo _RewardCoin với các dữ liệu và phụ thuộc được truyền vào.
   const _RewardCoin({required this.size});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final double size;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Biểu tượng xu theo thiết kế đang dùng của ứng dụng.
   @override
   Widget build(BuildContext context) => Semantics(
     label: 'Xu',
@@ -688,7 +735,10 @@ class _RewardCoin extends StatelessWidget {
   );
 }
 
+/// _day: Dựng ô thông tin một ngày trong lịch điểm danh.
 String _day(String value) => '${value.substring(8)}/${value.substring(5, 7)}';
+
+/// _coins: Dựng số xu cùng biểu tượng dùng chung.
 String _coins(BigInt value) => value.toString().replaceAllMapped(
   RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
   (m) => '${m[1]}.',

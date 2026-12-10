@@ -1,3 +1,4 @@
+"""Thực hiện nghiệp vụ và phối hợp các thành phần liên quan cho chương trình khuyến mãi."""
 from functools import wraps
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -7,14 +8,18 @@ from app.schemas.promotion_schema import PromotionSchema
 
 
 class PromotionError(Exception):
+    """Lỗi nghiệp vụ mang mã lỗi và trạng thái HTTP để trả về an toàn."""
     def __init__(self, code, status):
+        """Khởi tạo lỗi với mã nghiệp vụ và trạng thái HTTP để tầng gọi xử lý."""
         self.code = code
         self.status = status
 
 
 def database_operation(view):
+    """Bọc thao tác dữ liệu để rollback và chuyển lỗi cơ sở dữ liệu an toàn."""
     @wraps(view)
     def wrapped(*args, **kwargs):
+        """Thực thi hàm được bọc trong các bước kiểm tra và xử lý lỗi của database_operation."""
         try:
             return view(*args, **kwargs)
         except PromotionError:
@@ -33,6 +38,7 @@ def database_operation(view):
 
 
 def require_promotion(promotion_id, for_update=False):
+    """Tìm chương trình khuyến mãi và báo lỗi khi không tồn tại."""
     promotion = promotions.find_by_id(promotion_id, for_update=for_update)
     if promotion is None:
         raise PromotionError('PROMOTION_NOT_FOUND', 404)
@@ -41,6 +47,7 @@ def require_promotion(promotion_id, for_update=False):
 
 @database_operation
 def list_promotions(page, per_page, today=None):
+    """Lấy danh sách chương trình khuyến mãi theo bộ lọc."""
     if today is None:
         items, total = promotions.list_promotions(page, per_page)
     else:
@@ -51,11 +58,13 @@ def list_promotions(page, per_page, today=None):
 
 @database_operation
 def get_promotion(promotion_id):
+    """Kiểm tra bản ghi và trả chi tiết chương trình khuyến mãi."""
     return PromotionSchema().dump(require_promotion(promotion_id))
 
 
 @database_operation
 def create_promotion(data):
+    """Kiểm tra điều kiện nghiệp vụ, tạo và lưu chương trình khuyến mãi."""
     result = PromotionSchema().dump(promotions.create(data))
     promotions.commit()
     return result
@@ -63,6 +72,7 @@ def create_promotion(data):
 
 @database_operation
 def update_promotion(promotion_id, data):
+    """Kiểm tra bản ghi cùng dữ liệu thay đổi rồi lưu chương trình khuyến mãi."""
     promotion = require_promotion(promotion_id, for_update=True)
     result = PromotionSchema().dump(promotions.update(promotion, data))
     promotions.commit()
@@ -71,6 +81,7 @@ def update_promotion(promotion_id, data):
 
 @database_operation
 def delete_promotion(promotion_id):
+    """Kiểm tra điều kiện được phép trước khi xóa chương trình khuyến mãi."""
     require_promotion(promotion_id, for_update=True)
     if promotions.has_details(promotion_id):
         raise PromotionError('PROMOTION_IN_USE', 409)

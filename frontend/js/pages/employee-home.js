@@ -1,3 +1,4 @@
+/** Điều phối dữ liệu và sự kiện cho khung điều hướng nhân viên. */
 import { getSession, logoutSession } from '../api/auth.js';
 import { setupAuthDialog, authMessage } from '../components/auth-dialog.js';
 import { renderAvatar } from '../components/customer-account.js';
@@ -8,10 +9,12 @@ import { setupEmployeeReturns } from './employee-returns.js';
 import { setupEmployeeChat } from './employee-chat.js';
 import { readChat } from '../api/chat.js';
 
+/** $: Tra phần tử DOM theo mã để các hàm trong module tái sử dụng. */
 const $ = id => document.getElementById(id);
 const views = { messages: 'Nhắn tin', orders: 'Xử lý đơn hàng', counter: 'Tạo đơn hàng', returns: 'Đổi trả' };
 let version = 0, user = null, checking = false, signingOut = false, disposed = false;
 let countTimer, countVersion = 0, chatCountTimer, chatCountVersion = 0;
+/** refreshWaitingChatCount: Lấy và cập nhật số hội thoại chờ tư vấn. */
 async function refreshWaitingChatCount() {
     clearTimeout(chatCountTimer);
     const id = user?.MaNguoiDung, attempt = ++chatCountVersion;
@@ -31,6 +34,7 @@ async function refreshWaitingChatCount() {
     } finally { if (attempt === chatCountVersion && user?.VaiTro === 1 && !disposed) chatCountTimer = setTimeout(refreshWaitingChatCount, 5000); }
 }
 window.addEventListener('employee-chats-changed', refreshWaitingChatCount);
+/** refreshPendingCount: Lấy và cập nhật số đơn chờ xử lý. */
 async function refreshPendingCount() {
     clearTimeout(countTimer);
     const id = user?.MaNguoiDung, attempt = ++countVersion;
@@ -51,12 +55,14 @@ async function refreshPendingCount() {
 window.addEventListener('employee-orders-changed', refreshPendingCount);
 const account = $('employee-account'), trigger = account.querySelector('summary');
 trigger.setAttribute('aria-label', 'Tài khoản nhân viên');
-const ordersUI = setupEmployeeOrders({ getUser: () => user, onSessionError: () => { receive(null); load(); } });
-const counterUI = setupEmployeeCounter({ getUser: () => user, onSessionError: () => { receive(null); load(); } });
-const returnsUI = setupEmployeeReturns({ getUser: () => user, onSessionError: () => { receive(null); load(); } });
-const chatUI = setupEmployeeChat({ getUser: () => user, onSessionError: () => { receive(null); load(); } });
+const ordersUI = setupEmployeeOrders({ /** getUser: Cung cấp người dùng đang đăng nhập cho thành phần con. */ getUser: () => user, /** onSessionError: Chuyển lỗi phiên về bộ xử lý đăng nhập. */ onSessionError: () => { receive(null); load(); } });
+const counterUI = setupEmployeeCounter({ /** getUser: Cung cấp người dùng đang đăng nhập cho thành phần con. */ getUser: () => user, /** onSessionError: Chuyển lỗi phiên về bộ xử lý đăng nhập. */ onSessionError: () => { receive(null); load(); } });
+const returnsUI = setupEmployeeReturns({ /** getUser: Cung cấp người dùng đang đăng nhập cho thành phần con. */ getUser: () => user, /** onSessionError: Chuyển lỗi phiên về bộ xử lý đăng nhập. */ onSessionError: () => { receive(null); load(); } });
+const chatUI = setupEmployeeChat({ /** getUser: Cung cấp người dùng đang đăng nhập cho thành phần con. */ getUser: () => user, /** onSessionError: Chuyển lỗi phiên về bộ xử lý đăng nhập. */ onSessionError: () => { receive(null); load(); } });
+/** closeNavigation: Đóng menu điều hướng nhân viên. */
 function closeNavigation() { document.body.classList.remove('employee-nav-open'); $('employee-menu-toggle').setAttribute('aria-expanded', 'false'); }
 
+/** selectView: Chọn chức năng và đồng bộ thanh điều hướng. */
 function selectView(focus = false) {
     const requested = location.hash.slice(1), current = Object.hasOwn(views, requested) ? requested : 'orders';
     if (requested !== current) history.replaceState(null, '', `#${current}`);
@@ -75,12 +81,14 @@ function selectView(focus = false) {
     closeNavigation();
     if (focus && user?.VaiTro === 1) $(`employee-${current}-title`).focus();
 }
+/** showGate: Hiển thị trạng thái kiểm tra phiên hoặc yêu cầu đăng nhập. */
 function showGate(title, message, { login = false, retry = false } = {}) {
     ordersUI.clear(); counterUI.clear(); returnsUI.clear(); chatUI.clear(); document.body.classList.remove('employee-authorized'); closeNavigation(); $('employee-menu-toggle').hidden = true;
     $('employee-workspace').hidden = true; $('employee-gate').hidden = false;
     $('employee-gate-title').textContent = title; $('employee-state').textContent = message;
     $('employee-gate-login').hidden = !login; $('employee-retry').hidden = !retry;
 }
+/** receive: Tiếp nhận sự kiện thay đổi dữ liệu hoặc phiên để đồng bộ trang. */
 function receive(next) {
     if (String(user?.MaNguoiDung) !== String(next?.MaNguoiDung)) { ordersUI.clear(); counterUI.clear(); returnsUI.clear(); chatUI.clear(); }
     version++; user = next || null;
@@ -101,13 +109,14 @@ function receive(next) {
     } else if (user) showGate('Khu vực dành cho nhân viên', 'Tài khoản hiện tại không có vai trò nhân viên. Bạn có thể đăng xuất và dùng tài khoản nhân viên để tiếp tục.');
     else showGate('Đăng nhập để bắt đầu công việc', 'Sử dụng tài khoản nhân viên đã được cấp để truy cập nhắn tin, xử lý đơn hàng và đổi trả.', { login: true });
 }
-const openAuth = setupAuthDialog(next => {
+const openAuth = setupAuthDialog(/** Callback: Cung cấp bước xử lý cho setupAuthDialog trong luồng hiện tại. */ next => {
     if (disposed) return;
     receive(next); $('employee-feedback').textContent = '';
     $('main').focus();
 });
-for (const id of ['employee-login', 'employee-gate-login']) $(id).addEventListener('click', event => openAuth(event.currentTarget));
+for (const id of ['employee-login', 'employee-gate-login']) $(id).addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ event => openAuth(event.currentTarget));
 
+/** load: Tải dữ liệu và cập nhật trạng thái cho khung điều hướng nhân viên. */
 async function load() {
     if (checking || signingOut || disposed || $('auth-dialog').open) return;
     const attempt = ++version; checking = true;
@@ -125,7 +134,7 @@ async function load() {
     } finally { checking = false; $('employee-retry').disabled = false; }
 }
 $('employee-retry').addEventListener('click', load);
-$('employee-logout').addEventListener('click', async () => {
+$('employee-logout').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ async () => {
     if (signingOut) return;
     signingOut = true; version++; $('employee-logout').disabled = true;
     try {
@@ -135,14 +144,14 @@ $('employee-logout').addEventListener('click', async () => {
     } catch (error) { if (!disposed) $('employee-feedback').textContent = authMessage(error); }
     finally { signingOut = false; $('employee-logout').disabled = false; }
 });
-account.addEventListener('keydown', event => { if (event.key === 'Escape' && account.open) { event.preventDefault(); account.open = false; trigger.focus(); } });
-$('employee-menu-toggle').addEventListener('click', () => { const open = document.body.classList.toggle('employee-nav-open'); $('employee-menu-toggle').setAttribute('aria-expanded', String(open)); });
-document.addEventListener('keydown', event => { if (event.key === 'Escape' && document.body.classList.contains('employee-nav-open')) { closeNavigation(); $('employee-menu-toggle').focus(); } });
-document.addEventListener('pointerdown', event => { if (!account.contains(event.target)) account.open = false; });
-document.addEventListener('focusin', event => { if (!account.contains(event.target)) account.open = false; });
-window.addEventListener('hashchange', () => selectView(true));
-window.addEventListener('auth-changed', event => { if (!disposed) receive(event.detail?.user); });
+account.addEventListener('keydown', /** Callback: Xử lý sự kiện «keydown» của phần tử. */ event => { if (event.key === 'Escape' && account.open) { event.preventDefault(); account.open = false; trigger.focus(); } });
+$('employee-menu-toggle').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { const open = document.body.classList.toggle('employee-nav-open'); $('employee-menu-toggle').setAttribute('aria-expanded', String(open)); });
+document.addEventListener('keydown', /** Callback: Xử lý sự kiện «keydown» của phần tử. */ event => { if (event.key === 'Escape' && document.body.classList.contains('employee-nav-open')) { closeNavigation(); $('employee-menu-toggle').focus(); } });
+document.addEventListener('pointerdown', /** Callback: Xử lý sự kiện «pointerdown» của phần tử. */ event => { if (!account.contains(event.target)) account.open = false; });
+document.addEventListener('focusin', /** Callback: Xử lý sự kiện «focusin» của phần tử. */ event => { if (!account.contains(event.target)) account.open = false; });
+window.addEventListener('hashchange', /** Callback: Xử lý sự kiện «hashchange» của phần tử. */ () => selectView(true));
+window.addEventListener('auth-changed', /** Callback: Xử lý sự kiện «auth-changed» của phần tử. */ event => { if (!disposed) receive(event.detail?.user); });
 window.addEventListener('focus', load);
-window.addEventListener('pagehide', () => { disposed = true; version++; clearTimeout(countTimer); clearTimeout(chatCountTimer); user = null; ordersUI.clear(); counterUI.clear(); returnsUI.clear(); chatUI.clear(); $('employee-workspace').hidden = true; account.hidden = true; account.open = false; });
-window.addEventListener('pageshow', event => { if (event.persisted) { disposed = false; checking = false; showGate('Đang kiểm tra tài khoản', 'Vui lòng chờ trong giây lát…'); load(); } });
+window.addEventListener('pagehide', /** Callback: Xử lý sự kiện «pagehide» của phần tử. */ () => { disposed = true; version++; clearTimeout(countTimer); clearTimeout(chatCountTimer); user = null; ordersUI.clear(); counterUI.clear(); returnsUI.clear(); chatUI.clear(); $('employee-workspace').hidden = true; account.hidden = true; account.open = false; });
+window.addEventListener('pageshow', /** Callback: Xử lý sự kiện «pageshow» của phần tử. */ event => { if (event.persisted) { disposed = false; checking = false; showGate('Đang kiểm tra tài khoản', 'Vui lòng chờ trong giây lát…'); load(); } });
 selectView(); load();

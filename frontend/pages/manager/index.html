@@ -1,5 +1,7 @@
 <!doctype html>
+<!-- Khung quản lý: dashboard, tài khoản, thuốc, lô, tồn kho và khuyến mãi. -->
 <html lang="vi">
+  <!-- Khai báo metadata, tài nguyên giao diện và các module JavaScript của trang. -->
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -27,12 +29,14 @@
     <link rel="stylesheet" href="../../css/pages/manager-stock.css" />
     <link rel="stylesheet" href="../../css/pages/manager-promotions.css" />
     <link rel="stylesheet" href="../../css/pages/manager-accounts.css" />
+    <!-- Nạp module manager.js để xử lý hành vi của trang. -->
     <script type="module" src="../../js/layouts/manager.js"></script>
   </head>
   <body class="manager-app">
     <a id="manager-skip" class="skip-link" href="#manager-main" hidden
       >Bỏ qua điều hướng</a
     >
+    <!-- Nội dung chính: manager-gate. -->
     <main id="manager-gate" class="manager-gate">
       <a
         class="manager-brand"
@@ -50,6 +54,7 @@
           ><span class="manager-brand__sub" translate="no">Pharmacy</span></span
         >
       </a>
+      <!-- Khu vực Đang kiểm tra phiên đăng nhập…. -->
       <section
         id="access-state"
         class="manager-state"
@@ -114,6 +119,7 @@
     </main>
 
     <div id="manager-shell" class="manager-shell" data-auth-background hidden>
+      <!-- Vùng phụ: Điều hướng quản lý. -->
       <aside
         id="manager-sidebar"
         class="manager-sidebar"
@@ -147,6 +153,7 @@
             <use href="../../assets/icons/manager-icons.svg#x"></use>
           </svg>
         </button>
+        <!-- Điều hướng: Các khu vực quản lý. -->
         <nav aria-label="Các khu vực quản lý">
           <ul>
             <li>
@@ -269,6 +276,7 @@
         hidden
       ></button>
       <div id="manager-workspace" class="manager-workspace">
+        <!-- Phần đầu trang hoặc khu vực nội dung. -->
         <header class="manager-header">
           <button
             id="open-sidebar"
@@ -282,6 +290,7 @@
               <use href="../../assets/icons/manager-icons.svg#menu"></use>
             </svg>
           </button>
+          <!-- Điều hướng: Đường dẫn trang. -->
           <nav class="manager-breadcrumb" aria-label="Đường dẫn trang">
             <ol>
               <li><a href="#overview">Quản lý nhà thuốc</a></li>
@@ -308,6 +317,7 @@
             </div>
           </details>
         </header>
+        <!-- Nội dung chính: manager-main. -->
         <main id="manager-main" class="manager-main" tabindex="-1">
           <div class="manager-page-header">
             <div>
@@ -343,6 +353,7 @@
               >
             </div>
           </div>
+          <!-- Khu vực Tổng quan khu vực quản lý. -->
           <section id="overview-content" aria-label="Tổng quan khu vực quản lý">
             <div class="dashboard-toolbar">
               <div>
@@ -364,6 +375,7 @@
                 Làm mới dữ liệu
               </button>
             </div>
+            <!-- Khu vực Các chỉ số tổng quan. -->
             <section
               class="dashboard-metrics"
               aria-label="Các chỉ số tổng quan"
@@ -421,11 +433,13 @@
               </button>
             </div>
             <div class="dashboard-body">
+              <!-- Khu vực Nhịp doanh thu. -->
               <section
                 class="dashboard-panel dashboard-revenue"
                 data-dashboard-panel="revenue"
                 aria-labelledby="revenue-title"
               >
+                <!-- Phần đầu trang hoặc khu vực nội dung. -->
                 <header class="dashboard-panel__header">
                   <div>
                     <h2 id="revenue-title">Nhịp doanh thu</h2>
@@ -452,11 +466,13 @@
                   Chỉ ghi nhận đơn hoàn thành và đã thanh toán, sau giảm giá.
                 </p>
               </section>
+              <!-- Khu vực Đơn hàng gần đây. -->
               <section
                 class="dashboard-panel dashboard-orders"
                 data-dashboard-panel="orders"
                 aria-labelledby="orders-title"
               >
+                <!-- Phần đầu trang hoặc khu vực nội dung. -->
                 <header class="dashboard-panel__header">
                   <div>
                     <h2 id="orders-title">Đơn hàng gần đây</h2>
@@ -499,15 +515,18 @@
                   </table>
                 </div>
               </section>
+              <!-- Vùng phụ: Các cảnh báo hiện tại. -->
               <aside
                 class="dashboard-alerts"
                 aria-label="Các cảnh báo hiện tại"
               >
+                <!-- Khu vực Thuốc tồn kho thấp. -->
                 <section
                   class="dashboard-panel"
                   data-dashboard-panel="low-stock"
                   aria-labelledby="low-stock-title"
                 >
+                  <!-- Phần đầu trang hoặc khu vực nội dung. -->
                   <header class="dashboard-panel__header">
                     <div>
                       <h2 id="low-stock-title">Thuốc tồn kho thấp</h2>
@@ -542,11 +561,13 @@
                     Số lượng theo đơn vị nhỏ nhất; gồm thuốc chưa có lô.
                   </p>
                 </section>
+                <!-- Khu vực Lô sắp hết hạn. -->
                 <section
                   class="dashboard-panel"
                   data-dashboard-panel="expiring"
                   aria-labelledby="expiring-title"
                 >
+                  <!-- Phần đầu trang hoặc khu vực nội dung. -->
                   <header class="dashboard-panel__header">
                     <div>
                       <h2 id="expiring-title">Lô sắp hết hạn</h2>
@@ -643,6 +664,7 @@
                 Thử tải thống kê lại
               </button>
             </section>
+            <!-- Biểu mẫu accounts-filters: các trường nhập và nút gửi dữ liệu. -->
             <form
               id="accounts-filters"
               class="accounts-filters"
@@ -695,11 +717,13 @@
               role="status"
               hidden
             ></p>
+            <!-- Khu vực Danh bạ nội bộ. -->
             <section
               id="accounts-list"
               class="categories-surface"
               aria-labelledby="accounts-list-title"
             >
+              <!-- Phần đầu trang hoặc khu vực nội dung. -->
               <header class="categories-list-header">
                 <div>
                   <h2 id="accounts-list-title" tabindex="-1">Danh sách tài khoản</h2>
@@ -759,8 +783,10 @@
                   <tbody id="accounts-body"></tbody>
                 </table>
               </div>
+              <!-- Phần cuối trang hoặc khu vực nội dung. -->
               <footer class="categories-pagination">
                 <p id="accounts-page" role="status"></p>
+                <!-- Điều hướng: Phân trang tài khoản. -->
                 <nav aria-label="Phân trang tài khoản">
                   <button
                     id="accounts-prev"
@@ -780,12 +806,14 @@
                 </nav>
               </footer>
             </section>
+            <!-- Hộp thoại Tài khoản nội bộ: nội dung chỉ mở khi người dùng thực hiện thao tác tương ứng. -->
             <dialog
               id="account-dialog"
               class="category-dialog accounts-dialog"
               aria-labelledby="account-dialog-title"
               aria-describedby="account-dialog-context"
             >
+              <!-- Phần đầu trang hoặc khu vực nội dung. -->
               <header class="category-dialog__header">
                 <h2 id="account-dialog-title">Tài khoản</h2>
                 <button
@@ -802,6 +830,7 @@
                 class="stock-dialog-note"
                 role="status"
               ></p>
+              <!-- Biểu mẫu xem, tạo hoặc chỉnh sửa tài khoản. -->
               <form id="account-form" novalidate>
                 <div
                   id="account-fields"
@@ -816,6 +845,7 @@
                   Tài khoản đăng nhập bằng số điện thoại và mã OTP. Không cần
                   tạo mật khẩu.
                 </p>
+                <!-- Phần cuối trang hoặc khu vực nội dung. -->
                 <footer class="category-dialog__footer">
                   <button
                     id="account-dialog-cancel"
@@ -879,6 +909,7 @@
               ></p>
             </dialog>
           </section>
+          <!-- Khu vực Quản lý chương trình khuyến mãi. -->
           <section
             id="promotions-content"
             aria-label="Quản lý chương trình khuyến mãi"
@@ -892,6 +923,7 @@
             ></p>
             <div id="promotions-list-view">
               <div class="promotions-toolbar">
+                <!-- Biểu mẫu promotions-filters: các trường nhập và nút gửi dữ liệu. -->
                 <form
                   id="promotions-filters"
                   class="promotions-filters"
@@ -928,10 +960,12 @@
                 Tìm kiếm và lọc trên toàn bộ chương trình sau khi tải đủ dữ
                 liệu.
               </p>
+              <!-- Khu vực Lịch chương trình. -->
               <section
                 class="categories-surface"
                 aria-labelledby="promotions-list-title"
               >
+                <!-- Phần đầu trang hoặc khu vực nội dung. -->
                 <header class="categories-list-header">
                   <div>
                     <h2 id="promotions-list-title" tabindex="-1">
@@ -988,8 +1022,10 @@
                     <tbody id="promotions-body"></tbody>
                   </table>
                 </div>
+                <!-- Phần cuối trang hoặc khu vực nội dung. -->
                 <footer class="categories-pagination">
                   <p id="promotions-page" role="status"></p>
+                  <!-- Điều hướng: Phân trang chương trình. -->
                   <nav aria-label="Phân trang chương trình">
                     <button
                       id="promotions-prev"
@@ -1039,6 +1075,7 @@
               >
                 Thử tải chi tiết lại
               </button>
+              <!-- Khu vực Thông tin chương trình. -->
               <section
                 id="promotion-identity"
                 class="promotion-identity"
@@ -1058,17 +1095,20 @@
                   Thêm thuốc vào chương trình
                 </button>
               </div>
+              <!-- Khu vực promotion-items-table. -->
               <section
                 id="promotion-items-table"
                 class="categories-surface"
               ></section>
             </div>
+            <!-- Hộp thoại Chương trình khuyến mãi: nội dung chỉ mở khi người dùng thực hiện thao tác tương ứng. -->
             <dialog
               id="promotion-dialog"
               class="category-dialog promotion-dialog"
               aria-labelledby="promotion-dialog-title"
               aria-describedby="promotion-dialog-context"
             >
+              <!-- Phần đầu trang hoặc khu vực nội dung. -->
               <header class="category-dialog__header">
                 <h2 id="promotion-dialog-title">Chương trình khuyến mãi</h2>
                 <button
@@ -1085,6 +1125,7 @@
                 class="stock-dialog-note"
                 role="status"
               ></p>
+              <!-- Biểu mẫu cấu hình chương trình hoặc thuốc khuyến mãi. -->
               <form id="promotion-form" novalidate>
                 <div
                   id="promotion-program-fields"
@@ -1179,6 +1220,7 @@
                     ></p>
                   </div>
                 </div>
+                <!-- Phần cuối trang hoặc khu vực nội dung. -->
                 <footer class="category-dialog__footer">
                   <button
                     id="promotion-dialog-cancel"
@@ -1222,7 +1264,9 @@
               ></p>
             </dialog>
           </section>
+          <!-- Khu vực Quản lý lô thuốc. -->
           <section id="batches-content" aria-label="Quản lý lô thuốc" hidden>
+            <!-- Khu vực Chọn thuốc để quản lý lô. -->
             <section
               class="categories-surface stock-picker"
               aria-labelledby="batch-picker-title"
@@ -1271,13 +1315,16 @@
               role="status"
               hidden
             ></p>
+            <!-- Khu vực batch-table. -->
             <section id="batch-table" class="categories-surface"></section>
+            <!-- Hộp thoại Thông tin lô thuốc: nội dung chỉ mở khi người dùng thực hiện thao tác tương ứng. -->
             <dialog
               id="batch-dialog"
               class="category-dialog stock-dialog"
               aria-labelledby="batch-dialog-title"
               aria-describedby="batch-dialog-context"
             >
+              <!-- Phần đầu trang hoặc khu vực nội dung. -->
               <header class="category-dialog__header">
                 <h2 id="batch-dialog-title">Thông tin lô thuốc</h2>
                 <button
@@ -1294,6 +1341,7 @@
                 class="stock-dialog-note"
                 role="status"
               ></p>
+              <!-- Biểu mẫu thông tin lô thuốc. -->
               <form id="batch-form" novalidate>
                 <div
                   id="batch-fields"
@@ -1303,6 +1351,7 @@
                   Số lượng tồn do hệ thống quản lý. Khi sửa, lượng nhập và lượng
                   tồn được giữ nguyên.
                 </p>
+                <!-- Phần cuối trang hoặc khu vực nội dung. -->
                 <footer class="category-dialog__footer">
                   <button
                     id="batch-cancel"
@@ -1351,6 +1400,7 @@
               ></p>
             </dialog>
           </section>
+          <!-- Khu vực Theo dõi tồn kho và hạn sử dụng. -->
           <section
             id="inventory-content"
             aria-label="Theo dõi tồn kho và hạn sử dụng"
@@ -1360,6 +1410,7 @@
               Tồn vật lý gồm tất cả lô, kể cả lô đã hết hạn; không phải số lượng
               có thể bán. Số lượng theo đơn vị nhỏ nhất của thuốc.
             </p>
+            <!-- Điều hướng: Các bảng tồn kho. -->
             <nav class="stock-jump-links" aria-label="Các bảng tồn kho">
               <button
                 type="button"
@@ -1381,19 +1432,23 @@
                 Hạn sử dụng
               </button>
             </nav>
+            <!-- Khu vực inventory-summary. -->
             <section
               id="inventory-summary"
               class="categories-surface stock-section"
             ></section>
+            <!-- Khu vực inventory-low. -->
             <section
               id="inventory-low"
               class="categories-surface stock-section"
             ></section>
+            <!-- Khu vực Theo dõi hạn sử dụng. -->
             <section
               class="stock-expiry-settings"
               aria-labelledby="inventory-expiry-settings-title"
             >
               <h2 id="inventory-expiry-settings-title">Theo dõi hạn sử dụng</h2>
+              <!-- Biểu mẫu inventory-expiry-form: các trường nhập và nút gửi dữ liệu. -->
               <form
                 id="inventory-expiry-form"
                 class="stock-picker-form"
@@ -1435,11 +1490,13 @@
               ></p>
               <p id="inventory-as-of" class="products-note" role="status"></p>
             </section>
+            <!-- Khu vực inventory-expiry. -->
             <section
               id="inventory-expiry"
               class="categories-surface stock-section"
             ></section>
           </section>
+          <!-- Khu vực Đơn vị tính và giá bán. -->
           <section
             id="units-content"
             aria-label="Đơn vị tính và giá bán"
@@ -1452,6 +1509,7 @@
               hidden
             ></p>
             <div class="units-layout">
+              <!-- Khu vực Chọn thuốc. -->
               <section
                 class="units-picker categories-surface"
                 aria-labelledby="units-picker-title"
@@ -1474,11 +1532,13 @@
                   </div>
                 </form>
               </section>
+              <!-- Khu vực Bảng đơn vị giá bán. -->
               <section
                 id="units-workspace"
                 class="categories-surface"
                 aria-labelledby="units-title"
               >
+                <!-- Phần đầu trang hoặc khu vực nội dung. -->
                 <header class="categories-list-header">
                   <div>
                     <h2 id="units-title" tabindex="-1">
@@ -1546,8 +1606,10 @@
                     <tbody id="units-body"></tbody>
                   </table>
                 </div>
+                <!-- Phần cuối trang hoặc khu vực nội dung. -->
                 <footer class="categories-pagination">
                   <p id="units-page" role="status"></p>
+                  <!-- Điều hướng: Phân trang đơn vị giá. -->
                   <nav aria-label="Phân trang đơn vị giá">
                     <button
                       id="units-prev"
@@ -1568,12 +1630,14 @@
                 </footer>
               </section>
             </div>
+            <!-- Hộp thoại Thêm đơn vị bán: nội dung chỉ mở khi người dùng thực hiện thao tác tương ứng. -->
             <dialog
               id="unit-dialog"
               class="category-dialog"
               aria-labelledby="unit-dialog-title"
               aria-describedby="unit-dialog-context"
             >
+              <!-- Phần đầu trang hoặc khu vực nội dung. -->
               <header class="category-dialog__header">
                 <h2 id="unit-dialog-title">Thêm đơn vị bán</h2>
                 <button
@@ -1591,6 +1655,7 @@
                 class="units-dialog-context"
                 role="status"
               ></p>
+              <!-- Biểu mẫu đơn vị tính, quy đổi và giá bán. -->
               <form id="unit-form" novalidate>
                 <div class="category-dialog__body units-fields">
                   <div>
@@ -1644,6 +1709,7 @@
                     ></p>
                   </div>
                 </div>
+                <!-- Phần cuối trang hoặc khu vực nội dung. -->
                 <footer class="category-dialog__footer">
                   <button
                     id="unit-cancel"
@@ -1672,6 +1738,7 @@
                     không thể xóa.
                   </p>
                 </div>
+                <!-- Phần cuối trang hoặc khu vực nội dung. -->
                 <footer class="category-dialog__footer">
                   <button
                     id="unit-delete-cancel"
@@ -1697,12 +1764,14 @@
               ></p>
             </dialog>
           </section>
+          <!-- Khu vực Quản lý danh mục thuốc. -->
           <section
             id="categories-content"
             aria-label="Quản lý danh mục thuốc"
             hidden
           >
             <div class="categories-toolbar">
+              <!-- Biểu mẫu categories-search-form: các trường nhập và nút gửi dữ liệu. -->
               <form
                 id="categories-search-form"
                 class="categories-search"
@@ -1747,10 +1816,12 @@
               role="status"
               hidden
             ></p>
+            <!-- Khu vực Danh sách danh mục. -->
             <section
               class="categories-surface"
               aria-labelledby="categories-list-title"
             >
+              <!-- Phần đầu trang hoặc khu vực nội dung. -->
               <header class="categories-list-header">
                 <div>
                   <h2 id="categories-list-title" tabindex="-1">
@@ -1798,8 +1869,10 @@
                   <tbody id="categories-body"></tbody>
                 </table>
               </div>
+              <!-- Phần cuối trang hoặc khu vực nội dung. -->
               <footer class="categories-pagination">
                 <p id="categories-page-status" role="status"></p>
+                <!-- Điều hướng: Phân trang danh mục. -->
                 <nav aria-label="Phân trang danh mục">
                   <button
                     id="categories-prev"
@@ -1819,11 +1892,13 @@
                 </nav>
               </footer>
             </section>
+            <!-- Hộp thoại Thêm danh mục thuốc: nội dung chỉ mở khi người dùng thực hiện thao tác tương ứng. -->
             <dialog
               id="category-dialog"
               class="category-dialog"
               aria-labelledby="category-dialog-title"
             >
+              <!-- Phần đầu trang hoặc khu vực nội dung. -->
               <header class="category-dialog__header">
                 <div>
                   <p class="manager-eyebrow">Danh mục thuốc</p>
@@ -1840,6 +1915,7 @@
                   </svg>
                 </button>
               </header>
+              <!-- Biểu mẫu danh mục thuốc. -->
               <form id="category-form" novalidate>
                 <div class="category-dialog__body">
                   <p id="category-detail-status" role="status" hidden></p>
@@ -1882,6 +1958,7 @@
                     role="alert"
                   ></p>
                 </div>
+                <!-- Phần cuối trang hoặc khu vực nội dung. -->
                 <footer class="category-dialog__footer">
                   <button
                     id="category-cancel"
@@ -1900,6 +1977,7 @@
               </form>
             </dialog>
           </section>
+          <!-- Khu vực Quản lý thuốc. -->
           <section id="products-content" aria-label="Quản lý thuốc" hidden>
             <p
               id="products-feedback"
@@ -1908,6 +1986,7 @@
               hidden
             ></p>
             <div id="products-list">
+              <!-- Biểu mẫu products-filters: các trường nhập và nút gửi dữ liệu. -->
               <form
                 id="products-filters"
                 class="products-filters"
@@ -1982,10 +2061,12 @@
               >
                 Tải lại danh mục
               </button>
+              <!-- Khu vực Hồ sơ thuốc. -->
               <section
                 class="categories-surface"
                 aria-labelledby="products-list-title"
               >
+                <!-- Phần đầu trang hoặc khu vực nội dung. -->
                 <header class="categories-list-header">
                   <div>
                     <h2 id="products-list-title" tabindex="-1">Hồ sơ thuốc</h2>
@@ -2040,6 +2121,7 @@
                     <tbody id="products-body"></tbody>
                   </table>
                 </div>
+                <!-- Phần cuối trang hoặc khu vực nội dung. -->
                 <footer class="categories-pagination">
                   <div class="categories-page-size">
                     <label for="products-per-page">Số mục / trang</label
@@ -2050,6 +2132,7 @@
                     </select>
                   </div>
                   <p id="products-page-status" role="status"></p>
+                  <!-- Điều hướng: Phân trang thuốc. -->
                   <nav aria-label="Phân trang thuốc">
                     <button
                       id="products-prev"
@@ -2070,11 +2153,13 @@
                 </footer>
               </section>
             </div>
+            <!-- Khu vực Hồ sơ thuốc. -->
             <section
               id="product-workspace"
               aria-labelledby="product-workspace-title"
               hidden
             >
+              <!-- Phần đầu trang hoặc khu vực nội dung. -->
               <header class="product-workspace-header">
                 <div>
                   <button
@@ -2110,6 +2195,7 @@
               >
                 Thử tải lại
               </button>
+              <!-- Biểu mẫu thông tin và hình ảnh thuốc. -->
               <form id="product-form" novalidate hidden>
                 <p
                   id="product-form-error"
@@ -2118,6 +2204,7 @@
                 ></p>
                 <div class="product-editor-layout">
                   <div id="product-field-groups"></div>
+                  <!-- Vùng phụ: Hình ảnh thuốc. -->
                   <aside
                     class="product-image-panel"
                     aria-labelledby="product-image-title"
@@ -2189,6 +2276,7 @@
                     </p>
                   </aside>
                 </div>
+                <!-- Phần cuối trang hoặc khu vực nội dung. -->
                 <footer class="product-form-footer">
                   <p class="products-note">Các trường có dấu * là bắt buộc.</p>
                   <div>
@@ -2210,11 +2298,13 @@
               </form>
               <article id="product-details" hidden></article>
             </section>
+            <!-- Hộp thoại Xóa thuốc?: nội dung chỉ mở khi người dùng thực hiện thao tác tương ứng. -->
             <dialog
               id="product-delete-dialog"
               class="category-dialog"
               aria-labelledby="product-delete-title"
             >
+              <!-- Phần đầu trang hoặc khu vực nội dung. -->
               <header class="category-dialog__header">
                 <h2 id="product-delete-title">Xóa thuốc?</h2>
                 <button
@@ -2244,6 +2334,7 @@
                   role="alert"
                 ></p>
               </div>
+              <!-- Phần cuối trang hoặc khu vực nội dung. -->
               <footer class="category-dialog__footer">
                 <button
                   id="product-delete-cancel"
@@ -2262,6 +2353,7 @@
               </footer>
             </dialog>
           </section>
+          <!-- Khu vực module-content. -->
           <section
             id="module-content"
             class="manager-placeholder"
@@ -2290,6 +2382,7 @@
               >
             </div>
           </section>
+          <!-- Phần cuối trang hoặc khu vực nội dung. -->
           <footer class="manager-footer">
             <span>Lan Yến Pharmacy · Quản lý nhà thuốc</span
             ><span>Chính xác trong từng thông tin.</span>
@@ -2304,6 +2397,7 @@
       aria-live="polite"
     ></p>
     <div id="auth-backdrop" hidden aria-hidden="true"></div>
+    <!-- Hộp thoại Đăng nhập cùng Lan Yến: nội dung chỉ mở khi người dùng thực hiện thao tác tương ứng. -->
     <dialog
       id="auth-dialog"
       aria-modal="true"
@@ -2330,6 +2424,7 @@
         role="status"
         aria-live="polite"
       ></p>
+      <!-- Biểu mẫu nhập số điện thoại để yêu cầu OTP. -->
       <form id="phone-form" novalidate>
         <label for="phone">Số điện thoại</label>
         <input
@@ -2345,6 +2440,7 @@
         <p id="phone-error" class="field-error" aria-live="polite"></p>
         <button type="submit" class="button button-primary">Gửi mã OTP</button>
       </form>
+      <!-- Biểu mẫu xác minh OTP và gửi lại mã. -->
       <form id="otp-form" hidden novalidate>
         <label for="otp">Mã OTP gồm 6 chữ số</label>
         <div class="otp-digits" role="group" aria-label="Mã OTP gồm 6 chữ số">
@@ -2436,6 +2532,7 @@
           </button>
         </div>
       </form>
+      <!-- Biểu mẫu bổ sung tên để hoàn tất hồ sơ sau xác minh. -->
       <form id="profile-form" hidden novalidate>
         <label for="full-name">Họ và tên</label>
         <input

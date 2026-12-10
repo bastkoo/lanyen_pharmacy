@@ -1,3 +1,4 @@
+// employee_home_screen.dart — Tổng quan công việc, chỉ số và đơn chờ xử lý của nhân viên.
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -5,7 +6,10 @@ import '../../models/employee_order.dart';
 
 export '../../models/employee_order.dart' show EmployeeOrderPreview;
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Tổng quan công việc, chỉ số và đơn chờ xử lý của nhân viên; giữ nguyên các slot và chú thích màu hiện có.
 class EmployeeHomeColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   EmployeeHomeColors._();
   // Lời chào và tiêu đề khu vực.
   static const heading = AppColors.textPrimary;
@@ -57,15 +61,19 @@ class EmployeeHomeColors {
 
 // Dữ liệu trình bày của giao diện nhân viên, chưa ánh xạ một API mới.
 // null là chưa có dữ liệu; không dùng 0 để giả định số liệu máy chủ.
+/// Lớp EmployeeHomeData phục vụ tổng quan công việc, chỉ số và đơn chờ xử lý của nhân viên.
 class EmployeeHomeData {
+  /// Khởi tạo EmployeeHomeData với các dữ liệu và phụ thuộc được truyền vào.
   const EmployeeHomeData({
     this.pendingOrderCount,
     this.incomingMessageCount,
     this.orders,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final int? pendingOrderCount, incomingMessageCount;
   final List<EmployeeOrderPreview>? orders;
 
+  /// waitingOrders: Lấy các đơn chờ xử lý để hiển thị trên tổng quan nhân viên.
   List<EmployeeOrderPreview>? get waitingOrders {
     if (orders == null) return null;
     // Chỉ trạng thái 1 do người dùng chỉ định; không suy diễn trạng thái khác.
@@ -75,7 +83,9 @@ class EmployeeHomeData {
   }
 }
 
+/// Thành phần EmployeeHomeScreen dùng cho tổng quan công việc, chỉ số và đơn chờ xử lý của nhân viên.
 class EmployeeHomeScreen extends StatelessWidget {
+  /// Khởi tạo EmployeeHomeScreen với các dữ liệu và phụ thuộc được truyền vào.
   const EmployeeHomeScreen({
     super.key,
     required this.userName,
@@ -86,12 +96,15 @@ class EmployeeHomeScreen extends StatelessWidget {
     this.error,
     this.onRefresh,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String userName;
   final EmployeeHomeData data;
   final VoidCallback onOrders, onMessages;
   final bool loading;
   final String? error;
   final Future<void> Function()? onRefresh;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Tổng quan công việc, chỉ số và đơn chờ xử lý của nhân viên.
   @override
   Widget build(BuildContext context) => RefreshIndicator(
     color: AppColors.resolve(context, EmployeeHomeColors.readProgress),
@@ -279,7 +292,9 @@ class EmployeeHomeScreen extends StatelessWidget {
   );
 }
 
+/// Thành phần _WorkMetric dùng cho tổng quan công việc, chỉ số và đơn chờ xử lý của nhân viên.
 class _WorkMetric extends StatelessWidget {
+  /// Khởi tạo _WorkMetric với các dữ liệu và phụ thuộc được truyền vào.
   const _WorkMetric({
     required this.label,
     required this.count,
@@ -287,11 +302,14 @@ class _WorkMetric extends StatelessWidget {
     required this.isOrders,
     required this.onTap,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String label;
   final int? count;
   final IconData icon;
   final bool isOrders;
   final VoidCallback onTap;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Tổng quan công việc, chỉ số và đơn chờ xử lý của nhân viên.
   @override
   Widget build(BuildContext context) => Material(
     color: AppColors.resolve(
@@ -368,16 +386,21 @@ class _WorkMetric extends StatelessWidget {
 }
 
 // Trang chủ lấy tối đa 5 đơn mới nhất; mục Xử lý đơn dùng toàn bộ danh sách được cấp.
+/// Thành phần EmployeePendingOrders dùng cho tổng quan công việc, chỉ số và đơn chờ xử lý của nhân viên.
 class EmployeePendingOrders extends StatelessWidget {
+  /// Khởi tạo EmployeePendingOrders với các dữ liệu và phụ thuộc được truyền vào.
   const EmployeePendingOrders({
     super.key,
     required this.data,
     this.preview = false,
     this.onViewAll,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final EmployeeHomeData data;
   final bool preview;
   final VoidCallback? onViewAll;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Tổng quan công việc, chỉ số và đơn chờ xử lý của nhân viên.
   @override
   Widget build(BuildContext context) {
     final waiting = data.waitingOrders;
@@ -508,9 +531,14 @@ class EmployeePendingOrders extends StatelessWidget {
   }
 }
 
+/// Thành phần _WaitingOrderRow dùng cho tổng quan công việc, chỉ số và đơn chờ xử lý của nhân viên.
 class _WaitingOrderRow extends StatelessWidget {
+  /// Khởi tạo _WaitingOrderRow với các dữ liệu và phụ thuộc được truyền vào.
   const _WaitingOrderRow({required this.order});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final EmployeeOrderPreview order;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Tổng quan công việc, chỉ số và đơn chờ xử lý của nhân viên.
   @override
   Widget build(BuildContext context) {
     return Padding(

@@ -1,3 +1,4 @@
+"""Thực hiện nghiệp vụ và phối hợp các thành phần liên quan cho đăng nhập, OTP và phiên người dùng."""
 
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -7,6 +8,7 @@ from app.services.otp_service import AuthError
 
 
 def check_user(user):
+    """Kiểm tra tài khoản có tồn tại và được phép hoạt động."""
     if user is None:
         raise AuthError('UNAUTHENTICATED', 401)
     if user.TrangThai:
@@ -17,6 +19,7 @@ def check_user(user):
 
 
 def login_phone(phone, ho_ten=None):
+    """Tìm hoặc tạo tài khoản đăng nhập theo số điện thoại đã xác minh."""
     try:
         user = users.find_by_phone(phone)
         if user is None:
@@ -30,6 +33,7 @@ def login_phone(phone, ho_ten=None):
 
 
 def current_user(user_id):
+    """Lấy người dùng hiện tại và kiểm tra trạng thái tài khoản."""
     try:
         return check_user(users.find_by_id(user_id))
     except SQLAlchemyError:
@@ -38,6 +42,7 @@ def current_user(user_id):
 
 
 def update_profile(user_id, data):
+    """Kiểm tra và cập nhật thông tin hồ sơ người dùng."""
     from app.schemas.auth_schema import UserSchema
     from app.services.cloudinary_service import AVATAR_FOLDER, validate_product_image_url
     from app.utils.image_validator import ImageError

@@ -1,3 +1,4 @@
+// employee_counter_screen.dart — Giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán.
 import 'package:flutter/material.dart';
 
 import 'dart:async';
@@ -11,7 +12,10 @@ import '../auth/auth_controller.dart';
 import '../account/account_widgets.dart';
 import 'employee_counter_controller.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán; giữ nguyên các slot và chú thích màu hiện có.
 class CounterColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   CounterColors._();
   // Nền không gian bán hàng tại quầy.
   static const background = AppColors.background;
@@ -53,10 +57,13 @@ class CounterColors {
   static const paymentTotalValue = AppColors.primaryDark;
 }
 
+/// _c: Ánh xạ slot màu màn hình theo Theme hiện tại.
 Color _c(BuildContext context, Color color) =>
     AppColors.resolve(context, color);
 
+/// Thành phần EmployeeCounterScreen dùng cho giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán.
 class EmployeeCounterScreen extends StatefulWidget {
+  /// Khởi tạo EmployeeCounterScreen với các dữ liệu và phụ thuộc được truyền vào.
   const EmployeeCounterScreen({
     super.key,
     required this.auth,
@@ -64,21 +71,28 @@ class EmployeeCounterScreen extends StatefulWidget {
     this.onExit,
     this.openPayment,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final VoidCallback? onExit;
   final Future<bool> Function(Uri)? openPayment;
   final AuthController auth;
   final EmployeeCounterController? controller;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<EmployeeCounterScreen> createState() => _EmployeeCounterScreenState();
 }
 
+/// Trạng thái và vòng đời của widget EmployeeCounterScreen.
 class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
     with WidgetsBindingObserver {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late final EmployeeCounterController controller;
   final phone = TextEditingController();
   final search = TextEditingController();
   String? inputError;
   Timer? paymentWatch;
+
+  /// editPhone: Quay về bước khách hàng để kiểm tra và sửa số điện thoại.
   void editPhone() {
     final value = controller.customer?.phone ?? phone.text;
     phone.text = value.startsWith('+84') ? '0${value.substring(3)}' : value;
@@ -86,6 +100,8 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
     controller.changeCustomer();
   }
 
+  // ==================== VÒNG ĐỜI ====================
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
@@ -97,6 +113,7 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
     );
   }
 
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     paymentWatch?.cancel();
@@ -107,6 +124,7 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
     super.dispose();
   }
 
+  /// syncPayment: Đọc lại trạng thái đơn khi quay về từ cổng thanh toán.
   void syncPayment() {
     if (controller.active &&
         !controller.busy &&
@@ -116,11 +134,13 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
     }
   }
 
+  /// didChangeAppLifecycleState: Xử lý đổi vòng đời ứng dụng để dừng hoặc làm mới dữ liệu phù hợp.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) syncPayment();
   }
 
+  /// openQr: Mở liên kết QR theo cách điều hướng hiện có của nền tảng.
   Future<void> openQr() async {
     await controller.preparePayment();
     final uri = controller.payment;
@@ -151,6 +171,7 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
     }
   }
 
+  /// newOrder: Đặt lại bản nháp để bắt đầu đơn tại quầy mới.
   Future<void> newOrder() async {
     if (controller.busy ||
         controller.submitted != null && controller.order == null) {
@@ -198,6 +219,7 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
     setState(() => inputError = null);
   }
 
+  /// create: Tạo đơn hoặc chương trình theo dữ liệu đã được xác nhận.
   Future<void> create() async {
     final yes = await showDialog<bool>(
       context: context,
@@ -273,11 +295,13 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
     }
   }
 
+  /// checkout: Chuyển tới thanh toán theo lựa chọn thuốc hiện tại.
   void checkout() {
     controller.go(2);
     controller.pricing();
   }
 
+  /// openCart: Mở sheet danh sách thuốc đã chọn.
   void openCart() {
     showModalBottomSheet<void>(
       context: context,
@@ -351,6 +375,8 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
     );
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
@@ -560,6 +586,7 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
     },
   );
 
+  /// customer: Dựng bước xác định khách hàng và thông tin xu.
   List<Widget> customer(BuildContext context) {
     final state = controller;
     final customer = state.customer;
@@ -668,6 +695,7 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
     ];
   }
 
+  /// products: Mở danh sách thuốc hoặc dựng vùng chọn thuốc của chức năng.
   List<Widget> products(BuildContext context) {
     final state = controller;
     return [
@@ -719,6 +747,7 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
     ];
   }
 
+  /// cart: Mở giỏ thuốc hoặc dựng danh sách thuốc đã chọn theo chức năng.
   List<Widget> cart(BuildContext context) => [
     for (final line in controller.cart)
       Padding(
@@ -730,6 +759,8 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
         ),
       ),
   ];
+
+  /// payment: Dựng bước thanh toán hoặc chuẩn bị liên kết thanh toán của đơn.
   List<Widget> payment(BuildContext context) {
     final state = controller;
     final quote = state.quote;
@@ -878,6 +909,7 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
     ];
   }
 
+  /// cancelOrder: Yêu cầu hủy đơn và cập nhật lại trạng thái liên quan.
   Future<void> cancelOrder() async {
     final order = controller.order;
     if (order == null ||
@@ -922,6 +954,7 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
     if (confirmed == true && mounted) await controller.cancel();
   }
 
+  /// result: Dựng kết quả đơn tại quầy sau khi tạo hoặc thanh toán.
   List<Widget> result(BuildContext context) {
     final state = controller;
     final order = state.order!;
@@ -1120,9 +1153,14 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
   }
 }
 
+/// Ảnh thuốc trong giỏ hoặc danh sách đã chọn.
 class _CartImage extends StatelessWidget {
+  /// Khởi tạo _CartImage với các dữ liệu và phụ thuộc được truyền vào.
   const _CartImage({required this.product});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CatalogProduct product;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Ảnh thuốc trong giỏ hoặc danh sách đã chọn.
   @override
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(12),
@@ -1150,22 +1188,31 @@ class _CartImage extends StatelessWidget {
 }
 
 // Thẻ nhỏ phục vụ chọn nhanh: ảnh và tên cùng hàng, chỉ một quy cách được chọn.
+/// Thành phần _DrugCard dùng cho giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán.
 class _DrugCard extends StatefulWidget {
+  /// Khởi tạo _DrugCard với các dữ liệu và phụ thuộc được truyền vào.
   const _DrugCard({
     super.key,
     required this.product,
     required this.enabled,
     required this.onAdd,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CatalogProduct product;
   final bool enabled;
   final ValueChanged<CatalogPrice> onAdd;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<_DrugCard> createState() => _DrugCardState();
 }
 
+/// Trạng thái và vòng đời của widget DrugCard.
 class _DrugCardState extends State<_DrugCard> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   int? selectedId;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán.
   @override
   Widget build(BuildContext context) {
     final units = widget.product.prices;
@@ -1242,10 +1289,15 @@ class _DrugCardState extends State<_DrugCard> {
   }
 }
 
+/// Thành phần _CompactProduct dùng cho giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán.
 class _CompactProduct extends StatelessWidget {
+  /// Khởi tạo _CompactProduct với các dữ liệu và phụ thuộc được truyền vào.
   const _CompactProduct({required this.product, this.subtitle});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CatalogProduct product;
   final String? subtitle;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán.
   @override
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1276,15 +1328,20 @@ class _CompactProduct extends StatelessWidget {
   );
 }
 
+/// Thành phần _SelectedLine dùng cho giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán.
 class _SelectedLine extends StatelessWidget {
+  /// Khởi tạo _SelectedLine với các dữ liệu và phụ thuộc được truyền vào.
   const _SelectedLine({
     required this.line,
     required this.enabled,
     required this.onQuantity,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CounterSelection line;
   final bool enabled;
   final ValueChanged<int> onQuantity;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán.
   @override
   Widget build(BuildContext context) => _CompactPanel(
     child: Column(
@@ -1335,9 +1392,14 @@ class _SelectedLine extends StatelessWidget {
   );
 }
 
+/// Thành phần _CompactPanel dùng cho giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán.
 class _CompactPanel extends StatelessWidget {
+  /// Khởi tạo _CompactPanel với các dữ liệu và phụ thuộc được truyền vào.
   const _CompactPanel({required this.child});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final Widget child;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán.
   @override
   Widget build(BuildContext context) => Material(
     color: _c(context, CounterColors.panel),
@@ -1349,16 +1411,21 @@ class _CompactPanel extends StatelessWidget {
   );
 }
 
+/// Thành phần _CustomerIdentity dùng cho giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán.
 class _CustomerIdentity extends StatelessWidget {
+  /// Khởi tạo _CustomerIdentity với các dữ liệu và phụ thuộc được truyền vào.
   const _CustomerIdentity({
     required this.name,
     required this.phone,
     this.compact = false,
     this.avatar,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String name, phone;
   final bool compact;
   final String? avatar;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán.
   @override
   Widget build(BuildContext context) => compact
       ? Row(
@@ -1422,9 +1489,14 @@ class _CustomerIdentity extends StatelessWidget {
 }
 
 // Tách tiền thuốc, tổng giảm và xu để nhân viên đối chiếu trước khi thu tiền.
+/// Thành phần _PaymentSummary dùng cho giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán.
 class _PaymentSummary extends StatelessWidget {
+  /// Khởi tạo _PaymentSummary với các dữ liệu và phụ thuộc được truyền vào.
   const _PaymentSummary({required this.quote});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CounterQuote quote;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán.
   @override
   Widget build(BuildContext context) => _Panel(
     child: Column(
@@ -1486,9 +1558,14 @@ class _PaymentSummary extends StatelessWidget {
   );
 }
 
+/// Thành phần _PaymentAmountLine dùng cho giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán.
 class _PaymentAmountLine extends StatelessWidget {
+  /// Khởi tạo _PaymentAmountLine với các dữ liệu và phụ thuộc được truyền vào.
   const _PaymentAmountLine({required this.label, required this.value});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String label, value;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán.
   @override
   Widget build(BuildContext context) => Wrap(
     alignment: WrapAlignment.spaceBetween,
@@ -1507,10 +1584,15 @@ class _PaymentAmountLine extends StatelessWidget {
   );
 }
 
+/// Thành phần _PaymentCoinLine dùng cho giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán.
 class _PaymentCoinLine extends StatelessWidget {
+  /// Khởi tạo _PaymentCoinLine với các dữ liệu và phụ thuộc được truyền vào.
   const _PaymentCoinLine({required this.label, required this.value});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String label;
   final BigInt value;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán.
   @override
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1528,9 +1610,14 @@ class _PaymentCoinLine extends StatelessWidget {
   );
 }
 
+/// Thành phần _CoinBalance dùng cho giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán.
 class _CoinBalance extends StatelessWidget {
+  /// Khởi tạo _CoinBalance với các dữ liệu và phụ thuộc được truyền vào.
   const _CoinBalance({required this.points});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final BigInt points;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán.
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
@@ -1576,15 +1663,20 @@ class _CoinBalance extends StatelessWidget {
   );
 }
 
+/// Thành phần _PaymentChoice dùng cho giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán.
 class _PaymentChoice extends StatelessWidget {
+  /// Khởi tạo _PaymentChoice với các dữ liệu và phụ thuộc được truyền vào.
   const _PaymentChoice({
     required this.selected,
     required this.method,
     required this.onTap,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final bool selected;
   final int method;
   final VoidCallback? onTap;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán.
   @override
   Widget build(BuildContext context) => OutlinedButton(
     style: OutlinedButton.styleFrom(
@@ -1620,9 +1712,14 @@ class _PaymentChoice extends StatelessWidget {
   );
 }
 
+/// Khung nhóm nội dung theo thiết kế của màn hình.
 class _Panel extends StatelessWidget {
+  /// Khởi tạo _Panel với các dữ liệu và phụ thuộc được truyền vào.
   const _Panel({required this.child});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final Widget child;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Khung nhóm nội dung theo thiết kế của màn hình.
   @override
   Widget build(BuildContext context) => Material(
     color: _c(context, CounterColors.panel),
@@ -1635,9 +1732,14 @@ class _Panel extends StatelessWidget {
   );
 }
 
+/// Tiêu đề dùng trong các thẻ và biểu mẫu.
 class _Title extends StatelessWidget {
+  /// Khởi tạo _Title với các dữ liệu và phụ thuộc được truyền vào.
   const _Title(this.text);
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String text;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Tiêu đề dùng trong các thẻ và biểu mẫu.
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
@@ -1653,9 +1755,14 @@ class _Title extends StatelessWidget {
   );
 }
 
+/// Chú thích hỗ trợ người dùng trong luồng thao tác.
 class _Note extends StatelessWidget {
+  /// Khởi tạo _Note với các dữ liệu và phụ thuộc được truyền vào.
   const _Note(this.text);
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String text;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Chú thích hỗ trợ người dùng trong luồng thao tác.
   @override
   Widget build(BuildContext context) => Text(
     text,
@@ -1667,9 +1774,14 @@ class _Note extends StatelessWidget {
   );
 }
 
+/// Dòng thông tin trong quy trình bán tại quầy.
 class _Info extends StatelessWidget {
+  /// Khởi tạo _Info với các dữ liệu và phụ thuộc được truyền vào.
   const _Info(this.title, this.text);
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String title, text;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Dòng thông tin trong quy trình bán tại quầy.
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),

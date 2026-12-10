@@ -1,3 +1,4 @@
+// customer_shell.dart — Khung điều hướng khách hàng, đăng nhập và mở các trang con.
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_roles.dart';
@@ -24,7 +25,10 @@ import 'customer_checkout_screen.dart';
 import 'customer_order_screen.dart';
 import 'customer_orders_screen.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Khung điều hướng khách hàng, đăng nhập và mở các trang con; giữ nguyên các slot và chú thích màu hiện có.
 class CustomerShellColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   CustomerShellColors._();
   // Nền sau các trang và phía trên nút tư vấn nổi của khung khách hàng.
   static const background = AppColors.background;
@@ -39,16 +43,23 @@ class CustomerShellColors {
 }
 
 // Khung khách hàng chỉ sở hữu state dùng chung và chuyển trang; không chứa UI của từng trang.
+/// Thành phần CustomerShell dùng cho khung điều hướng khách hàng, đăng nhập và mở các trang con.
 class CustomerShell extends StatefulWidget {
+  /// Khởi tạo CustomerShell với các dữ liệu và phụ thuộc được truyền vào.
   const CustomerShell({super.key, required this.controller});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController controller;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<CustomerShell> createState() => _CustomerShellState();
 }
 
 // Quản lý năm mục dưới cùng và state giỏ/ưu đãi dùng chung giữa danh sách và chi tiết.
+/// Trạng thái và vòng đời của widget CustomerShell.
 class _CustomerShellState extends State<CustomerShell>
     with WidgetsBindingObserver {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late final CustomerHomeController home;
   late final CustomerUnreadController unread;
   int tab = 0;
@@ -58,6 +69,8 @@ class _CustomerShellState extends State<CustomerShell>
   late NavigatorState navigation;
   ScaffoldMessengerState? messenger;
   ModalRoute<dynamic>? shellRoute;
+  // ==================== VÒNG ĐỜI ====================
+  /// didChangeDependencies: Đồng bộ dữ liệu phụ thuộc vào ngữ cảnh hoặc cấu hình từ widget cha.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -66,10 +79,15 @@ class _CustomerShellState extends State<CustomerShell>
     shellRoute = ModalRoute.of(context);
   }
 
+  /// authenticated: Kiểm tra phiên hiện đã được xác thực.
   bool get authenticated =>
       widget.controller.stage == AuthStage.authenticated &&
       widget.controller.user?.role == AppRole.customer;
+
+  /// customerId: Lấy mã khách hàng của phiên hiện tại.
   int? get customerId => authenticated ? widget.controller.user!.id : null;
+
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
@@ -85,6 +103,7 @@ class _CustomerShellState extends State<CustomerShell>
     home.load();
   }
 
+  /// authChanged: Đồng bộ điều hướng và dữ liệu khi trạng thái xác thực thay đổi.
   void authChanged() {
     if (home.customerId != customerId) {
       tab = 0;
@@ -93,11 +112,13 @@ class _CustomerShellState extends State<CustomerShell>
     }
   }
 
+  /// requestLogin: Yêu cầu mở luồng đăng nhập trước thao tác cần tài khoản.
   Future<void> requestLogin() async {
     if (!await showLoginRequired(context) || !mounted) return;
     await openLogin();
   }
 
+  /// openLogin: Mở màn hình đăng nhập và xử lý kết quả trở về.
   Future<void> openLogin() async {
     await navigation.push<void>(
       MaterialPageRoute(
@@ -106,6 +127,7 @@ class _CustomerShellState extends State<CustomerShell>
     );
   }
 
+  /// checkout: Chuyển tới thanh toán theo lựa chọn thuốc hiện tại.
   Future<void> checkout(List<int> units) async {
     if (!authenticated) {
       await openLogin();
@@ -128,11 +150,13 @@ class _CustomerShellState extends State<CustomerShell>
     );
   }
 
+  /// didChangeAppLifecycleState: Xử lý đổi vòng đời ứng dụng để dừng hoặc làm mới dữ liệu phù hợp.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) home.load();
   }
 
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -142,6 +166,7 @@ class _CustomerShellState extends State<CustomerShell>
     super.dispose();
   }
 
+  /// selectTab: Chuyển mục điều hướng và cập nhật trang đang xem.
   void selectTab(int value) {
     if (!mounted) return;
     if (messenger?.mounted == true) messenger!.hideCurrentSnackBar();
@@ -162,6 +187,7 @@ class _CustomerShellState extends State<CustomerShell>
     if (value == 3) home.loadCart();
   }
 
+  /// openPage: Mở trang con trong luồng khách hàng hiện tại.
   Future<void> openPage(Widget page) {
     if (!mounted || !navigation.mounted) return Future.value();
     final user = widget.controller.user;
@@ -181,6 +207,8 @@ class _CustomerShellState extends State<CustomerShell>
   }
 
   bool choosingSupport = false;
+
+  /// openMessages: Mở danh sách hoặc kênh hội thoại hỗ trợ.
   Future<void> openMessages({CatalogProduct? product}) async {
     if (!authenticated) {
       await requestLogin();
@@ -229,9 +257,12 @@ class _CustomerShellState extends State<CustomerShell>
     if (mounted) await unread.load();
   }
 
+  /// openChatProduct: Mở tư vấn cùng thuốc được chọn.
   Future<String?> openChatProduct(int id) async {
     if (!mounted || !authenticated) return null;
     var closed = false;
+
+    /// close: Đóng tài nguyên, trang hoặc vùng nội dung do đối tượng quản lý.
     void close(String? text) {
       if (closed || !navigation.mounted) return;
       closed = true;
@@ -256,11 +287,13 @@ class _CustomerShellState extends State<CustomerShell>
     );
   }
 
+  /// showHome: Chuyển về trang chủ khách hàng.
   void showHome() {
     selectTab(0);
     if (navigation.mounted) navigation.popUntil((route) => route.isFirst);
   }
 
+  /// showCart: Chuyển tới giỏ thuốc khách hàng.
   void showCart() {
     // Mở giỏ trên trang hiện tại, giữ nguyên danh sách/bộ lọc/chi tiết phía dưới.
     if (!mounted || (tab == 3 && shellRoute?.isCurrent == true)) return;
@@ -274,6 +307,7 @@ class _CustomerShellState extends State<CustomerShell>
     );
   }
 
+  /// openDetail: Mở trang chi tiết thuốc được chọn.
   Future<void> openDetail(CatalogProduct product, {int? promotionId}) =>
       openPage(
         CustomerProductDetailScreen(
@@ -285,6 +319,8 @@ class _CustomerShellState extends State<CustomerShell>
           onCart: showCart,
         ),
       );
+
+  /// openProducts: Mở danh sách thuốc theo bộ lọc được yêu cầu.
   Future<void> openProducts(String query, CatalogCategory? category) =>
       openPage(
         CustomerProductsScreen(
@@ -298,6 +334,8 @@ class _CustomerShellState extends State<CustomerShell>
           onProductConsult: (product) => openMessages(product: product),
         ),
       );
+
+  /// showOrders: Mở danh sách đơn với trạng thái được chỉ định.
   void showOrders([String status = 'all']) {
     if (!authenticated) {
       requestLogin();
@@ -333,6 +371,8 @@ class _CustomerShellState extends State<CustomerShell>
     );
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Khung điều hướng khách hàng, đăng nhập và mở các trang con.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([home, unread]),
@@ -401,15 +441,20 @@ class _CustomerShellState extends State<CustomerShell>
 }
 
 // Bảo vệ các trang Navigator con khi phiên/role thay đổi, không để trang mua của phiên cũ nằm trên login.
+/// Thành phần _CustomerRoute dùng cho khung điều hướng khách hàng, đăng nhập và mở các trang con.
 class _CustomerRoute extends StatelessWidget {
+  /// Khởi tạo _CustomerRoute với các dữ liệu và phụ thuộc được truyền vào.
   const _CustomerRoute({
     required this.controller,
     required this.userId,
     required this.child,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController controller;
   final int? userId;
   final Widget child;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Khung điều hướng khách hàng, đăng nhập và mở các trang con.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
@@ -431,9 +476,14 @@ class _CustomerRoute extends StatelessWidget {
 }
 
 // Trang đăng nhập mở từ hộp thoại; thành công đóng các route phụ để router chọn đúng vai trò.
+/// Thành phần _LoginRoute dùng cho khung điều hướng khách hàng, đăng nhập và mở các trang con.
 class _LoginRoute extends StatelessWidget {
+  /// Khởi tạo _LoginRoute với các dữ liệu và phụ thuộc được truyền vào.
   const _LoginRoute({required this.controller});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController controller;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Khung điều hướng khách hàng, đăng nhập và mở các trang con.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,

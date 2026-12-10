@@ -1,4 +1,6 @@
-"""Partial employee returns, using the original order's stock allocations."""
+"""Xử lý trả từng món theo phân bổ tồn kho và số tiền của đơn gốc.
+
+Partial employee returns, using the original order's stock allocations."""
 from copy import deepcopy
 
 from app.extensions import db
@@ -12,10 +14,12 @@ from app.services.order_expiry_service import vietnam_now
 
 
 def review():
+    """Báo lỗi cần đối soát khi không thể xác định an toàn dữ liệu hoàn trả."""
     raise AuthError('ORDER_REFUND_REVIEW_REQUIRED', 409)
 
 
 def return_state(order, rows):
+    """Tính số lượng đã trả, còn được trả và phân bổ hoàn tiền từ dữ liệu đơn gốc."""
     data = order.DuLieuHoanTra
     if not order_service.valid_return_data(data) or not rows:
         review()
@@ -73,6 +77,7 @@ def return_state(order, rows):
 
 
 def find(order_id, lock=False):
+    """Tìm đơn ở trạng thái đã giao hoặc đổi trả; khóa bản ghi khi chuẩn bị cập nhật."""
     if not 0 < order_id <= 9223372036854775807:
         raise AuthError('ORDER_NOT_FOUND', 404)
     order = orders.find(order_id, lock=lock)
@@ -85,6 +90,7 @@ def find(order_id, lock=False):
 
 @operation
 def detail(order_id):
+    """Trả thông tin đơn, số lượng có thể trả và lịch sử; chặn trả khi dữ liệu cần đối soát."""
     order = find(order_id)
     result = employee_order_service.summary(order, orders.customer(order.MaNguoiMua))
     rows = orders.detail_items(order_id)
@@ -104,6 +110,9 @@ def detail(order_id):
 
 @operation
 def submit(actor, order_id, MaChiTiet, SoLuong, DaTra, request_id):
+    """Khóa khách hàng và đơn, đối chiếu mã yêu cầu rồi xử lý trả từng món theo phân bổ gốc.
+
+    Yêu cầu gửi lại cùng nội dung nhận kết quả đã lưu; nội dung thay đổi bị từ chối."""
     initial = find(order_id)
     if carts.lock_user(initial.MaNguoiMua) is None:
         raise AuthError('ORDER_NOT_FOUND', 404)

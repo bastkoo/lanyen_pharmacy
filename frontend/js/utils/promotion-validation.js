@@ -1,10 +1,13 @@
+/** Hàm hỗ trợ cho kiểm tra cấu hình khuyến mãi. */
 import { dateValue, vietnamToday } from './batch-validation.js';
 
+/** promotionStatus: Xác định chương trình đang diễn ra, sắp diễn ra hoặc kết thúc. */
 export function promotionStatus(promotion, today = vietnamToday()) {
-    if ([promotion.NgayBatDau, promotion.NgayKetThuc, today].some(value => dateValue(value) === null) || promotion.NgayKetThuc < promotion.NgayBatDau) throw new Error('INVALID_RESPONSE');
+    if ([promotion.NgayBatDau, promotion.NgayKetThuc, today].some(/** Callback: Kiểm tra có phần tử đáp ứng điều kiện. */ value => dateValue(value) === null) || promotion.NgayKetThuc < promotion.NgayBatDau) throw new Error('INVALID_RESPONSE');
     return today < promotion.NgayBatDau ? 'upcoming' : today > promotion.NgayKetThuc ? 'ended' : 'active';
 }
 export const PROMOTION_STATUSES = { upcoming: 'Sắp diễn ra', active: 'Đang diễn ra', ended: 'Đã kết thúc' };
+/** validatePromotion: Kiểm tra tên và thời gian cấu hình chương trình. */
 export function validatePromotion(values) {
     const data = { TenChuongTrinh: typeof values.TenChuongTrinh === 'string' ? values.TenChuongTrinh.trim() : '' }, errors = {};
     if (!data.TenChuongTrinh || [...data.TenChuongTrinh].length > 255 || data.TenChuongTrinh.includes('\0')) errors.TenChuongTrinh = 'Nhập tên từ 1 đến 255 ký tự, không chứa NUL.';
@@ -15,6 +18,7 @@ export function validatePromotion(values) {
     if (!errors.NgayBatDau && !errors.NgayKetThuc && data.NgayKetThuc < data.NgayBatDau) errors.NgayKetThuc = 'Ngày kết thúc không được trước ngày bắt đầu.';
     return { data, errors };
 }
+/** validatePromotionItem: Kiểm tra loại giảm, mức giảm và số lượng khuyến mãi. */
 export function validatePromotionItem(values, { create = true, quantityEditable = false } = {}) {
     const data = {}, errors = {};
     const percent = values.LoaiGiamGia === true || values.LoaiGiamGia === 'true';
@@ -32,12 +36,14 @@ export function validatePromotionItem(values, { create = true, quantityEditable 
     }
     return { data, errors };
 }
+/** formatPromotionDiscount: Định dạng mức giảm trực tiếp hoặc theo phần trăm. */
 export function formatPromotionDiscount(item) {
     if (typeof item.GiaTriGiam !== 'string' || !/^\d+\.\d{2}$/.test(item.GiaTriGiam) || typeof item.LoaiGiamGia !== 'boolean') throw new Error('INVALID_RESPONSE');
     const number = Number(item.GiaTriGiam);
     if (number > 9999999999.99 || (item.LoaiGiamGia && (!Number.isInteger(number) || number < 1 || number > 100))) throw new Error('INVALID_RESPONSE');
     return item.LoaiGiamGia ? `${number}%` : new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', minimumFractionDigits: number % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(number);
 }
+/** promotionError: Chuyển lỗi khuyến mãi sang thông báo tiếng Việt. */
 export function promotionError(error) {
     return ({
         PROMOTION_NOT_FOUND: 'Chương trình không còn tồn tại. Vui lòng trở về danh sách và làm mới.',

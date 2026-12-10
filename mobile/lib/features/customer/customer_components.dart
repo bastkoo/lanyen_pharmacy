@@ -1,8 +1,12 @@
+// customer_components.dart — Tiêu đề, trạng thái dữ liệu và phân trang dùng chung cho khách hàng.
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Tiêu đề, trạng thái dữ liệu và phân trang dùng chung cho khách hàng; giữ nguyên các slot và chú thích màu hiện có.
 class CustomerComponentColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   CustomerComponentColors._();
   // Màu chữ của khối Đang tải/Thông báo/Thử lại.
   static const statusText = AppColors.textPrimary;
@@ -59,12 +63,14 @@ class CustomerComponentColors {
   static const Color? statusProgressTrack = null;
 
   // Màu hiển thị của thành phần thông báo trên màn hình.
+  /// _effectiveStyle: Chọn kiểu chữ hiệu lực theo Theme và cấu hình truyền vào.
   static ButtonStyle _effectiveStyle(
     ButtonStyle defaults,
     ButtonStyle? themed,
   ) => themed?.merge(defaults) ?? defaults;
 
   // Màu hiển thị của thành phần thông báo trên màn hình. Null giữ nguyên màu Theme/SDK.
+  /// _colors: Tạo bộ màu trạng thái cho điều khiển từ các slot hiện có.
   static ButtonStyle _colors(
     ButtonStyle base, {
     Color? foreground,
@@ -97,6 +103,7 @@ class CustomerComponentColors {
   );
 
   // Màu hiển thị của nút Thử lại.
+  /// retryStyle: Tạo kiểu nút thử lại từ các slot màu hiện có.
   static ButtonStyle retryStyle(BuildContext context) => _colors(
     _effectiveStyle(
       const TextButton(
@@ -115,6 +122,7 @@ class CustomerComponentColors {
   );
 
   // Màu hiển thị của cụm chuyển trang danh sách.
+  /// paginationStyle: Tạo kiểu nút phân trang từ các slot màu hiện có.
   static ButtonStyle paginationStyle(BuildContext context) => _colors(
     const ButtonStyle().merge(Theme.of(context).iconButtonTheme.style),
     foreground: paginationForeground,
@@ -128,10 +136,15 @@ class CustomerComponentColors {
 }
 
 // Tiêu đề có phân cấp cho từng khối giao diện.
+/// Thành phần CustomerHeading dùng cho tiêu đề, trạng thái dữ liệu và phân trang dùng chung cho khách hàng.
 class CustomerHeading extends StatelessWidget {
+  /// Khởi tạo CustomerHeading với các dữ liệu và phụ thuộc được truyền vào.
   const CustomerHeading(this.text, {super.key, required this.color});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String text;
   final Color color;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Tiêu đề, trạng thái dữ liệu và phân trang dùng chung cho khách hàng.
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
@@ -143,16 +156,21 @@ class CustomerHeading extends StatelessWidget {
 }
 
 // Trạng thái tải, rỗng, lỗi và nút thử lại.
+/// Thành phần CustomerStatus dùng cho tiêu đề, trạng thái dữ liệu và phân trang dùng chung cho khách hàng.
 class CustomerStatus extends StatelessWidget {
+  /// Khởi tạo CustomerStatus với các dữ liệu và phụ thuộc được truyền vào.
   const CustomerStatus({
     super.key,
     this.message = 'Đang tải dữ liệu…',
     this.loading = false,
     this.onRetry,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String message;
   final bool loading;
   final VoidCallback? onRetry;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Tiêu đề, trạng thái dữ liệu và phân trang dùng chung cho khách hàng.
   @override
   Widget build(BuildContext context) => Semantics(
     liveRegion: true,
@@ -199,15 +217,20 @@ class CustomerStatus extends StatelessWidget {
 }
 
 // Điều khiển trang trước/sau của danh sách.
+/// Thành phần CustomerPagination dùng cho tiêu đề, trạng thái dữ liệu và phân trang dùng chung cho khách hàng.
 class CustomerPagination extends StatelessWidget {
+  /// Khởi tạo CustomerPagination với các dữ liệu và phụ thuộc được truyền vào.
   const CustomerPagination({
     super.key,
     required this.page,
     required this.pages,
     required this.onPage,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final int page, pages;
   final ValueChanged<int> onPage;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Tiêu đề, trạng thái dữ liệu và phân trang dùng chung cho khách hàng.
   @override
   Widget build(BuildContext context) => Wrap(
     alignment: WrapAlignment.center,

@@ -1,3 +1,4 @@
+"""Đọc biến môi trường và định nghĩa cấu hình cho Flask, cơ sở dữ liệu, OTP, JWT, hình ảnh, AI và thanh toán."""
 import os
 from datetime import timedelta
 from dotenv import load_dotenv
@@ -6,6 +7,7 @@ load_dotenv()
 
 
 class Config:
+    """Tập cấu hình ứng dụng lấy từ môi trường và các giá trị mặc định hiện có."""
     GROQ_API_KEY = os.getenv('GROQ_API_KEY', '')
     GROQ_MODEL = os.getenv('GROQ_MODEL', 'llama-3.3-70b-versatile')
     SEPAY_ENV = os.getenv('SEPAY_ENV', 'sandbox')

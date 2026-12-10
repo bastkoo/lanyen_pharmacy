@@ -1,3 +1,4 @@
+// address_book_screen.dart — Danh sách, thêm, sửa, xóa và chọn địa chỉ nhận hàng mặc định.
 import 'package:flutter/material.dart';
 
 import '../../core/network/api.dart';
@@ -6,7 +7,10 @@ import '../../models/checkout.dart';
 import '../../models/address_location.dart';
 import 'account_controller.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Danh sách, thêm, sửa, xóa và chọn địa chỉ nhận hàng mặc định; giữ nguyên các slot và chú thích màu hiện có.
 class AddressBookColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   AddressBookColors._();
   // Nền quản lý địa chỉ.
   static const background = AppColors.background;
@@ -28,17 +32,26 @@ class AddressBookColors {
   static const selected = AppColors.primaryLight;
 }
 
+/// Thành phần AddressBookScreen dùng cho danh sách, thêm, sửa, xóa và chọn địa chỉ nhận hàng mặc định.
 class AddressBookScreen extends StatefulWidget {
+  /// Khởi tạo AddressBookScreen với các dữ liệu và phụ thuộc được truyền vào.
   const AddressBookScreen({super.key, required this.api, this.locations});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AccountApi api;
   final ProvinceApi? locations;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<AddressBookScreen> createState() => _AddressBookScreenState();
 }
 
+/// Trạng thái và vòng đời của widget AddressBookScreen.
 class _AddressBookScreenState extends State<AddressBookScreen> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late final controller = AddressBookController(widget.api)..load();
   late final locations = widget.locations ?? ProvinceApi();
+  // ==================== VÒNG ĐỜI ====================
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     controller.dispose();
@@ -46,6 +59,7 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
     super.dispose();
   }
 
+  /// edit: Mở trình chỉnh sửa dòng giỏ hoặc địa chỉ đang chọn.
   Future<void> edit([DeliveryAddress? address]) =>
       Navigator.of(context).push<void>(
         MaterialPageRoute(
@@ -56,6 +70,8 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
           ),
         ),
       );
+
+  /// delete: Xác nhận hoặc gửi yêu cầu xóa địa chỉ được chọn.
   Future<void> delete(DeliveryAddress address) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -90,6 +106,8 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
     if (mounted && confirmed == true) await controller.delete(address.id);
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Danh sách, thêm, sửa, xóa và chọn địa chỉ nhận hàng mặc định.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
@@ -263,20 +281,27 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
   );
 }
 
+/// Thành phần _AddressEditor dùng cho danh sách, thêm, sửa, xóa và chọn địa chỉ nhận hàng mặc định.
 class _AddressEditor extends StatefulWidget {
+  /// Khởi tạo _AddressEditor với các dữ liệu và phụ thuộc được truyền vào.
   const _AddressEditor({
     required this.controller,
     required this.api,
     this.address,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AddressBookController controller;
   final ProvinceApi api;
   final DeliveryAddress? address;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<_AddressEditor> createState() => _AddressEditorState();
 }
 
+/// Trạng thái và vòng đời của widget AddressEditor.
 class _AddressEditorState extends State<_AddressEditor> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final form = GlobalKey<FormState>();
   late final locations = AddressLocationController(
     widget.api,
@@ -284,6 +309,8 @@ class _AddressEditorState extends State<_AddressEditor> {
     ward: widget.address?.ward ?? '',
   )..load();
   late final street = TextEditingController(text: widget.address?.street ?? '');
+  // ==================== VÒNG ĐỜI ====================
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     locations.dispose();
@@ -291,6 +318,7 @@ class _AddressEditorState extends State<_AddressEditor> {
     super.dispose();
   }
 
+  /// save: Kiểm tra dữ liệu và lưu thay đổi, đồng thời quản lý trạng thái chờ và lỗi.
   Future<void> save() async {
     if (!form.currentState!.validate()) return;
     if (!locations.canSave) return;
@@ -303,6 +331,8 @@ class _AddressEditorState extends State<_AddressEditor> {
     if (mounted && ok) navigator.pop();
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Danh sách, thêm, sửa, xóa và chọn địa chỉ nhận hàng mặc định.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([widget.controller, locations]),
@@ -489,6 +519,7 @@ class _AddressEditorState extends State<_AddressEditor> {
   );
 }
 
+/// chooseLocation: Mở bộ chọn tỉnh thành hoặc phường xã.
 Future<AddressLocation?> chooseLocation(
   BuildContext context,
   String title,
@@ -504,7 +535,9 @@ Future<AddressLocation?> chooseLocation(
       _LocationSheet(title: title, items: items, selected: selected),
 );
 
+/// Thành phần _LocationField dùng cho danh sách, thêm, sửa, xóa và chọn địa chỉ nhận hàng mặc định.
 class _LocationField extends StatelessWidget {
+  /// Khởi tạo _LocationField với các dữ liệu và phụ thuộc được truyền vào.
   const _LocationField({
     required this.fieldKey,
     required this.label,
@@ -513,9 +546,12 @@ class _LocationField extends StatelessWidget {
     required this.loading,
     required this.onTap,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String fieldKey, label, value;
   final bool enabled, loading;
   final VoidCallback onTap;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Danh sách, thêm, sửa, xóa và chọn địa chỉ nhận hàng mặc định.
   @override
   Widget build(BuildContext context) => FormField<String>(
     validator: (_) =>
@@ -555,20 +591,29 @@ class _LocationField extends StatelessWidget {
   );
 }
 
+/// Thành phần _LocationSheet dùng cho danh sách, thêm, sửa, xóa và chọn địa chỉ nhận hàng mặc định.
 class _LocationSheet extends StatefulWidget {
+  /// Khởi tạo _LocationSheet với các dữ liệu và phụ thuộc được truyền vào.
   const _LocationSheet({
     required this.title,
     required this.items,
     required this.selected,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String title, selected;
   final List<AddressLocation> items;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<_LocationSheet> createState() => _LocationSheetState();
 }
 
+/// Trạng thái và vòng đời của widget LocationSheet.
 class _LocationSheetState extends State<_LocationSheet> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   String query = '';
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Danh sách, thêm, sửa, xóa và chọn địa chỉ nhận hàng mặc định.
   @override
   Widget build(BuildContext context) {
     final items = widget.items

@@ -1,3 +1,4 @@
+// customer_orders_screen.dart — Danh sách đơn hàng, lọc trạng thái, thanh toán và mua lại.
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/link.dart';
@@ -9,7 +10,10 @@ import '../../models/catalog.dart';
 import '../../models/checkout.dart';
 import 'customer_orders_controller.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Danh sách đơn hàng, lọc trạng thái, thanh toán và mua lại; giữ nguyên các slot và chú thích màu hiện có.
 class CustomerOrdersColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   CustomerOrdersColors._();
   // Nền giữa các đơn hàng.
   static const background = AppColors.background;
@@ -42,7 +46,9 @@ class CustomerOrdersColors {
 }
 
 // Danh sách đơn JWT; các hành động giữ nguyên trang/bộ lọc sau khi quay lại.
+/// Thành phần CustomerOrdersScreen dùng cho danh sách đơn hàng, lọc trạng thái, thanh toán và mua lại.
 class CustomerOrdersScreen extends StatefulWidget {
+  /// Khởi tạo CustomerOrdersScreen với các dữ liệu và phụ thuộc được truyền vào.
   const CustomerOrdersScreen({
     super.key,
     required this.api,
@@ -54,19 +60,26 @@ class CustomerOrdersScreen extends StatefulWidget {
     this.openPayment,
     this.initialStatus = 'all',
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CheckoutApi api;
   final String initialStatus;
   final Future<void> Function(PlacedOrder) onOrder;
   final Future<void> Function(ReorderSelection) onBuy;
   final VoidCallback onConsult, onCartChanged, onCart;
   final Future<bool> Function(Uri)? openPayment;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<CustomerOrdersScreen> createState() => _CustomerOrdersScreenState();
 }
 
+/// Trạng thái và vòng đời của widget CustomerOrdersScreen.
 class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
     with WidgetsBindingObserver {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late final CustomerOrdersController controller;
+  // ==================== VÒNG ĐỜI ====================
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
@@ -76,6 +89,7 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
     controller.load();
   }
 
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -83,11 +97,13 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
     super.dispose();
   }
 
+  /// didChangeAppLifecycleState: Xử lý đổi vòng đời ứng dụng để dừng hoặc làm mới dữ liệu phù hợp.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) controller.load(reset: true);
   }
 
+  /// cancel: Hủy đơn hoặc tác vụ được chọn sau khi kiểm tra điều kiện.
   Future<void> cancel(PlacedOrder order) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -126,6 +142,7 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
     if (mounted && confirmed == true) await controller.cancel(order);
   }
 
+  /// reorder: Mở lựa chọn mua lại các thuốc trong đơn cũ.
   Future<void> reorder(PlacedOrder order) async {
     final result = await showModalBottomSheet<_ReorderResult>(
       context: context,
@@ -152,6 +169,8 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
     }
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Danh sách đơn hàng, lọc trạng thái, thanh toán và mua lại.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
@@ -365,7 +384,9 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
   );
 }
 
+/// Thẻ tóm tắt đơn hàng, trạng thái và thao tác liên quan.
 class _OrderCard extends StatelessWidget {
+  /// Khởi tạo _OrderCard với các dữ liệu và phụ thuộc được truyền vào.
   const _OrderCard({
     super.key,
     required this.order,
@@ -377,11 +398,14 @@ class _OrderCard extends StatelessWidget {
     required this.onReorder,
     this.openPayment,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final PlacedOrder order;
   final CheckoutApi api;
   final bool cancelling, blocked;
   final VoidCallback onDetail, onCancel, onReorder;
   final Future<bool> Function(Uri)? openPayment;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Thẻ tóm tắt đơn hàng, trạng thái và thao tác liên quan.
   @override
   Widget build(BuildContext context) {
     final date = order.placedAt;
@@ -555,29 +579,39 @@ class _OrderCard extends StatelessWidget {
 }
 
 // Chuẩn bị vé trước cú nhấn để trình duyệt mở SePay trực tiếp, không bị chặn popup.
+/// Nút mở liên kết thanh toán theo trạng thái đơn.
 class _OrderPayButton extends StatefulWidget {
+  /// Khởi tạo _OrderPayButton với các dữ liệu và phụ thuộc được truyền vào.
   const _OrderPayButton({
     super.key,
     required this.api,
     required this.orderId,
     this.openPayment,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CheckoutApi api;
   final String orderId;
   final Future<bool> Function(Uri)? openPayment;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<_OrderPayButton> createState() => _OrderPayButtonState();
 }
 
+/// Trạng thái và vòng đời của widget OrderPayButton.
 class _OrderPayButtonState extends State<_OrderPayButton> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late Future<Uri> request;
   DateTime prepared = DateTime.now();
+  // ==================== VÒNG ĐỜI ====================
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
     request = widget.api.payment(widget.orderId);
   }
 
+  /// open: Mở trang, sheet hoặc liên kết của đối tượng được chọn.
   Future<void> open(Uri uri) async {
     try {
       final ok =
@@ -605,6 +639,8 @@ class _OrderPayButtonState extends State<_OrderPayButton> {
     }
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Danh sách đơn hàng, lọc trạng thái, thanh toán và mua lại.
   @override
   Widget build(BuildContext context) => FutureBuilder<Uri>(
     future: request,
@@ -619,6 +655,8 @@ class _OrderPayButtonState extends State<_OrderPayButton> {
           child: const Text('Tải lại liên kết thanh toán'),
         );
       }
+
+      /// button: Dựng nút thao tác theo điều kiện hiện tại.
       Widget button(VoidCallback? action) => FilledButton.icon(
         key: ValueKey('orders-pay-${widget.orderId}'),
         onPressed: snapshot.hasData ? action : null,
@@ -637,9 +675,14 @@ class _OrderPayButtonState extends State<_OrderPayButton> {
   );
 }
 
+/// Ảnh thuốc trong thẻ đơn với xử lý lỗi tải ảnh.
 class _OrderImage extends StatelessWidget {
+  /// Khởi tạo _OrderImage với các dữ liệu và phụ thuộc được truyền vào.
   const _OrderImage({required this.item});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final OrderLine item;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Ảnh thuốc trong thẻ đơn với xử lý lỗi tải ảnh.
   @override
   Widget build(BuildContext context) {
     final fallback = Icon(
@@ -671,34 +714,48 @@ class _OrderImage extends StatelessWidget {
   }
 }
 
+/// Lớp _ReorderResult phục vụ danh sách đơn hàng, lọc trạng thái, thanh toán và mua lại.
 class _ReorderResult {
+  /// Khởi tạo _ReorderResult với các dữ liệu và phụ thuộc được truyền vào.
   const _ReorderResult(this.action, [this.selection]);
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String action;
   final ReorderSelection? selection;
 }
 
+/// Sheet chọn các thuốc mua lại từ đơn cũ.
 class _ReorderSheet extends StatefulWidget {
+  /// Khởi tạo _ReorderSheet với các dữ liệu và phụ thuộc được truyền vào.
   const _ReorderSheet({required this.api, required this.order});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CheckoutApi api;
   final PlacedOrder order;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<_ReorderSheet> createState() => _ReorderSheetState();
 }
 
+/// Trạng thái và vòng đời của widget ReorderSheet.
 class _ReorderSheetState extends State<_ReorderSheet> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late final CustomerReorderController controller;
+  // ==================== VÒNG ĐỜI ====================
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
     controller = CustomerReorderController(widget.api, widget.order.id)..load();
   }
 
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     controller.dispose();
     super.dispose();
   }
 
+  /// submit: Kiểm tra điều kiện rồi gửi thao tác người dùng xác nhận.
   Future<void> submit(bool immediate) async {
     final result = await controller.submit(immediate: immediate);
     if (mounted && result != null) {
@@ -709,6 +766,8 @@ class _ReorderSheetState extends State<_ReorderSheet> {
     }
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Danh sách đơn hàng, lọc trạng thái, thanh toán và mua lại.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,

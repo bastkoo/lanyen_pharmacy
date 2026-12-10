@@ -1,8 +1,10 @@
+"""Ánh xạ mô hình SQLAlchemy với dữ liệu cho hội thoại."""
 
 from app.extensions import db
 
 
 class TinNhan(db.Model):
+    """Mô hình dữ liệu hội thoại; giữ ánh xạ cột và quan hệ theo schema hiện có."""
     __tablename__ = "TinNhan"
     LoaiHoiThoai = db.Column(db.String(16), nullable=False, default='DUOC_SI', server_default='DUOC_SI')
 

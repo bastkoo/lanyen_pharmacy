@@ -1,4 +1,6 @@
-"""Persistent AI assistance; AI messages never grant pharmacist authority."""
+"""Tư vấn AI có lưu lịch sử; nội dung AI không cấp quyền mua thuốc cần dược sĩ tư vấn.
+
+Persistent AI assistance; AI messages never grant pharmacist authority."""
 import json
 from datetime import timedelta, timezone
 from uuid import uuid4
@@ -23,6 +25,7 @@ CONSULT = 'Vui lòng liên hệ với dược sĩ để được tư vấn trư�
 
 
 def completion(messages, tokens=1200):
+    """Gọi mô hình AI với ngữ cảnh đầu vào và kiểm tra phản hồi dịch vụ."""
     config = current_app.config
     if not config.get('GROQ_API_KEY'):
         raise AuthError('AI_NOT_CONFIGURED', 503)
@@ -52,16 +55,19 @@ def completion(messages, tokens=1200):
 
 
 def available(product):
+    """Kiểm tra thuốc có ít nhất một đơn vị bán còn hàng và giá hợp lệ."""
     return bool(available_units(product))
 
 
 def available_units(product):
+    """Lọc các đơn vị bán còn hàng, có giá không âm để đưa vào ngữ cảnh AI."""
     return [unit for unit in product.get('DonViGia', []) if unit.get('ConHang') is True
             and unit.get('GiaBan') is not None and unit['GiaBan'] >= 0]
 
 
 @database_operation
 def generate(text, previous):
+    """Tạo câu trả lời AI từ câu hỏi và ngữ cảnh thuốc phù hợp."""
     search = completion([
         {'role': 'system', 'content': 'Extract medicine search keywords from the user question. Return JSON '
          '{"terms": ["..."]}. Maximum 5 specific Vietnamese keywords or product names, including '
@@ -146,10 +152,12 @@ def generate(text, previous):
 
 
 def payload(message):
+    """Đọc JSON của tin nhắn AI sau khi bỏ tiền tố nhận diện dữ liệu đã lưu."""
     return json.loads(message.NoiDung[len(chats.PREFIX):])
 
 
 def serialize(message):
+    """Chuyển dữ liệu nội bộ sang cấu trúc trả về cho phía gọi."""
     value = payload(message)
     return dict(id=str(message.MaNoiDung), thread_id=str(message.MaTinNhan),
                 role=message.LoaiNguoiGui, text=value['text'], products=value.get('products', []),
@@ -157,6 +165,7 @@ def serialize(message):
 
 
 def saved_response(rows, text):
+    """Khôi phục câu trả lời AI đã lưu để xử lý yêu cầu gửi lặp."""
     if not rows:
         return None
     question = next((m for m in rows if m.LoaiNguoiGui == 'KHACH_HANG'), None)
@@ -172,6 +181,7 @@ def saved_response(rows, text):
 
 @operation
 def history(actor, before=None):
+    """Lấy lịch sử tin nhắn trong phạm vi người dùng hoặc hội thoại được phép."""
     rows = chats.messages(actor.MaNguoiDung, before=before)
     result = dict(items=[serialize(row) for row in rows], has_more=len(rows) == 50)
     db.session.rollback()
@@ -180,6 +190,7 @@ def history(actor, before=None):
 
 @operation
 def answer(actor, text, request_id=None):
+    """Xử lý câu hỏi AI, lưu trao đổi và tái sử dụng kết quả theo mã yêu cầu."""
     user_id, text = actor.MaNguoiDung, text.strip()
     request_id = str(request_id or uuid4())
     saved = saved_response(chats.exchange(user_id, request_id), text)

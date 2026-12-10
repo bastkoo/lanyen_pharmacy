@@ -1,3 +1,4 @@
+"""Thực hiện nghiệp vụ và phối hợp các thành phần liên quan cho giỏ thuốc."""
 from functools import wraps
 
 from flask import session
@@ -18,8 +19,10 @@ MAX_GUEST_ITEMS = 50
 
 
 def operation(view):
+    """Bọc thao tác nghiệp vụ bằng xử lý giao dịch và lỗi an toàn."""
     @wraps(view)
     def wrapped(*args, **kwargs):
+        """Thực thi hàm được bọc trong các bước kiểm tra và xử lý lỗi của operation."""
         try:
             return view(*args, **kwargs)
         except AuthError:
@@ -32,20 +35,24 @@ def operation(view):
 
 
 def owner():
+    """Xác định chủ giỏ trước khi truy cập dữ liệu."""
     user_id = session.get('user_id')
     return current_user(user_id).MaNguoiDung if user_id is not None else None
 
 
 def guest_items():
+    """Chuẩn hóa các dòng giỏ của khách chưa đăng nhập."""
     return [list(item) for item in session.get('guest_cart', [])]
 
 
 def check_quantity(quantity):
+    """Kiểm tra số lượng thuốc hợp lệ trước khi cập nhật giỏ."""
     if not 1 <= quantity <= MAX_QUANTITY:
         raise AuthError('CART_QUANTITY_LIMIT', 409)
 
 
 def require_unit(product_id, unit_id, check_stock=False, for_update=False):
+    """Tìm và kiểm tra đơn vị bán thuộc thuốc được chỉ định."""
     unit = (units.find_by_id(product_id, unit_id, for_update=True) if for_update
             else units.find_by_id(product_id, unit_id))
     if unit is None:
@@ -59,6 +66,7 @@ def require_unit(product_id, unit_id, check_stock=False, for_update=False):
 
 
 def add_database(user_id, entries, check_stock=False, *, commit=True):
+    """Thêm thuốc vào giỏ lưu trong cơ sở dữ liệu."""
     if carts.lock_user(user_id) is None:
         raise AuthError('UNAUTHENTICATED', 401)
     from app.services.consultation_service import require_authorization
@@ -83,6 +91,7 @@ def add_database(user_id, entries, check_stock=False, *, commit=True):
 
 @operation
 def merge_guest(user_id):
+    """Nhập các dòng giỏ khách vào giỏ của tài khoản."""
     entries = guest_items()
     if entries:
         add_database(user_id, entries)
@@ -92,6 +101,7 @@ def merge_guest(user_id):
 
 @operation
 def add_item(product_id, unit_id):
+    """Thêm một đơn vị thuốc vào giỏ tài khoản hoặc giỏ khách sau khi kiểm tra tồn và quyền mua."""
     user_id = owner()
     if user_id is not None:
         add_database(user_id, [(product_id, unit_id, 1)], check_stock=True)
@@ -115,6 +125,7 @@ def add_item(product_id, unit_id):
 @operation
 def get_cart(selected_ids=None, lock_promotions=False, entries=None, *, owner_id=None, guest=False, mobile=False):
     # Mobile truyền chủ giỏ đã xác thực JWT; lời gọi Web cũ giữ nguyên owner().
+    """Đọc giỏ thuốc cùng thông tin giá và khả năng mua hiện tại."""
     user_id = None if guest else (owner() if owner_id is None else owner_id)
     if entries is None:
         entries = ([(item.MaThuoc, item.MaDonGia, item.SoLuong) for item in carts.list_items(user_id)]
@@ -171,6 +182,7 @@ def get_cart(selected_ids=None, lock_promotions=False, entries=None, *, owner_id
 
 @operation
 def remove_item(unit_id, *, owner_id=None):
+    """Xóa dòng thuốc được chọn khỏi giỏ hoặc cấu hình tương ứng."""
     user_id = owner() if owner_id is None else owner_id
     if user_id is not None:
         if carts.lock_user(user_id) is None:
@@ -186,6 +198,7 @@ def remove_item(unit_id, *, owner_id=None):
 
 @operation
 def update_item(unit_id, destination_id, quantity, *, owner_id=None):
+    """Kiểm tra số lượng và quyền mua, đổi đơn vị bán hoặc cập nhật số lượng; gộp dòng trùng trong giỏ."""
     check_quantity(quantity)
     user_id = owner() if owner_id is None else owner_id
     if user_id is not None:
