@@ -12,6 +12,7 @@ const pageResult = (items, url, code, extra = {}) => {
     return { code, items: items.slice((page - 1) * per_page, page * per_page), total: items.length, pages: Math.ceil(items.length / per_page), page, per_page, ...extra };
 };
 export async function stockFixture(req, json) {
+    products[0].HinhAnh = 'https://example.invalid/batch-medicine.png';
     const url = new URL(req.url, 'http://fixture.local'), parts = url.pathname.split('/');
     let raw = ''; for await (const chunk of req) raw += chunk;
     calls.push({ path: url.pathname, params: url.searchParams, method: req.method, raw });
@@ -58,7 +59,7 @@ export async function stockFixture(req, json) {
 }
 export async function checkStock({ evaluate: run, waitFor, key, command, root }) {
     const click = id => run(`document.getElementById('${id}').click()`);
-    const select = id => run(`document.querySelector('#batch-product-select').value='${id}';document.querySelector('#batch-product-select').dispatchEvent(new Event('change'))`);
+    const select = id => run(`document.querySelector('#batch-product-results button[data-id="${id}"]').click()`);
     const ready = () => waitFor(`!document.querySelector('#batches-scroll').hidden`);
     const formReady = () => waitFor(`!document.querySelector('#batch-form').hidden && !document.querySelector('#batch-save').disabled`);
     const fill = (values = {}) => run(`(()=>{const data=${JSON.stringify({ SoLoSanXuat: 'NEW-LOT', NgaySanXuat: '2026-01-01', HanSuDung: '2027-01-01', SoLuongNhap: '100', GiaNhap: '0', ...values })};for(const [key,value]of Object.entries(data))document.getElementById('batch-'+key).value=value})()`);
@@ -69,40 +70,43 @@ export async function checkStock({ evaluate: run, waitFor, key, command, root })
         await writeFile(path.join(root, 'docs', `MODULE_02_6_6_STOCK_${name}.png`), Buffer.from(result.data, 'base64'));
     };
     await command('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
-    await run(`location.hash='batches'`); await waitFor(`document.querySelector('#batch-product-select').options.length===21`);
-    await waitFor(`!document.querySelector('#batch-category').disabled && document.querySelector('#batch-category').options.length===102`);
-    assert.ok(calls.some(call => call.path.endsWith('/categories') && call.params.get('page') === '2'), 'Loads all category pages');
-    assert.match(await run(`document.querySelector('#batch-product-select option[value="1"]').textContent`), /Quy cách: Hộp 1 vỉ x 10 viên/);
-    assert.equal(calls.some(call => call.path.endsWith('/batches')), false);
-    await click('batch-products-next'); await waitFor(`document.querySelector('#batch-product-select').options.length===4`);
-    await run(`document.querySelector('#batch-category').value='1';document.querySelector('#batch-category').dispatchEvent(new Event('change'))`);
-    await waitFor(`document.querySelector('#batch-picker-status').textContent==='22 thuốc · Trang 1 / 2'`);
-    await click('batch-products-next'); await waitFor(`document.querySelector('#batch-product-select').options.length===3`);
-    assert.ok(calls.some(call => call.params.get('category_id') === '1' && call.params.get('page') === '2'));
-    await run(`document.querySelector('#batch-search').value='Thuốc 23';document.querySelector('#batch-search').dispatchEvent(new Event('input'))`);
+    await run(`location.hash='batches'`); await waitFor(`document.querySelector('#batch-product-results').children.length===20`);
+    assert.equal(await run(`!document.querySelector('#batch-picker-panel').hidden`), false);
+    await click('batch-search');
+    await waitFor(`document.activeElement.id==='batch-search'`);
+    assert.equal(await run(`document.querySelectorAll('#batch-product-search input').length`), 1);
+    assert.equal(await run(`document.querySelector('#batch-category, #batch-products-prev, #batch-products-next')`), null);
+    assert.equal(await run(`document.querySelectorAll('#batch-product-results .batch-result-image').length`), 20);
+    await screenshot('PICKER_DESKTOP');
+    await run(`const panel=document.querySelector('#batch-picker-panel');panel.scrollTop=panel.scrollHeight;panel.dispatchEvent(new Event('scroll'))`);
+    await waitFor(`document.querySelector('#batch-product-results').children.length===23`);
+    assert.equal(await run(`new Set([...document.querySelectorAll('#batch-product-results button')].map(button=>button.dataset.id)).size`), 23);
+    await key('Escape', 27);
+    assert.equal(await run(`document.querySelector('#batch-picker-panel').hidden`), true);
+    const searchFor = value => run(`document.querySelector('#batch-search').value=${JSON.stringify(value)};document.querySelector('#batch-product-search').requestSubmit()`);
+    await searchFor('Danh mục 2');
+    await waitFor(`document.querySelector('#batch-product-results button[data-id="23"]') && document.querySelector('#batch-product-results').children.length===1`);
+    assert.ok(calls.some(call=>call.params.get('category_id')==='2' && !call.params.get('search')));
+    await searchFor('danh muc 101');
     await waitFor(`document.querySelector('#batch-picker-status').textContent.includes('Không tìm thấy')`);
-    await run(`document.querySelector('#batch-category').value='2';document.querySelector('#batch-category').dispatchEvent(new Event('change'))`);
-    await waitFor(`document.querySelector('#batch-product-select').options.length===2`);
-    assert.ok(calls.some(call => call.params.get('category_id') === '2' && call.params.get('search') === 'Thuốc 23'));
-    await click('batch-reset'); await waitFor(`document.querySelector('#batch-product-select').options.length===21`);
-    await run(`document.querySelector('#batch-category').value='101';document.querySelector('#batch-category').dispatchEvent(new Event('change'))`);
-    await waitFor(`document.querySelector('#batch-product-select').disabled && document.querySelector('#batch-picker-status').textContent.includes('Không tìm thấy')`);
-    await click('batch-reset'); await waitFor(`document.querySelector('#batch-product-select').options.length===21`);
-    mode = 'categories-error'; await run(`location.hash='inventory'`); await waitFor(`document.querySelector('#batches-content').hidden`);
-    await run(`location.hash='batches'`); await waitFor(`!document.querySelector('#batch-categories-retry').hidden && document.querySelector('#batch-product-select').options.length===21`);
-    assert.equal(await run(`document.querySelector('#batch-category').disabled`), true);
-    mode = 'normal'; await click('batch-categories-retry'); await waitFor(`!document.querySelector('#batch-category').disabled`);
-    await click('batch-products-next'); await waitFor(`document.querySelector('#batch-product-select').options.length===4`);
-    await click('batch-products-prev'); await waitFor(`document.querySelector('#batch-product-select').options.length===21`);
-    await run(`document.querySelector('#batch-search').value='Thuốc 23';document.querySelector('#batch-search').dispatchEvent(new Event('input'))`);
-    await waitFor(`document.querySelector('#batch-product-select').options.length===2`);
-    assert.ok(calls.some(call => call.params.get('search') === 'Thuốc 23'));
-    await run(`document.querySelector('#batch-search').value='';document.querySelector('#batch-product-search').requestSubmit()`); await waitFor(`document.querySelector('#batch-product-select').options.length===21`);
+    assert.ok(calls.some(call=>call.params.get('category_id')==='101'));
+    await searchFor('Thuốc 23');
+    await waitFor(`document.querySelector('#batch-product-results').children.length===1`);
+    assert.ok(calls.some(call=>call.params.get('search')==='Thuốc 23'));
+    await searchFor('');
+    await waitFor(`document.querySelector('#batch-product-results').children.length===20`);
+    mode = 'categories-error';
+    await run(`location.hash='categories'`); await waitFor(`document.querySelector('#batches-content').hidden`);
+    await run(`location.hash='batches'`); await waitFor(`!document.querySelector('#batch-categories-retry').hidden`);
+    await waitFor(`document.querySelector('#batch-product-results').children.length===20`);
+    mode = 'normal'; await click('batch-categories-retry');
+    await waitFor(`document.querySelector('#batch-categories-retry').hidden`);
+    await waitFor(`document.querySelector('#batch-product-results').children.length===20`);
     await select(1); await ready(); assert.equal(await run(`document.querySelector('#batches-body').children.length`), 20);
     assert.match(await run(`document.querySelector('#batch-product-identity').textContent`), /Mã vạch: 0000000000001/);
     assert.match(await run(`document.querySelector('#batch-product-identity').textContent`), /Quy cách đóng gói: Hộp 1 vỉ x 10 viên/);
-    await run(`document.querySelector('#batch-category').value='1';document.querySelector('#batch-category').dispatchEvent(new Event('change'))`);
-    await waitFor(`document.querySelector('#batch-picker-status').textContent==='22 thuốc · Trang 1 / 2'`);
+    await searchFor('Thuốc');
+    await waitFor(`document.querySelector('#batch-product-results').children.length===20`);
     assert.equal(await run(`document.querySelector('#batches-body b')`), null);
     await screenshot('BATCHES_DESKTOP');
     await click('batches-next'); await waitFor(`document.querySelector('#batches-body').children.length===3`);
@@ -132,7 +136,7 @@ export async function checkStock({ evaluate: run, waitFor, key, command, root })
     await waitFor(`!document.querySelector('#batch-dialog').open && document.querySelector('#batches-body').children.length===1`);
     assert.equal(calls.filter(call => call.method === 'POST').length, before + 1); mode = 'normal';
     assert.equal(batches.find(item => item.MaThuoc === 2).SoLuongTon, 100);
-    assert.equal(await run(`document.querySelector('#batch-category').value`), '1', 'Saving batches preserves category selection');
+    assert.equal(await run(`document.querySelector('#batch-search').value`), 'Thuốc', 'Saving batches preserves search');
     await run(`document.querySelector('#batches-body [data-batch-action="edit"]').click()`); await formReady();
     assert.equal(await run(`document.querySelector('#batch-SoLuongNhap').disabled`), true);
     assert.equal(await run(`document.querySelector('#batch-SoLuongTon')`), null);
@@ -150,7 +154,7 @@ export async function checkStock({ evaluate: run, waitFor, key, command, root })
     await waitFor(`document.querySelector('#batch-dialog-error').textContent.includes('Không thể xóa lô')`);
     assert.equal(await run(`document.querySelector('#batches-body').children.length`), 1); await click('batch-close');
     mode = 'batch-missing'; await run(`document.querySelector('#batches-body [data-batch-action="view"]').click()`); await waitFor(`document.querySelector('#batch-dialog-error').textContent.includes('không còn tồn tại')`); await click('batch-close'); mode = 'normal';
-    mode = 'slow'; await run(`document.querySelector('#batch-product-select').value='1';document.querySelector('#batch-product-select').dispatchEvent(new Event('change'));document.querySelector('#batch-product-select').value='2';document.querySelector('#batch-product-select').dispatchEvent(new Event('change'))`);
+    mode = 'slow'; await select(1); await select(2);
     await waitFor(`document.querySelector('#batch-product-identity').textContent.includes('Thuốc 2') && !document.querySelector('#batches-scroll').hidden`); await run(`new Promise(r=>setTimeout(r,500))`);
     assert.match(await run(`document.querySelector('#batch-product-identity').textContent`), /Thuốc 2/); mode = 'normal';
     mode = 'error'; await click('batches-refresh'); await waitFor(`!document.querySelector('#batches-retry').hidden`); mode = 'normal'; await click('batches-retry'); await ready();
@@ -158,7 +162,14 @@ export async function checkStock({ evaluate: run, waitFor, key, command, root })
     for (const width of [1280, 1024, 768, 375, 320]) {
         await command('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
         assert.equal(await run(`document.documentElement.scrollWidth<=innerWidth`), true, `Batches overflow ${width}`);
-        if (width === 375) await screenshot('BATCHES_MOBILE');
+        if (width === 375) {
+            await screenshot('BATCHES_MOBILE');
+            await click('batch-search');
+            await waitFor(`!document.querySelector('#batch-picker-panel').hidden`);
+            await screenshot('PICKER_MOBILE');
+            assert.equal(await run(`document.documentElement.scrollWidth<=innerWidth`), true);
+            await key('Escape', 27);
+        }
         await click('batch-add'); await formReady(); await fill();
         assert.equal(await run(`document.querySelector('#batch-dialog').scrollWidth<=document.querySelector('#batch-dialog').clientWidth`), true);
         await key('Tab', 9, 8); assert.equal(await run(`document.querySelector('#batch-dialog').contains(document.activeElement)`), true);
@@ -202,8 +213,8 @@ export async function checkStock({ evaluate: run, waitFor, key, command, root })
     mode = 'expired-session'; await click('inventory-summary-refresh'); await waitFor(`!document.querySelector('#manager-gate').hidden`);
     assert.equal(await run(`document.querySelector('#inventory-summary-body').children.length+document.querySelector('#batches-body').children.length`), 0);
     mode = 'normal'; await click('manager-retry'); await waitFor(`!document.querySelector('#manager-shell').hidden`);
-    await run(`location.hash='batches'`); await waitFor(`!document.querySelector('#batch-product-select').disabled`);
-    assert.equal(await run(`document.querySelector('#batch-category').value`), '', 'Session cleanup clears category selection');
+    await run(`location.hash='batches'`); await waitFor(`document.querySelector('#batch-product-results').children.length>0`);
+    assert.equal(await run(`document.querySelector('#batch-search').value`), '', 'Session cleanup clears search');
     mode = 'forbidden'; await select(1); await waitFor(`!document.querySelector('#manager-gate').hidden`); mode = 'normal';
-    console.log('PASS: batches create/view/edit, immutable quantities, unsafe delete refusal, stock summary/low/expiry/as_of, filters/pagination, cross-page navigation, stale requests/errors/retry/401/403, keyboard/dialogs, 1440–320px. API/AUTH MOCK; no PostgreSQL writes.');
+    console.log('PASS: typed product/category search, accent-insensitive category search, infinite scroll/deduplication, batch create/view/edit, immutable quantities, unsafe delete refusal, inventory, stale requests/errors/retry/401/403, keyboard/dialogs, 1440–320px. API/AUTH MOCK; no PostgreSQL writes.');
 }

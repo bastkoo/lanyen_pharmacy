@@ -476,7 +476,7 @@
                 <header class="dashboard-panel__header">
                   <div>
                     <h2 id="orders-title">Đơn hàng gần đây</h2>
-                    <p>5 đơn gần nhất trong khoảng đã chọn</p>
+                    <p>15 đơn gần nhất trong khoảng đã chọn</p>
                   </div>
                 </header>
                 <div
@@ -611,16 +611,14 @@
               aria-live="polite"
             ></p>
           </section>
-          <!-- Khu vực Quản lý tài khoản nội bộ. -->
           <section
             id="accounts-content"
-            aria-label="Quản lý tài khoản nội bộ"
+            aria-label="Quản lý tài khoản"
             hidden
           >
             <div class="accounts-intro">
               <p>
-                Tổ chức đội ngũ và kiểm soát quyền truy cập nhà thuốc. Chỉ bao
-                gồm nhân viên và quản lý.
+                Quản lý người dùng, nhân viên và quản lý nhà thuốc.
               </p>
               <button
                 id="account-add"
@@ -630,14 +628,13 @@
                 Tạo tài khoản
               </button>
             </div>
-            <!-- Khu vực Thống kê toàn bộ tài khoản nội bộ. -->
             <section
               class="accounts-statistics"
-              aria-label="Thống kê toàn bộ tài khoản nội bộ"
+              aria-label="Thống kê toàn bộ tài khoản"
             >
               <dl>
                 <div>
-                  <dt>Tổng nội bộ</dt>
+                  <dt>Tổng tài khoản</dt>
                   <dd id="accounts-stat-total">—</dd>
                 </div>
                 <div>
@@ -688,6 +685,7 @@
                 <label for="accounts-role">Vai trò</label
                 ><select id="accounts-role" class="categories-input">
                   <option value="">Tất cả vai trò</option>
+                  <option value="0">Người dùng</option>
                   <option value="1">Nhân viên</option>
                   <option value="2">Quản lý</option>
                 </select>
@@ -728,7 +726,7 @@
               <!-- Phần đầu trang hoặc khu vực nội dung. -->
               <header class="categories-list-header">
                 <div>
-                  <h2 id="accounts-list-title" tabindex="-1">Danh bạ nội bộ</h2>
+                  <h2 id="accounts-list-title" tabindex="-1">Danh sách tài khoản</h2>
                   <p id="accounts-count" role="status"></p>
                 </div>
                 <button
@@ -769,7 +767,7 @@
                 <table class="stock-table accounts-table">
                   <caption class="manager-sr-only">
                     Họ tên, thông tin liên hệ, vai trò, trạng thái và thao tác
-                    của tài khoản nội bộ
+                    của tài khoản
                   </caption>
                   <thead>
                     <tr>
@@ -817,7 +815,7 @@
             >
               <!-- Phần đầu trang hoặc khu vực nội dung. -->
               <header class="category-dialog__header">
-                <h2 id="account-dialog-title">Tài khoản nội bộ</h2>
+                <h2 id="account-dialog-title">Tài khoản</h2>
                 <button
                   id="account-dialog-close"
                   class="categories-action"
@@ -1139,59 +1137,18 @@
                   hidden
                 >
                   <div id="promotion-product-picker">
-                    <label for="promotion-product-search"
-                      >Tìm thuốc theo tên, mã vạch, mã dược, số đăng ký</label
-                    >
-                    <div class="promotion-product-search">
-                      <input
-                        id="promotion-product-search"
-                        class="categories-input"
-                        type="search"
-                      />
-                    </div>
-                    <label for="promotion-MaThuoc">Chọn thuốc *</label
-                    ><select
-                      id="promotion-MaThuoc"
-                      class="categories-input"
-                      aria-describedby="promotion-MaThuoc-error"
-                      disabled
-                    >
-                      <option value="">Chọn thuốc…</option>
-                    </select>
-                    <p
-                      id="promotion-MaThuoc-error"
-                      class="category-dialog__error"
-                      role="status"
-                    ></p>
-                    <p
-                      id="promotion-picker-status"
-                      class="products-note"
-                      role="status"
-                    ></p>
-                    <button
-                      id="promotion-picker-retry"
-                      class="button button-outline"
-                      type="button"
-                      hidden
-                    >
-                      Thử tải thuốc lại
-                    </button>
-                    <div class="categories-actions">
-                      <button
-                        id="promotion-picker-prev"
-                        class="categories-action"
-                        type="button"
-                        disabled
-                      >
-                        Trang thuốc trước</button
-                      ><button
-                        id="promotion-picker-next"
-                        class="categories-action"
-                        type="button"
-                        disabled
-                      >
-                        Trang thuốc sau
-                      </button>
+                    <label for="promotion-picker-toggle">Chọn thuốc trong chương trình *</label>
+                    <button id="promotion-picker-toggle" class="promotion-picker-toggle" type="button" aria-expanded="false" aria-controls="promotion-picker-panel">Tìm kiếm và chọn thuốc…</button>
+                    <input id="promotion-MaThuoc" type="hidden" />
+                    <p id="promotion-MaThuoc-error" class="category-dialog__error" role="status"></p>
+                    <p id="promotion-picked-summary" class="manager-sr-only" role="status"></p>
+                    <div id="promotion-picker-panel" hidden>
+                    <input id="promotion-product-search" class="categories-input" type="search"
+                      placeholder="Tên thuốc, danh mục, mã vạch, mã dược…" autocomplete="off"
+                      aria-label="Tìm thuốc theo tên, danh mục hoặc mã thuốc" aria-controls="promotion-product-results" aria-describedby="promotion-MaThuoc-error" />
+                    <p id="promotion-picker-status" class="products-note" role="status"></p>
+                    <ul id="promotion-product-results" class="promotion-product-results" aria-label="Thuốc phù hợp"></ul>
+                    <button id="promotion-picker-retry" class="categories-action" type="button" hidden>Thử tải thuốc lại</button>
                     </div>
                   </div>
                   <p
@@ -1315,99 +1272,23 @@
               aria-labelledby="batch-picker-title"
             >
               <h2 id="batch-picker-title">Chọn thuốc để quản lý lô</h2>
-              <!-- Biểu mẫu batch-product-search: các trường nhập và nút gửi dữ liệu. -->
-              <form
-                id="batch-product-search"
-                class="stock-picker-form"
-                role="search"
-                novalidate
-              >
-                <div class="products-field">
-                  <label for="batch-category">Danh mục thuốc</label
-                  ><select
-                    id="batch-category"
-                    class="categories-input"
-                    aria-describedby="batch-categories-status"
-                    disabled
-                  >
-                    <option value="">Tất cả danh mục</option>
-                  </select>
+              <form id="batch-product-search" role="search" novalidate>
+                <div id="batch-picker" class="batch-picker">
+                  <label for="batch-search">Tìm kiếm thuốc</label>
+                  <input id="batch-search" class="categories-input" type="search"
+                    placeholder="Tên thuốc, danh mục, mã vạch, mã dược…"
+                    autocomplete="off" aria-expanded="false" aria-controls="batch-picker-panel"
+                    aria-describedby="batch-search-error" />
+                  <div id="batch-picker-panel" class="batch-picker-panel" hidden>
+                    <p id="batch-categories-status" class="products-note" role="status"></p>
+                    <button id="batch-categories-retry" class="categories-action" type="button" hidden>Thử tải danh mục lại</button>
+                    <p id="batch-search-error" class="category-dialog__error" role="status"></p>
+                    <p id="batch-picker-status" class="products-note" role="status"></p>
+                    <ul id="batch-product-results" class="batch-product-results" aria-label="Kết quả thuốc"></ul>
+                    <button id="batch-products-retry" class="categories-action" type="button" hidden>Thử tải lại</button>
+                  </div>
                 </div>
-                <div class="products-field">
-                  <label for="batch-search"
-                    >Tìm tên thuốc, mã vạch, mã dược hoặc số đăng ký</label
-                  ><input
-                    id="batch-search"
-                    class="categories-input"
-                    type="search"
-                    aria-describedby="batch-search-error"
-                  />
-                </div>
-                <button
-                  id="batch-reset"
-                  class="button button-outline"
-                  type="button"
-                >
-                  Bỏ bộ lọc
-                </button>
               </form>
-              <p
-                id="batch-categories-status"
-                class="products-note"
-                role="status"
-              ></p>
-              <button
-                id="batch-categories-retry"
-                class="categories-action"
-                type="button"
-                hidden
-              >
-                Thử tải danh mục lại
-              </button>
-              <p
-                id="batch-search-error"
-                class="category-dialog__error"
-                role="status"
-              ></p>
-              <div class="stock-picker-form">
-                <div class="products-field">
-                  <label for="batch-product-select"
-                    >Thuốc trong trang kết quả</label
-                  ><select
-                    id="batch-product-select"
-                    class="categories-input"
-                    disabled
-                  >
-                    <option value="">Chọn thuốc…</option>
-                  </select>
-                </div>
-                <button
-                  id="batch-products-prev"
-                  class="button button-outline"
-                  type="button"
-                  disabled
-                >
-                  Trước</button
-                ><button
-                  id="batch-products-next"
-                  class="button button-outline"
-                  type="button"
-                  disabled
-                >
-                  Sau</button
-                ><button
-                  id="batch-products-retry"
-                  class="categories-action"
-                  type="button"
-                >
-                  Tải lại thuốc
-                </button>
-              </div>
-              <p
-                id="batch-picker-status"
-                class="products-note"
-                role="status"
-              ></p>
               <div
                 id="batch-product-identity"
                 class="stock-identity"
@@ -1633,86 +1514,23 @@
                 class="units-picker categories-surface"
                 aria-labelledby="units-picker-title"
               >
-                <h2 id="units-picker-title">Chọn thuốc</h2>
-                <!-- Biểu mẫu units-search-form: các trường nhập và nút gửi dữ liệu. -->
-                <form id="units-search-form" role="search">
-                  <label for="units-category">Loại thuốc</label>
-                  <select
-                    id="units-category"
-                    class="categories-input"
-                    aria-describedby="units-categories-status"
-                    disabled
-                  >
-                    <option value="">Tất cả loại thuốc</option>
-                  </select>
-                  <p id="units-categories-status" role="status"></p>
-                  <button
-                    id="units-categories-retry"
-                    class="button button-outline"
-                    type="button"
-                    hidden
-                  >
-                    Thử tải loại thuốc lại
-                  </button>
-                  <label for="units-search"
-                    >Tên thuốc, mã vạch, mã dược hoặc số đăng ký</label
-                  >
-                  <input
-                    id="units-search"
-                    class="categories-input"
-                    type="search"
-                    aria-describedby="units-search-error"
-                    placeholder="Tìm thuốc…"
-                  />
-                  <button
-                    id="units-reset"
-                    class="button button-outline"
-                    type="button"
-                  >
-                    Bỏ bộ lọc
-                  </button>
-                  <p
-                    id="units-search-error"
-                    class="category-dialog__error"
-                    role="status"
-                  ></p>
+                <h2 id="units-picker-title">Chọn thuốc để quản lý đơn vị &amp; giá bán</h2>
+                <form id="units-search-form" role="search" novalidate>
+                  <div id="units-picker-control" class="units-picker-control">
+                    <label for="units-search">Tìm kiếm thuốc</label>
+                    <input id="units-search" class="categories-input" type="search"
+                      placeholder="Tên thuốc, danh mục, mã vạch, mã dược…" autocomplete="off"
+                      aria-expanded="false" aria-controls="units-picker-panel" aria-describedby="units-search-error" />
+                    <div id="units-picker-panel" class="units-picker-panel" hidden>
+                      <p id="units-categories-status" role="status"></p>
+                      <button id="units-categories-retry" class="categories-action" type="button" hidden>Thử tải danh mục lại</button>
+                      <p id="units-search-error" class="category-dialog__error" role="status"></p>
+                      <p id="units-picker-status" role="status"></p>
+                      <ul id="units-products" class="units-products" aria-label="Kết quả tìm thuốc"></ul>
+                      <button id="units-picker-retry" class="categories-action" type="button" hidden>Thử tải thuốc lại</button>
+                    </div>
+                  </div>
                 </form>
-                <p id="units-picker-status" role="status"></p>
-                <button
-                  id="units-picker-retry"
-                  class="button button-outline"
-                  type="button"
-                  hidden
-                >
-                  Thử tải thuốc lại
-                </button>
-                <ul
-                  id="units-products"
-                  class="units-products"
-                  aria-label="Kết quả tìm thuốc"
-                ></ul>
-                <!-- Điều hướng: Phân trang chọn thuốc. -->
-                <nav
-                  class="units-picker-pages"
-                  aria-label="Phân trang chọn thuốc"
-                >
-                  <button
-                    id="units-products-prev"
-                    class="categories-action"
-                    type="button"
-                    disabled
-                  >
-                    Trước</button
-                  ><span id="units-products-page" role="status"></span
-                  ><button
-                    id="units-products-next"
-                    class="categories-action"
-                    type="button"
-                    disabled
-                  >
-                    Sau
-                  </button>
-                </nav>
               </section>
               <!-- Khu vực Bảng đơn vị giá bán. -->
               <section

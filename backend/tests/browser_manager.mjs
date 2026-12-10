@@ -58,6 +58,11 @@ function dashboardFixture(pathname, params) {
     const date = value => value.toISOString().slice(0, 10);
     const period = { days, start_date: date(first), end_date: date(fixtureToday), timezone: 'Asia/Ho_Chi_Minh' };
     const empty = dashboardMode === 'empty';
+    if (/\/products\/[34]$/.test(pathname)) {
+        const id = Number(pathname.split('/').at(-1));
+        return { code: 'PRODUCT_FOUND', product: { MaThuoc: id,
+            HinhAnh: id === 3 ? 'https://example.invalid/dashboard-medicine.png' : 'javascript:alert(1)' } };
+    }
     const revenue = empty ? '0' : days === 7 ? '70000' : '250000';
     if (pathname.endsWith('/dashboard/summary')) return { code: 'DASHBOARD_SUMMARY', orders: empty ? 0 : 3, customers: empty ? 0 : 9, period, revenue: { available: true, amount: revenue, order_status: 3, payment_status: 1 } };
     if (pathname.endsWith('/dashboard/revenue')) return { code: 'REVENUE_LISTED', has_data: !empty, period, total: revenue,
@@ -112,7 +117,7 @@ const server = createServer(async (req, res) => {
     if (checkingHomepage && pathname.startsWith('/api/promotions')) return publicSaleFixture(req, json);
     if (checkingHomepage && pathname.startsWith('/api/cart')) return cartFixture(req, json, scenario === 'manager');
     if (checkingAccounts && pathname.startsWith('/api/manager/accounts')) return accountFixture(req, json);
-    if (checkingPromotions && (pathname.startsWith('/api/manager/promotions') || pathname.startsWith('/api/manager/products'))) return promotionFixture(req, json);
+    if (checkingPromotions && (pathname.startsWith('/api/manager/promotions') || pathname.startsWith('/api/manager/products') || pathname === '/api/manager/categories')) return promotionFixture(req, json);
     if (checkingStock && (pathname.startsWith('/api/manager/products') || pathname.startsWith('/api/manager/inventory') || pathname === '/api/manager/categories')) return stockFixture(req, json);
     if (checkingUnits && (pathname.startsWith('/api/manager/products') || pathname === '/api/manager/categories')) return unitFixture(req, json);
     if (productTest && (pathname.startsWith('/api/manager/products') || pathname === '/api/manager/uploads/products' || ((!categoryTest || checkingProducts) && pathname === '/api/manager/categories'))) return productFixture(req, json);
@@ -233,7 +238,7 @@ try {
     };
     await command('Page.enable');
     await command('Runtime.enable');
-    if (productTest || homepageTest || addressTest || profileTest || employeeTest) await command('Fetch.enable', { patterns: [...(productTest || homepageTest || employeeTest ? [{ urlPattern: 'https://example.invalid/*' }] : []), { urlPattern: 'https://provinces.open-api.vn/*' }] });
+    if (dashboardTest || unitTest || stockTest || promotionTest || productTest || homepageTest || addressTest || profileTest || employeeTest) await command('Fetch.enable', { patterns: [...(dashboardTest || unitTest || stockTest || promotionTest || productTest || homepageTest || employeeTest ? [{ urlPattern: 'https://example.invalid/*' }] : []), { urlPattern: 'https://provinces.open-api.vn/*' }] });
     await command('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
     if (paymentSessionTest) {
         checkingHomepage = true;
@@ -252,6 +257,32 @@ try {
         assert.equal(await evaluate(`document.querySelector('#kpi-customers').textContent`), '9');
         assert.equal(await evaluate(`document.querySelector('#kpi-low-stock').textContent`), '2');
         assert.equal(await evaluate(`document.querySelector('#kpi-expiring').textContent`), '1');
+        await waitFor(`document.querySelectorAll('.dashboard-alert-image img').length===2`);
+        assert.equal(dashboardCalls.filter(url => url === '/api/manager/products/3').length, 1);
+        assert.equal(await evaluate(`document.querySelector('#low-stock-list li:nth-child(2) .dashboard-alert-image').textContent`), 'Chưa có ảnh');
+        const colors = await evaluate(`(() => {
+            const badge = document.querySelector('.dashboard-order-status');
+            const original = badge.dataset.status;
+            const colors = Array.from({length: 6}, (_, status) => {
+                badge.dataset.status = status;
+                return getComputedStyle(badge).backgroundColor;
+            });
+            badge.dataset.status = original;
+            return colors;
+        })()`);
+        assert.equal(new Set(colors).size, 6, 'Every order status has a distinct background');
+        const ordersGap = await evaluate(`(() => {
+            const alerts = document.querySelector('.dashboard-alerts');
+            alerts.style.minHeight = '1400px';
+            const gap = document.querySelector('.dashboard-orders').getBoundingClientRect().top - document.querySelector('.dashboard-revenue').getBoundingClientRect().bottom;
+            alerts.style.minHeight = '';
+            return gap;
+        })()`);
+        assert.ok(ordersGap >= 0 && ordersGap <= 25, 'Recent orders stay directly below revenue even with tall stock alerts');
+        await evaluate(`document.querySelector('#orders-title').scrollIntoView({block:'center', behavior:'instant'})`);
+        await evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+        await screenshot('MODULE_02_6_2_DASHBOARD_ALERTS.png');
+        await evaluate('window.scrollTo(0,0)');
     }
     await screenshot('MODULE_02_6_1_MANAGER_DESKTOP.png');
     // Every sidebar link must remain reachable on short screens and with enlarged text.
@@ -355,6 +386,7 @@ try {
         await waitFor(`!document.querySelector('#manager-gate').hidden`);
         assert.equal(await evaluate(`document.querySelector('#recent-orders-body').childElementCount`), 0);
         dashboardMode = 'populated';
+        console.log('PASS: Dashboard images, fallback/cache, six status colors, responsive layouts, filter, retry, empty data and session expiry. Artifacts: ' + regressionArtifacts);
     }
     if (categoryTest) {
         await navigate('manager');
@@ -369,12 +401,14 @@ try {
         checkingUnits = true;
         await navigate('manager');
         await checkUnits({ evaluate, waitFor, key, command, root: regressionArtifacts });
+        console.log('PASS: Units product images/fallback, sticky close, price operations and responsive dialogs. Artifacts: ' + regressionArtifacts);
         checkingUnits = false;
     }
     if (stockTest) {
         checkingStock = true;
         await navigate('manager');
         await checkStock({ evaluate, waitFor, key, command, root: regressionArtifacts });
+        console.log('Stock picker artifacts: ' + regressionArtifacts);
         checkingStock = false;
     }
     if (promotionTest) {
@@ -452,7 +486,7 @@ try {
     if (!paymentSessionTest) {
     console.log('PASS: manager navigation, real CSS/fonts, 1440/1280/1024/768/375/320 widths, no overflow, drawer/keyboard/focus, account Escape, long name, anonymous/forbidden/locked/network/retry/expired, OTP UI flow, CSRF logout, customer auth dialog regression.');
     console.log(`Auth responses mocked by isolated test server (${sessionCount} checks). No production API or database used.`);
-    if (dashboardTest) console.log('PASS: Dashboard amounts/counts, 7-day filter, isolated API failure/retry, empty data, API session expiry.' + (categoryTest ? ' Previous dashboard screenshots preserved.' : ' Screenshots: docs/MODULE_02_6_2_DASHBOARD_{DESKTOP,MOBILE,DRAWER}.png'));
+    if (dashboardTest) console.log('PASS: Dashboard images, image fallback/cache, six status colors, amounts/counts, 7-day filter, isolated API failure/retry, empty data, API session expiry. Artifacts: ' + regressionArtifacts);
     }
     await call('Browser.close');
 } finally {

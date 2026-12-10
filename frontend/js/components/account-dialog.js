@@ -8,7 +8,7 @@ import { stockNode as n } from './stock-table.js';
 
 /** normalizeAccount: Chuẩn hóa tài khoản cho hộp thoại hiển thị và chỉnh sửa. */
 export function normalizeAccount(value) {
-    if (!value || ![1, 2].includes(value.VaiTro) || typeof value.TrangThai !== 'boolean' || typeof value.HoTen !== 'string' || typeof value.SDT !== 'string' || ![null, 'string'].includes(value.Email === null ? null : typeof value.Email) || ![null, 'string'].includes(value.AnhDaiDien === null ? null : typeof value.AnhDaiDien)) throw new Error('INVALID_RESPONSE');
+    if (!value || ![0, 1, 2].includes(value.VaiTro) || typeof value.TrangThai !== 'boolean' || typeof value.HoTen !== 'string' || typeof value.SDT !== 'string' || ![null, 'string'].includes(value.Email === null ? null : typeof value.Email) || ![null, 'string'].includes(value.AnhDaiDien === null ? null : typeof value.AnhDaiDien)) throw new Error('INVALID_RESPONSE');
     return { ...value, MaNguoiDung: accountId(value.MaNguoiDung) };
 }
 /** renderAccountAvatar: Dựng ảnh tài khoản hoặc ký tự thay thế khi ảnh không hợp lệ. */
@@ -26,7 +26,7 @@ export function setupAccountDialog({ isActive, getActorId, onAccessError, onSave
     for (const [name, label, type] of ACCOUNT_FIELDS) {
         const wrap = n('div'), caption = n('label', `${label}${['Email', 'AnhDaiDien'].includes(name) ? ' (không bắt buộc)' : ' *'}`), input = n(type === 'select' ? 'select' : 'input', undefined, 'categories-input'), error = n('p', '', 'category-dialog__error');
         input.id = `account-${name}`; input.name = name; caption.htmlFor = input.id;
-        if (type === 'select') { for (const role of [1, 2]) { const option = n('option', accountRole(role)); option.value = role; input.append(option); } }
+        if (type === 'select') { for (const role of [0, 1, 2]) { const option = n('option', accountRole(role)); option.value = role; option.defaultSelected = role === 1; input.append(option); } }
         else { input.type = type; input.autocomplete = name === 'HoTen' ? 'name' : name === 'SDT' ? 'tel' : name === 'Email' ? 'email' : 'off'; }
         input.required = !['Email', 'AnhDaiDien'].includes(name); error.id = `${input.id}-error`; error.setAttribute('role', 'status'); input.setAttribute('aria-describedby', error.id);
         input.addEventListener('input', /** Callback: Xử lý sự kiện «input» của phần tử. */ () => { error.textContent = ''; input.removeAttribute('aria-invalid'); }); wrap.append(caption, input, error); $('account-fields').append(wrap);
@@ -43,7 +43,7 @@ export function setupAccountDialog({ isActive, getActorId, onAccessError, onSave
         $('account-dialog-save').disabled = value || !ready; $('account-confirm-submit').disabled = value || !ready;
         $('account-dialog-save').textContent = value ? 'Đang lưu…' : 'Lưu tài khoản';
         $('account-confirm-submit').textContent = value ? 'Đang xử lý…' : desiredStatus ? 'Khóa tài khoản' : 'Mở khóa tài khoản';
-        if (current && mode === 'edit') $('account-VaiTro').querySelector('option[value="1"]').disabled = self(current.MaNguoiDung);
+        if (current && mode === 'edit') for (const role of [0, 1]) $('account-VaiTro').querySelector('option[value="' + role + '"]').disabled = self(current.MaNguoiDung);
         if (current) $('account-detail-status').disabled = value || self(current.MaNguoiDung);
     }
     /** renderDetail: Dựng thông tin chi tiết bản ghi được chọn. */
@@ -61,10 +61,10 @@ export function setupAccountDialog({ isActive, getActorId, onAccessError, onSave
         mode = action; targetId = id === undefined ? undefined : accountId(id); current = undefined; ready = action === 'create';
         if (source && !dialog.contains(source)) opener = source;
         $('account-form').reset(); clearErrors(); $('account-detail').replaceChildren(); $('account-confirm-name').textContent = ''; $('account-confirm-description').textContent = ''; $('account-role-change').textContent = '';
-        $('account-dialog-title').textContent = ({ create: 'Tạo tài khoản nội bộ', edit: 'Chỉnh sửa tài khoản', view: 'Chi tiết tài khoản', status: 'Thay đổi trạng thái tài khoản' })[action];
-        $('account-dialog-context').textContent = action === 'create' ? 'Tạo tài khoản nhân viên hoặc quản lý đang hoạt động.' : 'Thông tin hiện tại được tải từ hệ thống.';
+        $('account-dialog-title').textContent = ({ create: 'Tạo tài khoản', edit: 'Chỉnh sửa tài khoản', view: 'Chi tiết tài khoản', status: 'Thay đổi trạng thái tài khoản' })[action];
+        $('account-dialog-context').textContent = action === 'create' ? 'Tạo tài khoản người dùng, nhân viên hoặc quản lý đang hoạt động.' : 'Thông tin hiện tại được tải từ hệ thống.';
         $('account-dialog-loading').textContent = ready ? '' : 'Đang tải thông tin tài khoản…'; $('account-form').hidden = !ready; $('account-detail').hidden = true; $('account-detail-actions').hidden = true; $('account-confirm').hidden = true;
-        $('account-VaiTro').querySelector('option[value="1"]').disabled = false;
+        for (const role of [0, 1]) $('account-VaiTro').querySelector('option[value="' + role + '"]').disabled = false;
         setBusy(false); if (!dialog.open) dialog.showModal(); document.body.classList.add('category-modal-open');
         if (ready) { $('account-HoTen').focus(); return; }
         try {

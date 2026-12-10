@@ -3,14 +3,14 @@ import { normalizePhone } from './auth-validation.js';
 import { validHttps } from './product-validation.js';
 export const ACCOUNT_FIELDS = [['HoTen', 'Họ tên', 'text'], ['SDT', 'Số điện thoại', 'tel'], ['VaiTro', 'Vai trò', 'select'], ['Email', 'Email', 'email'], ['AnhDaiDien', 'URL ảnh đại diện', 'url']];
 /** accountRole: Đổi mã vai trò thành tên hiển thị tài khoản. */
-export const accountRole = role => role === 2 ? 'Quản lý' : 'Nhân viên';
+export const accountRole = role => ({ 0: 'Người dùng', 1: 'Nhân viên', 2: 'Quản lý' })[role] || 'Không xác định';
 /** validateAccount: Kiểm tra dữ liệu tài khoản và trả lỗi theo trường. */
 export function validateAccount(values) {
     const data = {}, errors = {};
     const name = typeof values.HoTen === 'string' ? values.HoTen.trim() : '';
     if (!name || [...name].length > 255 || /[\x00-\x1f]/.test(values.HoTen)) errors.HoTen = 'Họ tên từ 1–255 ký tự, không chứa ký tự điều khiển.'; else data.HoTen = name;
     try { if (typeof values.SDT !== 'string' || !values.SDT.length || values.SDT.length > 24) throw new Error(); data.SDT = normalizePhone(values.SDT); } catch { errors.SDT = 'Nhập số di động Việt Nam hợp lệ, tối đa 24 ký tự trước chuẩn hóa.'; }
-    if (![1, 2, '1', '2'].includes(values.VaiTro)) errors.VaiTro = 'Chọn nhân viên hoặc quản lý.'; else data.VaiTro = Number(values.VaiTro);
+    if (![0, 1, 2, '0', '1', '2'].includes(values.VaiTro)) errors.VaiTro = 'Chọn người dùng, nhân viên hoặc quản lý.'; else data.VaiTro = Number(values.VaiTro);
     for (const key of ['Email', 'AnhDaiDien']) {
         const raw = values[key];
         if (raw !== null && raw !== undefined && typeof raw !== 'string') { errors[key] = 'Dữ liệu phải là chuỗi.'; continue; }
@@ -25,7 +25,7 @@ export function validateAccount(values) {
 /** accountError: Chuyển lỗi tài khoản thành thông báo tiếng Việt. */
 export function accountError(error) {
     return ({ ACCOUNT_PHONE_EXISTS: 'Số điện thoại đã thuộc một tài khoản trong hệ thống. Không tự chuyển hoặc nâng quyền tài khoản đó.',
-        ACCOUNT_NOT_FOUND: 'Tài khoản không tồn tại hoặc không thuộc nhóm nhân viên/quản lý.',
+        ACCOUNT_NOT_FOUND: 'Tài khoản không tồn tại.',
         CANNOT_DEMOTE_SELF: 'Bạn không thể tự hạ quyền tài khoản đang đăng nhập.', CANNOT_LOCK_SELF: 'Bạn không thể tự khóa tài khoản đang đăng nhập.',
         LAST_ACTIVE_MANAGER: 'Không thể khóa hoặc hạ quyền quản lý cuối cùng đang hoạt động.',
         INVALID_REQUEST: 'Dữ liệu chưa hợp lệ. Kiểm tra tên, số điện thoại, vai trò, email và URL ảnh.',

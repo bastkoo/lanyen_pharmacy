@@ -2,7 +2,7 @@
 
 ## Phạm vi và model
 
-Chỉ Backend quản lý nhân viên/quản lý, không Frontend, mật khẩu, SMS thật, hồ sơ nhân sự hoặc xóa tài khoản.
+Backend quản lý người dùng (0), nhân viên (1) và quản lý (2) theo cập nhật được duyệt ngày 09/12/2026. Không thêm mật khẩu, SMS thật, hồ sơ nhân sự hoặc xóa tài khoản.
 
 Model NguoiDung hiện có khớp yêu cầu: MaNguoiDung BigInteger PK tự tăng; HoTen String(255) NOT NULL; SDT String(15) UNIQUE NOT NULL; VaiTro Integer NOT NULL; TrangThai Boolean NOT NULL default/server_default false; Email String(255) nullable; AnhDaiDien Text nullable.
 
@@ -20,7 +20,7 @@ Tất cả endpoint cần session quản lý đang hoạt động. Tiền tố `
 | PUT | tiền tố + `/<account_id>` | 200 ACCOUNT_UPDATED + account |
 | PATCH | tiền tố + `/<account_id>/status` | 200 ACCOUNT_STATUS_UPDATED + account |
 
-Không có DELETE. Danh sách và truy vấn đối tượng luôn giới hạn VaiTro IN (1,2). ID khách hàng hoặc ID không tồn tại trả ACCOUNT_NOT_FOUND, không cho nâng khách thành nội bộ qua PUT.
+Không có DELETE. Danh sách và truy vấn đối tượng giới hạn VaiTro IN (0,1,2). API quản lý cho phép tạo/sửa và khóa/mở tài khoản người dùng; ID không tồn tại trả ACCOUNT_NOT_FOUND. Chỉ quản lý đang hoạt động được truy cập, vẫn kiểm tra CSRF khi ghi.
 
 ### Danh sách và bộ lọc
 
@@ -29,7 +29,7 @@ GET /api/manager/accounts?search=Lan&role=1&status=false&page=1&per_page=20
 ```
 
 - search: tên hoặc SDT, không phân biệt hoa thường; trim, tối đa 255 ký tự, không NUL. Tìm SDT có thể dùng tiền tố/số nội địa, loại các dấu định dạng phổ biến và chuyển tiền tố 0 thành +84 để đối chiếu SDT chuẩn hóa. Không sửa dữ liệu khi tìm.
-- role: 1 hoặc 2; bỏ qua để lấy cả hai.
+- role: 0, 1 hoặc 2; bỏ qua để lấy cả ba.
 - status: chuỗi `true` (đã khóa) hoặc `false` (hoạt động); bỏ qua để lấy cả hai.
 - page: mặc định 1, phạm vi 1–2147483647.
 - per_page: mặc định 20, phạm vi 1–100.
@@ -98,7 +98,7 @@ PUT `/api/manager/accounts/42` yêu cầu đủ HoTen, SDT, VaiTro:
 }
 ```
 
-Trả ACCOUNT_UPDATED với account bảy trường như trên. Email/AnhDaiDien tùy chọn: bỏ qua giữ nguyên, null hoặc chuỗi rỗng sau trim xóa về NULL. Không nhận MaNguoiDung hoặc TrangThai. Chỉ nhận VaiTro 1/2, không tự hạ quyền mình và không hạ quyền quản lý hoạt động cuối cùng.
+Trả ACCOUNT_UPDATED với account bảy trường như trên. Email/AnhDaiDien tùy chọn: bỏ qua giữ nguyên, null hoặc chuỗi rỗng sau trim xóa về NULL. Không nhận MaNguoiDung hoặc TrangThai. Chỉ nhận VaiTro 0/1/2, không tự hạ quyền mình và không hạ quyền quản lý hoạt động cuối cùng.
 
 Đổi SDT giữ nguyên MaNguoiDung. Session hiện tại dùng user_id nên vẫn xác định đúng tài khoản; đăng nhập OTP mới dùng số chuẩn hóa mới. Không chuyển session sang tài khoản khác hoặc tạo khách hàng trong thao tác cập nhật. Không tự chuyển số điện thoại đang thuộc người khác.
 
@@ -118,7 +118,7 @@ Không được tự khóa; không khóa quản lý hoạt động cuối cùng;
 
 - HoTen: chuỗi sau trim 1–255 Unicode code points, không ký tự điều khiển/NUL theo hướng xử lý tên Module 01; không tự chuẩn hóa khoảng trắng nội bộ.
 - SDT: tái sử dụng OtpRequestSchema và normalize_phone Module 01, raw tối đa 24 ký tự, chấp nhận định dạng di động VN hợp lệ 0... hoặc +84... và dấu định dạng đang được hỗ trợ. Lưu chuẩn +84, tối đa 15 ký tự theo model.
-- VaiTro: JSON integer 1/2, không boolean/float/chuỗi.
+- VaiTro: JSON integer 0/1/2, không boolean/float/chuỗi.
 - Email nếu có: email hợp lệ, tối đa 255 ký tự, nullable.
 - AnhDaiDien nếu có: nullable hoặc URL HTTPS theo validator có sẵn; không upload, không tải URL từ máy chủ, không yêu cầu Cloudinary mới.
 - Từ chối trường ngoài schema, đặc biệt ID, mật khẩu, trạng thái trong create/update và metadata không tồn tại. Repository update cũng whitelist HoTen/SDT/VaiTro/Email/AnhDaiDien; status chỉ gán TrangThai.

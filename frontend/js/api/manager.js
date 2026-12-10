@@ -42,7 +42,7 @@ export const getManagerData = (path, options) => requestManager(path, { ...optio
 /** getDashboardSummary: Gọi API lấy chỉ số tổng quan dashboard. */
 export const getDashboardSummary = (days, options) => getManagerData(`dashboard/summary?${new URLSearchParams({ days })}`, options);
 /** getRecentOrders: Gọi API lấy danh sách đơn gần đây. */
-export const getRecentOrders = (days, options) => getManagerData(`dashboard/recent-orders?${new URLSearchParams({ days, limit: 5 })}`, options);
+export const getRecentOrders = (days, options) => getManagerData(`dashboard/recent-orders?${new URLSearchParams({ days, limit: 15 })}`, options);
 /** getRevenue: Gọi API lấy doanh thu theo kỳ. */
 export const getRevenue = (days, options) => getManagerData(`dashboard/revenue?${new URLSearchParams({ days })}`, options);
 /** getProductCount: Gọi API lấy tổng số thuốc. */

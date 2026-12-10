@@ -3,6 +3,7 @@ import { notifyManager } from '../components/manager-state.js';
 import * as api from '../api/promotions.js';
 import { setupLiveSearch } from '../utils/live-search.js';
 import { getProducts, getProduct } from '../api/products.js';
+import { getCategories } from '../api/categories.js';
 import { ApiError } from '../api/auth.js';
 import { validHttps } from '../utils/product-validation.js';
 import { formatBatchDate, vietnamToday } from '../utils/batch-validation.js';
@@ -16,7 +17,15 @@ export function setupPromotions({ root, onAccessError }) {
     const fieldNames = [...programFields.map(/** Callback: Chuyển từng phần tử thành dữ liệu dùng cho bước xử lý tiếp theo. */ item => item[0]), 'MaThuoc', 'LoaiGiamGia', 'GiaTriGiam', 'SoLuong'];
     let active = false, programs = [], listReady = false, page = 1, filters = { search: '', status: '' };
     let detailId, current, items = [], itemsReady = false, itemPage = 1, products = new Map();
-    let mode, targetId, opener, ready = false, busy = false, pickerPage = 1, pickerPages = 0, pickerSearch = '', pickerReady = false;
+    let mode, targetId, opener, ready = false, busy = false, pickerSearch = '', pickerReady = false;
+    let pickerLoading = false, pickerStreams = [], pickerIndex = 0, pickerSeen = new Set();
+    let pickerCategories = [], pickerCategoriesTask, pickerCategoryError = false;
+    function expandPicker(open, focus = false) {
+        $('promotion-picker-panel').hidden = !open;
+        $('promotion-picker-toggle').setAttribute('aria-expanded', String(open));
+        if (focus) (open ? $('promotion-product-search') : $('promotion-picker-toggle')).focus({ preventScroll: true });
+        if (open) requestAnimationFrame(pickerMayLoadMore);
+    }
     const cancelSearch = setupLiveSearch({ input: $('promotions-search'), form: $('promotions-filters'), /** isActive: Kiểm tra màn hình còn hoạt động trước khi tìm kiếm hoặc cập nhật. */ isActive: () => active && !detailId, filters: [$('promotions-status')] });
     const cancelPickerSearch = setupLiveSearch({ input: $('promotion-product-search'), onSearch: searchPicker, /** isActive: Kiểm tra màn hình còn hoạt động trước khi tìm kiếm hoặc cập nhật. */ isActive: () => active && dialog.open && mode === 'item-create' && !busy });
     const slots = new Map();
@@ -171,33 +180,81 @@ export function setupPromotions({ root, onAccessError }) {
         busy = value; dialog.setAttribute('aria-busy', String(value)); for (const element of dialog.querySelectorAll('button,input,select')) element.disabled = value;
         $('promotion-dialog-save').disabled = value || !ready; $('promotion-delete-confirm').disabled = value || !ready;
         if (mode === 'item-create') $('promotion-MaThuoc').disabled = value || !pickerReady;
-        $('promotion-picker-prev').disabled = value || !pickerReady || pickerPage <= 1; $('promotion-picker-next').disabled = value || !pickerReady || pickerPage >= pickerPages;
+        for (const button of $('promotion-product-results').querySelectorAll('button[data-id]')) button.disabled = value || items.some(item => item.MaThuoc === Number(button.dataset.id));
         $('promotion-dialog-save').textContent = value ? 'Đang lưu…' : 'Lưu'; $('promotion-delete-confirm').textContent = value ? 'Đang xóa…' : 'Xác nhận xóa';
     }
     /** closeDialog: Đóng hộp thoại, dọn lỗi và khôi phục focus. */
-    function closeDialog() { cancelPickerSearch(); cancel('dialog'); cancel('picker'); ready = false; busy = false; if (dialog.open) dialog.close(); document.body.classList.remove('category-modal-open'); }
-    /** loadPicker: Tải kết quả thuốc có thể chọn vào chương trình. */
-    async function loadPicker() {
-        if (!active || mode !== 'item-create' || !dialog.open || busy) return;
-        const attempt = begin('picker'), dialogAttempt = slots.get('dialog').version; pickerReady = false; $('promotion-picker-status').textContent = 'Đang tải thuốc…';
-        $('promotion-picker-retry').hidden = true;
-        $('promotion-MaThuoc').replaceChildren(new Option('Chọn thuốc…', '')); $('promotion-MaThuoc').disabled = true; $('promotion-picker-prev').disabled = $('promotion-picker-next').disabled = true;
+    function closeDialog() { cancelPickerSearch(); cancel('dialog'); cancel('picker'); cancel('picker-categories'); ready = false; busy = false; if (dialog.open) dialog.close(); document.body.classList.remove('category-modal-open'); }
+    const pickerNormalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
+    async function loadPickerCategories() {
+        const attempt = begin('picker-categories'); pickerCategories = []; pickerCategoryError = false;
         try {
-            const data = await getProducts({ search: pickerSearch, page: pickerPage, per_page: 20, sort_by: 'TenThuoc', sort_order: 'asc' }, { signal: attempt.signal });
-            if (!alive('picker', attempt) || dialogAttempt !== slots.get('dialog').version || !dialog.open) return;
-            if (data.code !== 'PRODUCTS_LISTED' || !Array.isArray(data.items)) throw new ApiError('INVALID_RESPONSE');
-            const assigned = new Set(items.map(/** Callback: Chuyển từng phần tử thành dữ liệu dùng cho bước xử lý tiếp theo. */ item => item.MaThuoc));
-            for (const item of data.items) {
-                if (!Number.isInteger(item.MaThuoc) || typeof item.TenThuoc !== 'string') throw new ApiError('INVALID_RESPONSE');
-                const option = new Option(`${item.TenThuoc} · Mã vạch: ${item.MaVach || 'Chưa có'}${assigned.has(item.MaThuoc) ? ' · Đã có trong chương trình' : ''}`, String(item.MaThuoc)); option.disabled = assigned.has(item.MaThuoc); $('promotion-MaThuoc').append(option); products.set(item.MaThuoc, item);
-            }
-            pickerReady = true; pickerPages = data.pages; $('promotion-MaThuoc').disabled = busy;
-            $('promotion-picker-status').textContent = data.total ? `${data.total} thuốc · Trang ${data.page}/${data.pages}. Thuốc đã gán được vô hiệu hóa.` : 'Không có thuốc phù hợp.';
-            $('promotion-picker-prev').disabled = data.page <= 1 || busy; $('promotion-picker-next').disabled = data.page >= data.pages || busy;
+            const values = await allPages((params, options) => getCategories({ ...params, search: '' }, options), 'CATEGORIES_LISTED', attempt.signal);
+            if (alive('picker-categories', attempt)) pickerCategories = values;
         } catch (error) {
-            if (alive('picker', attempt) && error.code !== 'REQUEST_ABORTED' && !access(error)) {
-                $('promotion-picker-status').textContent = promotionError(error); $('promotion-picker-retry').hidden = false;
+            if (alive('picker-categories', attempt) && error.code !== 'REQUEST_ABORTED' && !access(error)) pickerCategoryError = true;
+        }
+    }
+    function pickerMayLoadMore() {
+        const list = $('promotion-product-results');
+        if (active && dialog.open && mode === 'item-create' && !$('promotion-picker-panel').hidden && !busy && !pickerLoading && $('promotion-picker-retry').hidden && pickerIndex < pickerStreams.length && list.scrollTop + list.clientHeight >= list.scrollHeight - 80) loadPicker(false);
+    }
+    /** loadPicker: Tải kết quả thuốc có thể chọn vào chương trình. */
+    async function loadPicker(reset = true) {
+        if (!active || mode !== 'item-create' || !dialog.open || busy || (!reset && pickerLoading)) return;
+        const attempt = reset ? begin('picker') : { version: slots.get('picker').version, signal: slots.get('picker').controller.signal };
+        const dialogAttempt = slots.get('dialog').version;
+        const valid = () => alive('picker', attempt) && dialogAttempt === slots.get('dialog').version && dialog.open;
+        if (reset) {
+            pickerReady = false; pickerStreams = []; pickerIndex = 0; pickerSeen = new Set();
+            $('promotion-product-results').replaceChildren(); $('promotion-product-results').scrollTop = 0;
+            $('promotion-MaThuoc').value = ''; $('promotion-MaThuoc').disabled = true; $('promotion-picked-summary').textContent = '';
+            $('promotion-picker-toggle').textContent = 'Tìm kiếm và chọn thuốc…';
+        }
+        pickerLoading = true; $('promotion-picker-status').textContent = 'Đang tải thuốc…';
+        $('promotion-picker-retry').hidden = true; $('promotion-product-results').setAttribute('aria-busy', 'true');
+        try {
+            await pickerCategoriesTask;
+            if (!valid()) return;
+            if (reset) {
+                pickerStreams = [{ search: pickerSearch, page: 0 }];
+                const term = pickerNormalize(pickerSearch);
+                if (term) for (const category of pickerCategories) if (pickerNormalize(category.TenLoaiThuoc).includes(term)) pickerStreams.push({ search: '', category_id: category.MaLoaiThuoc, page: 0 });
             }
+            let added = 0;
+            const assigned = new Set(items.map(item => item.MaThuoc));
+            while (pickerIndex < pickerStreams.length && added === 0) {
+                const source = pickerStreams[pickerIndex];
+                const data = await getProducts({ search: source.search, category_id: source.category_id, page: source.page + 1, per_page: 20, sort_by: 'TenThuoc', sort_order: 'asc' }, { signal: attempt.signal });
+                if (!valid()) return;
+                if (data.code !== 'PRODUCTS_LISTED' || !Array.isArray(data.items) || !Number.isSafeInteger(data.pages) || data.pages < 0) throw new ApiError('INVALID_RESPONSE');
+                for (const item of data.items) {
+                    if (!Number.isSafeInteger(item.MaThuoc) || typeof item.TenThuoc !== 'string') throw new ApiError('INVALID_RESPONSE');
+                    if (pickerSeen.has(item.MaThuoc)) continue;
+                    pickerSeen.add(item.MaThuoc); added++; products.set(item.MaThuoc, item);
+                    const row = n('li'), button = n('button'), info = n('div', undefined, 'promotion-picker-info');
+                    const imageBox = n('div', 'Chưa có ảnh', 'promotion-picker-image'); imageBox.setAttribute('aria-hidden', 'true');
+                    if (item.HinhAnh && validHttps(item.HinhAnh)) {
+                        const image = n('img'); image.alt = ''; image.width = 56; image.height = 56; image.loading = 'lazy'; image.decoding = 'async'; image.referrerPolicy = 'no-referrer';
+                        image.addEventListener('error', () => imageBox.replaceChildren(document.createTextNode('Chưa có ảnh')), { once: true });
+                        image.src = item.HinhAnh; imageBox.replaceChildren(image);
+                    }
+                    button.type = 'button'; button.dataset.id = item.MaThuoc; button.disabled = assigned.has(item.MaThuoc);
+                    button.setAttribute('aria-pressed', String($('promotion-MaThuoc').value === String(item.MaThuoc)));
+                    info.append(n('strong', item.TenThuoc), n('span', `Mã vạch: ${item.MaVach || 'Chưa có'}`));
+                    if (assigned.has(item.MaThuoc)) info.append(n('span', 'Đã có trong chương trình', 'promotion-picker-assigned'));
+                    button.append(imageBox, info); row.append(button); $('promotion-product-results').append(row);
+                }
+                source.page++;
+                if (source.page >= data.pages) pickerIndex++;
+            }
+            pickerReady = true; $('promotion-MaThuoc').disabled = busy;
+            $('promotion-picker-status').textContent = (pickerSeen.size ? `${pickerSeen.size} thuốc${pickerIndex < pickerStreams.length ? ' · Cuộn xuống để xem thêm' : ''}` : 'Không có thuốc phù hợp.') + (pickerCategoryError ? ' · Chưa thể tìm theo danh mục.' : '');
+            if (pickerCategoryError) $('promotion-picker-retry').hidden = false;
+        } catch (error) {
+            if (valid() && error.code !== 'REQUEST_ABORTED' && !access(error)) { $('promotion-picker-status').textContent = promotionError(error); $('promotion-picker-retry').hidden = false; }
+        } finally {
+            if (valid()) { pickerLoading = false; $('promotion-product-results').setAttribute('aria-busy', 'false'); requestAnimationFrame(pickerMayLoadMore); }
         }
     }
     /** openDialog: Chuẩn bị biểu mẫu và mở hộp thoại theo chế độ thao tác. */
@@ -212,8 +269,9 @@ export function setupPromotions({ root, onAccessError }) {
         $('promotion-form').hidden = removing || !ready; $('promotion-delete-panel').hidden = !removing;
         $('promotion-product-picker').hidden = mode !== 'item-create'; $('promotion-selected-product').hidden = mode !== 'item-edit'; $('promotion-selected-product').textContent = '';
         $('promotion-delete-name').textContent = ''; $('promotion-delete-description').textContent = itemMode ? 'Xóa thuốc khỏi chương trình này? Thuốc và giá bán gốc được giữ nguyên.' : 'Xóa chương trình này? Nếu chương trình có thuốc áp dụng, Backend sẽ từ chối; không xóa dây chuyền.';
-        pickerPage = 1; pickerSearch = ''; pickerReady = false; $('promotion-product-search').value = ''; discountLabel(); setBusy(false); dialog.showModal(); document.body.classList.add('category-modal-open');
-        if (ready) { if (itemMode) { loadPicker(); $('promotion-product-search').focus(); } else $('promotion-TenChuongTrinh').focus(); return; }
+        pickerSearch = ''; pickerLoading = false; pickerReady = false; $('promotion-product-search').value = ''; discountLabel(); setBusy(false); dialog.showModal(); document.body.classList.add('category-modal-open');
+        expandPicker(false);
+        if (ready) { if (itemMode) { pickerCategoriesTask = loadPickerCategories(); loadPicker(); $('promotion-picker-toggle').focus(); } else $('promotion-TenChuongTrinh').focus(); return; }
         try {
             const data = itemMode ? await api.getPromotionItem(detailId, id, { signal: attempt.signal }) : await api.getPromotion(id, { signal: attempt.signal });
             if (!alive('dialog', attempt) || !dialog.open) return;
@@ -239,7 +297,9 @@ export function setupPromotions({ root, onAccessError }) {
         if (!removing && itemMode && create && (!pickerReady || items.some(/** Callback: Kiểm tra có phần tử đáp ứng điều kiện. */ item => item.MaThuoc === data.MaThuoc))) errors.MaThuoc = !pickerReady ? 'Chưa tải được thuốc. Nhập lại từ khóa hoặc thử tải thuốc lại.' : 'Thuốc đã có trong chương trình.';
         if (!removing && Object.keys(errors).length) {
             for (const [key, text] of Object.entries(errors)) { $(`promotion-${key}-error`).textContent = text; $(`promotion-${key}`).setAttribute('aria-invalid', 'true'); }
-            $(`promotion-${Object.keys(errors)[0]}`).focus(); return;
+            const first = Object.keys(errors)[0];
+            if (first === 'MaThuoc') expandPicker(true);
+            (first === 'MaThuoc' ? $('promotion-product-search') : $(`promotion-${first}`)).focus(); return;
         }
         const attempt = slots.get('dialog').version, selectedProgram = detailId, selectedId = targetId; setBusy(true);
         try {
@@ -260,14 +320,35 @@ export function setupPromotions({ root, onAccessError }) {
     $('promotion-form').addEventListener('submit', /** Callback: Xử lý sự kiện «submit» của phần tử. */ event => { event.preventDefault(); save(); }); $('promotion-delete-confirm').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => save(true));
     for (const id of ['promotion-dialog-close', 'promotion-dialog-cancel']) $(id).addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { if (!busy) closeDialog(); });
     dialog.addEventListener('cancel', /** Callback: Xử lý sự kiện «cancel» của phần tử. */ event => { if (busy) event.preventDefault(); }); document.addEventListener('keydown', /** Callback: Xử lý sự kiện «keydown» của phần tử. */ event => { if (dialog.open && busy && event.key === 'Escape') event.preventDefault(); });
-    dialog.addEventListener('close', /** Callback: Xử lý sự kiện «close» của phần tử. */ () => { if (dialog.open) return; cancelPickerSearch(); cancel('dialog'); cancel('picker'); ready = false; busy = false; document.body.classList.remove('category-modal-open'); if (active) (opener?.isConnected && opener.getClientRects().length ? opener : current ? $('promotion-item-add') : $('promotions-list-title')).focus(); });
+    dialog.addEventListener('close', /** Callback: Xử lý sự kiện «close» của phần tử. */ () => { if (dialog.open) return; cancelPickerSearch(); cancel('dialog'); cancel('picker'); cancel('picker-categories'); ready = false; busy = false; document.body.classList.remove('category-modal-open'); if (active) (opener?.isConnected && opener.getClientRects().length ? opener : current ? $('promotion-item-add') : $('promotions-list-title')).focus(); });
     for (const key of fieldNames) $(`promotion-${key}`).addEventListener('input', /** Callback: Xử lý sự kiện «input» của phần tử. */ () => { $(`promotion-${key}-error`).textContent = ''; $(`promotion-${key}`).removeAttribute('aria-invalid'); });
     $('promotion-LoaiGiamGia').addEventListener('change', discountLabel);
     /** searchPicker: Áp từ khóa tìm thuốc trong vùng lựa chọn. */
-    function searchPicker() { cancelPickerSearch(); const value = $('promotion-product-search').value.trim(); if ([...value].length > 255 || value.includes('\0')) { $('promotion-picker-status').textContent = 'Từ khóa tối đa 255 ký tự, không chứa NUL.'; return; } pickerSearch = value; pickerPage = 1; loadPicker(); }
-    $('promotion-picker-retry').addEventListener('click', searchPicker);
+    function searchPicker() { cancelPickerSearch(); expandPicker(true); const value = $('promotion-product-search').value.trim(); if ([...value].length > 255 || value.includes('\0')) { $('promotion-picker-status').textContent = 'Từ khóa tối đa 255 ký tự, không chứa NUL.'; return; } pickerSearch = value; loadPicker(); }
+    $('promotion-picker-toggle').addEventListener('click', () => expandPicker($('promotion-picker-panel').hidden, true));
+    $('promotion-product-picker').addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !$('promotion-picker-panel').hidden) { event.preventDefault(); event.stopPropagation(); expandPicker(false, true); }
+    });
+    dialog.addEventListener('click', event => { if (!$('promotion-product-picker').contains(event.target)) expandPicker(false); });
+    $('promotion-picker-retry').addEventListener('click', () => {
+        if (pickerCategoryError) pickerCategoriesTask = loadPickerCategories();
+        loadPicker(!pickerReady);
+    });
     $('promotion-product-search').addEventListener('keydown', /** Callback: Xử lý sự kiện «keydown» của phần tử. */ event => { if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); searchPicker(); } });
-    $('promotion-picker-prev').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { pickerPage--; loadPicker(); }); $('promotion-picker-next').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { pickerPage++; loadPicker(); });
+    $('promotion-product-results').addEventListener('scroll', pickerMayLoadMore, { passive: true });
+    $('promotion-product-results').addEventListener('click', event => {
+        const button = event.target.closest('button[data-id]');
+        if (!button || button.disabled || busy || !pickerReady) return;
+        $('promotion-MaThuoc').value = button.dataset.id;
+        $('promotion-MaThuoc-error').textContent = '';
+        $('promotion-picked-summary').textContent = `Đã chọn: ${products.get(Number(button.dataset.id)).TenThuoc}`;
+        const choice = $('promotion-picker-toggle');
+        const image = button.querySelector('.promotion-picker-image').cloneNode(true);
+        image.querySelector('img')?.addEventListener('error', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => image.replaceChildren(document.createTextNode('Chưa có ảnh')), { once: true });
+        choice.replaceChildren(image, n('strong', products.get(Number(button.dataset.id)).TenThuoc));
+        for (const option of $('promotion-product-results').querySelectorAll('button')) option.setAttribute('aria-pressed', String(option === button));
+        expandPicker(false, true);
+    });
     $('promotion-add').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ event => openDialog('program-create', undefined, event.currentTarget)); $('promotion-item-add').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ event => openDialog('item-create', undefined, event.currentTarget));
     $('promotions-body').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ event => { const button = event.target.closest('[data-promotion-action]'); if (!button) return; const id = Number(button.dataset.id); if (button.dataset.promotionAction === 'view') openDetail(id); else openDialog(`program-${button.dataset.promotionAction}`, id, button); });
     itemTable.body.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ event => { const button = event.target.closest('[data-item-action]'); if (button) openDialog(`item-${button.dataset.itemAction}`, Number(button.dataset.id), button); });
@@ -291,7 +372,7 @@ export function setupPromotions({ root, onAccessError }) {
             deactivate(); programs = []; items = []; products.clear(); current = undefined; detailId = undefined; listReady = itemsReady = false; page = itemPage = 1;
             filters = { search: '', status: '' }; $('promotions-filters').reset(); $('promotion-form').reset(); clearErrors(); feedback(); itemTable.clear();
             for (const id of ['promotions-body', 'promotion-identity']) $(id).replaceChildren();
-            $('promotion-MaThuoc').replaceChildren(new Option('Chọn thuốc…', '')); $('promotion-MaThuoc').disabled = true; $('promotion-item-add').disabled = true;
+            $('promotion-MaThuoc').value = ''; $('promotion-product-results').replaceChildren(); $('promotion-picked-summary').textContent = ''; pickerCategories = []; pickerStreams = []; pickerSeen = new Set(); $('promotion-MaThuoc').disabled = true; $('promotion-item-add').disabled = true;
             for (const id of ['promotions-count', 'promotions-page', 'promotion-detail-status', 'promotion-dialog-context', 'promotion-dialog-loading', 'promotion-selected-product', 'promotion-delete-name', 'promotion-picker-status']) $(id).textContent = '';
             $('promotion-product-search').value = ''; listState('Đăng nhập để tải chương trình.');
         }

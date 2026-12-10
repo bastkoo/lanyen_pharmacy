@@ -16,7 +16,7 @@ test('manager GET client keeps session cookies and real endpoint/query contracts
     await api.getExpiringBatches();
     for (const call of calls) { assert.equal(call.options.credentials, 'include'); assert.equal(call.options.method, 'GET'); assert.equal(call.options.cache, 'no-store'); }
     assert.ok(calls[0].url.endsWith('/manager/dashboard/summary?days=7'));
-    assert.ok(calls[1].url.endsWith('/manager/dashboard/recent-orders?days=30&limit=5'));
+    assert.ok(calls[1].url.endsWith('/manager/dashboard/recent-orders?days=30&limit=15'));
     assert.ok(calls[2].url.endsWith('/manager/dashboard/revenue?days=90'));
     assert.ok(calls[3].url.includes('products?page=1&per_page=1'));
     assert.ok(calls[4].url.includes('low-stock'));

@@ -12,6 +12,7 @@ const paged = (values, url, code) => {
     return { code, items: values.slice((page - 1) * per_page, page * per_page), total: values.length, pages: Math.ceil(values.length / per_page), page, per_page };
 };
 export async function promotionFixture(req, json) {
+    products[0].HinhAnh = 'https://example.invalid/promotion-medicine.png';
     const url = new URL(req.url, 'http://fixture.local'), parts = url.pathname.split('/');
     let raw = ''; for await (const chunk of req) raw += chunk;
     calls.push({ path: url.pathname, method: req.method, params: url.searchParams, raw });
@@ -19,11 +20,15 @@ export async function promotionFixture(req, json) {
     if (mode === 'forbidden') return json(403, { code: 'FORBIDDEN' });
     if (mode === 'network') { req.socket.destroy(); return; }
     if (mode === 'error') return json(503, { code: 'DATABASE_UNAVAILABLE' });
+    if (parts[3] === 'categories') return json(200, paged([
+        { MaLoaiThuoc: 1, TenLoaiThuoc: 'Vitamin' },
+        { MaLoaiThuoc: 2, TenLoaiThuoc: 'Chăm sóc da' },
+    ], url, 'CATEGORIES_LISTED'));
     if (parts[3] === 'products') {
         if (mode === 'picker-error') return json(503, { code: 'DATABASE_UNAVAILABLE' });
         const id = Number(parts[4]);
         if (id) return json(200, { code: 'PRODUCT_FOUND', product: products.find(product => product.MaThuoc === id) });
-        return json(200, paged(products.filter(product => product.TenThuoc.includes(url.searchParams.get('search') || '')), url, 'PRODUCTS_LISTED'));
+        return json(200, paged(products.filter(product => product.TenThuoc.includes(url.searchParams.get('search') || '') && (!url.searchParams.get('category_id') || Number(url.searchParams.get('category_id')) === (product.MaThuoc === 25 ? 2 : 1))), url, 'PRODUCTS_LISTED'));
     }
     const id = Number(parts[4]), productId = Number(parts[6]), itemMode = parts[5] === 'items';
     if (mode === 'slow' && id === 1) await new Promise(resolve => setTimeout(resolve, 400));
@@ -108,27 +113,39 @@ export async function checkPromotions({ evaluate: run, waitFor, key, command, ro
     assert.match(await run(`document.querySelector('#promotion-items-body').textContent`), /Hết số lượng áp dụng/); assert.match(await run(`document.querySelector('#promotion-items-body').textContent`), /1\.500,25/);
     await screenshot('DETAIL_DESKTOP');
     await click('promotion-items-next'); await waitFor(`document.querySelector('#promotion-items-body').children.length===3`); await click('promotion-items-prev'); await waitFor(`document.querySelector('#promotion-items-body').children.length===20`);
-    await click('promotion-item-add'); await dialogReady(); await waitFor(`!document.querySelector('#promotion-MaThuoc').disabled`);
+    await click('promotion-item-add'); await dialogReady(); await waitFor(`!document.querySelector('#promotion-MaThuoc').disabled`); assert.equal(await run(`document.querySelector('#promotion-picker-panel').hidden`), true); await click('promotion-picker-toggle');
     assert.equal(await run(`document.querySelector('#promotion-product-find')`), null);
     assert.equal(await run(`document.querySelector('#promotion-picker-retry').hidden`), true);
+    assert.equal(await run(`document.querySelector('#promotion-picker-prev, #promotion-picker-next')`), null);
+    assert.equal(await run(`document.querySelectorAll('#promotion-product-picker input:not([type="hidden"])').length`), 1);
+    assert.equal(await run(`document.querySelectorAll('#promotion-product-results .promotion-picker-image').length`), 20);
+    await run(`document.querySelector('#promotion-product-search').value='cham soc da';document.querySelector('#promotion-product-search').dispatchEvent(new Event('input'))`);
+    await waitFor(`document.querySelector('#promotion-product-results').children.length===1 && document.querySelector('#promotion-product-results button[data-id="25"]')`);
+    assert.ok(calls.some(call=>call.params.get('category_id')==='2'));
     mode = 'picker-error';
     await run(`document.querySelector('#promotion-product-search').value='Thuốc 25';document.querySelector('#promotion-product-search').dispatchEvent(new Event('input'))`);
     await waitFor(`!document.querySelector('#promotion-picker-retry').hidden`);
     mode = 'normal'; await click('promotion-picker-retry');
-    await waitFor(`document.querySelector('#promotion-MaThuoc').options.length===2 && document.querySelector('#promotion-MaThuoc option[value="25"]')`);
+    await waitFor(`document.querySelector('#promotion-product-results').children.length===1 && document.querySelector('#promotion-product-results button[data-id="25"]')`);
     assert.equal(await run(`document.querySelector('#promotion-picker-retry').hidden`), true);
     assert.equal(await run(`document.querySelector('#promotion-dialog').open`), true, 'Live picker search does not submit the promotion form');
     await run(`document.querySelector('#promotion-product-search').value='';document.querySelector('#promotion-product-search').dispatchEvent(new Event('input'))`);
-    await waitFor(`document.querySelector('#promotion-MaThuoc').options.length===21`);
-    assert.equal(await run(`document.querySelector('#promotion-MaThuoc option[value="1"]').disabled`), true);
-    await click('promotion-picker-next'); await waitFor(`document.querySelector('#promotion-MaThuoc option[value="25"]')`);
-    assert.equal(await run(`document.querySelector('#promotion-MaThuoc option[value="23"]').disabled`), true, 'Disable assigned products outside first visible item page');
+    await waitFor(`document.querySelector('#promotion-product-results').children.length===20`);
+    assert.equal(await run(`document.querySelector('#promotion-product-results button[data-id="1"]').disabled`), true);
+    await run(`(()=>{const list=document.querySelector('#promotion-product-results');list.scrollTop=list.scrollHeight;list.dispatchEvent(new Event('scroll'))})()`); await waitFor(`document.querySelector('#promotion-product-results button[data-id="25"]')`);
+    assert.equal(await run(`document.querySelector('#promotion-product-results button[data-id="23"]').disabled`), true, 'Disable assigned products outside first visible item page');
+    await run(`document.querySelector('#promotion-product-results button[data-id="25"]').click()`);
+    assert.equal(await run(`document.querySelector('#promotion-MaThuoc').value`), '25');
+    assert.equal(await run(`document.querySelector('#promotion-picker-panel').hidden`), true);
+    assert.match(await run(`document.querySelector('#promotion-picker-toggle').textContent`), /Thuốc 25/);
+    assert.equal(await run(`document.querySelector('#promotion-product-search').getClientRects().length`), 0);
+    await screenshot('PICKED_PRODUCT');
     await itemValues({ GiaTriGiam: '101', SoLuong: '0' }); await submit(); assert.equal(await run(`document.querySelector('#promotion-GiaTriGiam').getAttribute('aria-invalid')`), 'true'); assert.equal(await run(`document.querySelector('#promotion-SoLuong').getAttribute('aria-invalid')`), 'true');
     await itemValues(); mode = 'duplicate'; await submit(); await waitFor(`document.querySelector('#promotion-dialog-error').textContent.includes('đã có') && !document.querySelector('#promotion-dialog-save').disabled`);
     mode = 'csrf'; await submit(); await waitFor(`document.querySelector('#promotion-dialog-error').textContent.includes('xác thực') && !document.querySelector('#promotion-dialog-save').disabled`);
     mode = 'normal'; await submit(); await waitFor(`!document.querySelector('#promotion-dialog').open`); await itemReady();
     assert.equal(items.find(item => item.MaThuoc === 25).LoaiGiamGia, true);
-    await click('promotion-item-add'); await dialogReady(); await waitFor(`!document.querySelector('#promotion-MaThuoc').disabled`); await click('promotion-picker-next'); await waitFor(`document.querySelector('#promotion-MaThuoc option[value="24"]')`);
+    await click('promotion-item-add'); await dialogReady(); await waitFor(`!document.querySelector('#promotion-MaThuoc').disabled`); assert.equal(await run(`document.querySelector('#promotion-picker-panel').hidden`), true); await click('promotion-picker-toggle'); await run(`(()=>{const list=document.querySelector('#promotion-product-results');list.scrollTop=list.scrollHeight;list.dispatchEvent(new Event('scroll'))})()`); await waitFor(`document.querySelector('#promotion-product-results button[data-id="24"]')`);
     await itemValues({ MaThuoc: '24', LoaiGiamGia: 'false', GiaTriGiam: '1000.255' }); await submit(); assert.equal(await run(`document.querySelector('#promotion-GiaTriGiam').getAttribute('aria-invalid')`), 'true');
     await itemValues({ MaThuoc: '24', LoaiGiamGia: 'false', GiaTriGiam: '1000.25' }); await submit(); await waitFor(`!document.querySelector('#promotion-dialog').open`); await itemReady();
     await run(`document.querySelector('[data-item-action="edit"][data-id="1"]').click()`); await dialogReady(); assert.equal(await run(`document.querySelector('#promotion-SoLuong').value`), '0');
@@ -141,10 +158,10 @@ export async function checkPromotions({ evaluate: run, waitFor, key, command, ro
         await command('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
         assert.equal(await run(`document.documentElement.scrollWidth<=innerWidth`), true, `Detail overflow ${width}`);
         if (width === 375) await screenshot('DETAIL_MOBILE', '#promotion-items-table');
-        await click('promotion-item-add'); await dialogReady(); await waitFor(`!document.querySelector('#promotion-MaThuoc').disabled`);
+        await click('promotion-item-add'); await dialogReady(); await waitFor(`!document.querySelector('#promotion-MaThuoc').disabled`); assert.equal(await run(`document.querySelector('#promotion-picker-panel').hidden`), true); await click('promotion-picker-toggle');
         assert.equal(await run(`document.querySelector('#promotion-dialog').scrollWidth<=document.querySelector('#promotion-dialog').clientWidth`), true, `Dialog overflow ${width}`);
         await key('Tab', 9, 8); assert.equal(await run(`document.querySelector('#promotion-dialog').contains(document.activeElement)`), true);
-        if (width === 375) await screenshot('ITEM_FORM_MOBILE'); await key('Escape', 27); await waitFor(`!document.querySelector('#promotion-dialog').open && document.activeElement.id==='promotion-item-add'`);
+        if (width === 375) await screenshot('ITEM_FORM_MOBILE'); await key('Escape', 27); await key('Escape', 27); await waitFor(`!document.querySelector('#promotion-dialog').open && document.activeElement.id==='promotion-item-add'`);
     }
     await click('promotion-back'); await listReady();
     for (const width of [1440, 1024, 768, 375, 320]) { await command('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 }); assert.equal(await run(`document.documentElement.scrollWidth<=innerWidth`), true, `List overflow ${width}`); if (width === 375) await screenshot('LIST_MOBILE'); }

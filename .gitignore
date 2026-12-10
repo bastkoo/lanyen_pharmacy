@@ -1,5 +1,4 @@
 
-```gitignore
 # =========================================
 # LAN YEN PHARMACY - GITIGNORE
 # Flask + PostgreSQL + HTML/CSS/JavaScript
@@ -194,3 +193,20 @@ mobile/.dart_tool/
 mobile/build/
 mobile/.flutter-plugins
 mobile/.flutter-plugins-dependencies
+
+# Local Flutter settings; keep config/local.example.json in Git instead.
+mobile/config/local.json
+mobile/config/*.local.json
+
+# Browser profiles created while running/debugging Flutter Web.
+mobile/.chrome-profile/
+mobile/chrome-profile/
+mobile/.chrome-user-data/
+mobile/chrome-user-data/
+
+# Platform-generated files are also ignored by mobile/android/.gitignore
+# and mobile/ios/.gitignore. Keep Gradle/Xcode source configuration tracked.
+mobile/android/local.properties
+mobile/ios/Flutter/Generated.xcconfig
+mobile/ios/Flutter/ephemeral/
+mobile/ios/Flutter/flutter_export_environment.sh

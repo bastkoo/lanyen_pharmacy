@@ -49,9 +49,9 @@ def database_operation(view):
 
 
 def require_internal(account_id):
-    """Lấy tài khoản thuộc nhóm nhân viên/quản lý; báo 404 nếu không tìm thấy."""
+    """Lấy tài khoản người dùng, nhân viên hoặc quản lý; báo 404 nếu không tìm thấy."""
     account = accounts.find_internal(account_id)
-    if account is None or account.VaiTro not in (1, 2):
+    if account is None or account.VaiTro not in (0, 1, 2):
         raise AccountError('ACCOUNT_NOT_FOUND', 404)
     return account
 
@@ -118,7 +118,7 @@ def update_account(actor_id, account_id, data):
     account = require_internal(account_id)
     if account_id == actor_id and data['VaiTro'] != 2:
         raise AccountError('CANNOT_DEMOTE_SELF', 409)
-    if account.VaiTro == 2 and data['VaiTro'] == 1:
+    if account.VaiTro == 2 and data['VaiTro'] != 2:
         protect_last_manager(account)
     check_phone(data['SDT'], exclude_id=account_id)
     result = AccountOutputSchema().dump(accounts.update(account, data))

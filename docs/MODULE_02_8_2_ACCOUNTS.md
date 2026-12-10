@@ -4,7 +4,7 @@
 
 Chạy frontend/Flask theo cấu hình hiện có, đăng nhập quản lý VaiTro=2, TrangThai=false. Mở `frontend/pages/manager/index.html#accounts` hoặc chọn **Quản lý tài khoản** trong nhóm **Đội ngũ nhà thuốc** của Manager. Tải lại Ctrl+Shift+R nếu trình duyệt giữ JavaScript cũ.
 
-Không có UI mật khẩu, khách hàng, xóa tài khoản hoặc tạo OTP/SMS. Không thay Backend API, SQLAlchemy model, PostgreSQL schema/migration hoặc dữ liệu thật.
+Hỗ trợ cả người dùng (vai trò 0), nhân viên và quản lý. Không có UI mật khẩu, xóa tài khoản hoặc tạo OTP/SMS. API quản lý được mở rộng để nhận vai trò 0 theo yêu cầu; không đổi SQLAlchemy model, PostgreSQL schema/migration hoặc dữ liệu thật.
 
 ## Chức năng
 
@@ -23,7 +23,7 @@ Bộ lọc tên/SDT, role và status dùng đúng query Backend; phân trang 20 
 
 Dialog chi tiết tải GET mới, hiển thị thông tin tài khoản cùng hành động sửa/trạng thái và ẩn mã định danh. Không tạo lịch sử, ngày tạo hoặc lần đăng nhập.
 
-Form tạo/sửa gồm HoTen, SDT, VaiTro (chỉ 1/2), Email và URL AnhDaiDien tùy chọn. Không upload ảnh mới vì Backend chỉ hỗ trợ URL trong module này. Form nhắc rõ đăng nhập bằng SDT + OTP, không tạo mật khẩu. SDT chuẩn hóa theo Module 01; optional rỗng gửi null. Khi sửa, hiển thị vai trò hiện tại và vai trò sau lưu. MaNguoiDung/TrangThai không được gửi trong body tạo/sửa.
+Form tạo/sửa gồm HoTen, SDT, VaiTro (0: Người dùng, 1: Nhân viên, 2: Quản lý), Email và URL AnhDaiDien tùy chọn. Không upload ảnh mới vì Backend chỉ hỗ trợ URL trong module này. Form nhắc rõ đăng nhập bằng SDT + OTP, không tạo mật khẩu. SDT chuẩn hóa theo Module 01; optional rỗng gửi null. Khi sửa, hiển thị vai trò hiện tại và vai trò sau lưu. MaNguoiDung/TrangThai không được gửi trong body tạo/sửa.
 
 Sửa/khóa/mở lấy dữ liệu mới qua GET chi tiết trước khi hiển thị form hoặc xác nhận. Tự khóa bị vô hiệu hóa trên hàng và chi tiết; chọn hạ quyền mình bị vô hiệu hóa và vẫn được kiểm tra trước request. Backend tiếp tục là ranh giới bảo mật. Khóa/mở có xác nhận tên/vai trò/SDT và ảnh hưởng đăng nhập. Chỉ đổi giao diện sau mã thành công, sau đó tải lại danh sách và thống kê. Không có thao tác xóa.
 
@@ -119,3 +119,10 @@ Browser tạo/sửa/khóa dùng AUTH/API MOCK cô lập trong tests, không ph�
 Không thực hiện ghi dữ liệu thật để kiểm thử. Thống kê dùng bốn response API độc lập, không phải một snapshot transaction chung; nếu có quản lý khác đổi dữ liệu đồng thời, làm mới để lấy số liệu mới. Không có API thống kê mới.
 
 Sau bàn giao dừng ở Module 02.8.2, chờ yêu cầu tiếp theo.
+
+
+## Cập nhật 09/12/2026
+
+Quản lý tài khoản mở rộng cho Người dùng (VaiTro=0): tạo, xem, sửa, khóa/mở và lọc theo vai trò. Tổng tài khoản và thống kê đã khóa tính cả vai trò 0. Vai trò 0 và 1 không thể được chọn khi sửa chính quản lý đang đăng nhập; Backend chặn cả hai trường hợp hạ quyền quản lý cuối cùng. Không đổi xác thực OTP, database hoặc schema.
+
+Hai nút Lưu/Hủy được cố định ở đáy biểu mẫu tạo/sửa trong lúc cuộn; tiêu đề và nút Đóng vẫn cố định phía trên.

@@ -30,18 +30,18 @@ def find_by_id(account_id):
 
 
 def find_internal(account_id):
-    """Tìm nhân viên/quản lý theo mã; trả None nếu không nằm trong phạm vi này."""
+    """Tìm người dùng, nhân viên hoặc quản lý theo mã."""
     return db.session.execute(select(NguoiDung).where(
-        NguoiDung.MaNguoiDung == account_id, NguoiDung.VaiTro.in_((1, 2)))
+        NguoiDung.MaNguoiDung == account_id, NguoiDung.VaiTro.in_((0, 1, 2)))
         .execution_options(populate_existing=True)).scalar_one_or_none()
 
 
 def list_accounts(search, page, per_page, role=None, status=None):
-    """Lọc tài khoản nội bộ và trả (danh sách trang hiện tại, tổng số phù hợp).
+    """Lọc tài khoản người dùng, nhân viên và quản lý và trả (danh sách trang hiện tại, tổng số phù hợp).
 
     Tìm theo họ tên hoặc SĐT; thứ tự mã tăng dần giúp phân trang ổn định.
     """
-    query = select(NguoiDung).where(NguoiDung.VaiTro.in_((1, 2)))
+    query = select(NguoiDung).where(NguoiDung.VaiTro.in_((0, 1, 2)))
     if search:
         # Quy đổi cách nhập SĐT về dạng đối chiếu với dữ liệu đăng nhập,
         # chỉ phục vụ tìm kiếm, không cập nhật số điện thoại đã lưu.

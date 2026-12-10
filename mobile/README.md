@@ -11,6 +11,10 @@ Trong VS Code mở thư mục repository, nhấn F5 và chọn
 **Lan Yến Mobile · Chrome Local**. Cấu hình `.vscode/launch.json` cấp Base URL từ
 `mobile/config/local.json` và dùng cổng giao diện cố định 5510.
 
+Lần đầu lấy mã nguồn, sao chép `mobile/config/local.example.json` thành
+`mobile/config/local.json`, rồi chỉnh URL theo máy đang chạy Backend.
+File `local.json` chỉ lưu trên máy, không đưa vào Git.
+
 ```powershell
 cd mobile
 flutter pub get

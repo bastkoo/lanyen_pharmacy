@@ -16,7 +16,7 @@ class AccountSchema(Schema):
     """Dữ liệu tạo/sửa: bắt buộc tên, số điện thoại và vai trò; hồ sơ phụ tùy chọn."""
     HoTen = fields.String(required=True, validate=validate.Length(min=1, max=255))
     SDT = fields.String(required=True, validate=validate.Length(min=1, max=15))
-    VaiTro = fields.Integer(required=True, strict=True, validate=validate.OneOf([1, 2]))
+    VaiTro = fields.Integer(required=True, strict=True, validate=validate.OneOf([0, 1, 2]))
     Email = fields.Email(allow_none=True, validate=validate.Length(max=255))
     AnhDaiDien = fields.String(allow_none=True, validate=https_url)
 
@@ -68,7 +68,7 @@ class AccountStatusSchema(Schema):
 class AccountQuerySchema(UnitQuerySchema):
     """Bộ lọc tên/SĐT, vai trò, trạng thái; kế thừa quy tắc phân trang có sẵn."""
     search = fields.String(load_default='', validate=validate.Length(max=255))
-    role = fields.Integer(validate=validate.OneOf([1, 2]))
+    role = fields.Integer(validate=validate.OneOf([0, 1, 2]))
     status = fields.String(validate=validate.OneOf(['true', 'false']))
 
     @pre_load
