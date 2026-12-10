@@ -1,8 +1,10 @@
+"""Ánh xạ mô hình SQLAlchemy với dữ liệu cho người dùng."""
 
 from app.extensions import db
 
 
 class NguoiDung(db.Model):
+    """Mô hình dữ liệu người dùng; giữ ánh xạ cột và quan hệ theo schema hiện có."""
     __tablename__ = "NguoiDung"
 
     # Khóa chính

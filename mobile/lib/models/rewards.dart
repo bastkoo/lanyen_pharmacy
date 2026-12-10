@@ -1,5 +1,7 @@
+// rewards.dart — Model số dư, phát sinh xu, lịch điểm danh và kết quả nhận xu.
 import 'catalog.dart';
 
+/// _rewardNumber: Đọc và kiểm tra số lượng xu trong phản hồi.
 BigInt _rewardNumber(dynamic value) {
   if (value is int && value.abs() > 9007199254740991) {
     throw const FormatException();
@@ -9,6 +11,7 @@ BigInt _rewardNumber(dynamic value) {
   return BigInt.parse('$value');
 }
 
+/// _date: Đọc và kiểm tra giá trị ngày từ dữ liệu Backend.
 String _date(dynamic value) {
   if (value is! String ||
       !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value) ||
@@ -18,7 +21,9 @@ String _date(dynamic value) {
   return value;
 }
 
+/// Model RewardDay dùng cho model số dư, phát sinh xu, lịch điểm danh và kết quả nhận xu.
 class RewardDay {
+  /// Đọc, kiểm tra dữ liệu đầu vào và khởi tạo RewardDay theo cấu trúc model.
   RewardDay.fromJson(Map<String, dynamic> data)
     : date = _date(data['date']),
       reward = catalogId(data['reward']),
@@ -27,12 +32,17 @@ class RewardDay {
       throw const FormatException();
     }
   }
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String date, status;
   final int reward;
+
+  /// claimed: Kiểm tra đã nhận xu ở mốc điểm danh được xét.
   bool get claimed => status == 'claimed';
 }
 
+/// Model RewardEntry dùng cho model số dư, phát sinh xu, lịch điểm danh và kết quả nhận xu.
 class RewardEntry {
+  /// Đọc, kiểm tra dữ liệu đầu vào và khởi tạo RewardEntry theo cấu trúc model.
   RewardEntry.fromJson(Map<String, dynamic> data)
     : id = catalogId(data['MaDiemThuong']),
       amount = _rewardNumber(data['SoDiem']),
@@ -43,6 +53,7 @@ class RewardEntry {
       throw const FormatException();
     }
   }
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final int id;
   final BigInt amount;
   final bool credit;
@@ -50,7 +61,9 @@ class RewardEntry {
   final DateTime timestamp;
 }
 
+/// Model RewardsData dùng cho model số dư, phát sinh xu, lịch điểm danh và kết quả nhận xu.
 class RewardsData {
+  /// Đọc, kiểm tra dữ liệu đầu vào và khởi tạo RewardsData theo cấu trúc model.
   RewardsData.fromJson(Map<String, dynamic> data)
     : balance = _rewardNumber(data['balance']),
       weekStart = _date(data['week_start']),
@@ -79,13 +92,18 @@ class RewardsData {
       }
     }
   }
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final BigInt balance;
   final String weekStart, today;
   final DateTime serverTime, nextRefresh;
   final int page, pages;
   final List<RewardEntry> entries;
   final List<RewardDay> days;
+
+  /// todayDay: Lấy thông tin điểm danh của ngày hiện tại.
   RewardDay get todayDay => days.firstWhere((d) => d.date == today);
+
+  /// _list: Kiểm tra và chuyển danh sách dữ liệu theo cấu trúc của model.
   static List<T> _list<T>(
     dynamic values,
     T Function(Map<String, dynamic>) parse,
@@ -100,7 +118,9 @@ class RewardsData {
   }
 }
 
+/// Model CheckInResult dùng cho model số dư, phát sinh xu, lịch điểm danh và kết quả nhận xu.
 class CheckInResult {
+  /// Đọc, kiểm tra dữ liệu đầu vào và khởi tạo CheckInResult theo cấu trúc model.
   CheckInResult.fromJson(Map<String, dynamic> data)
     : awarded = _rewardNumber(data['awarded']),
       date = _date(data['date']) {
@@ -112,6 +132,7 @@ class CheckInResult {
       throw const FormatException();
     }
   }
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final BigInt awarded;
   final String date;
 }

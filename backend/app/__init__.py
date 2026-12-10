@@ -1,3 +1,4 @@
+"""Application factory: kiểm tra cấu hình, khởi tạo extension, đăng ký các API Web/Mobile và tác vụ kiểm tra đơn quá hạn."""
 
 from flask import Flask
 
@@ -6,6 +7,7 @@ from app.extensions import db, migrate, cors, jwt
 
 
 def create_app(test_config=None):
+    """Khởi tạo Flask, kiểm tra cấu hình và đăng ký extension, blueprint cùng tác vụ hỗ trợ."""
     app = Flask(__name__)
 
     # Load configuration
@@ -92,6 +94,7 @@ def create_app(test_config=None):
     @app.before_request
     def ensure_expiry_worker():
         # WSGI/Flask CLI also keep maintenance running after the first request.
+        """Bảo đảm tác vụ kiểm tra đơn quá hạn được khởi động khi nhận yêu cầu."""
         start_worker(app)
 
     return app

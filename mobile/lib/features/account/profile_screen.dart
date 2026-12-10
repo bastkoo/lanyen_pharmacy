@@ -1,3 +1,4 @@
+// profile_screen.dart — Giao diện chỉnh sửa tên và ảnh đại diện người dùng.
 import 'package:file_selector/file_selector.dart';
 
 import 'dart:ui' as ui;
@@ -14,7 +15,10 @@ import 'avatar_picker.dart';
 
 import 'package:flutter/foundation.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Giao diện chỉnh sửa tên và ảnh đại diện người dùng; giữ nguyên các slot và chú thích màu hiện có.
 class ProfileColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   ProfileColors._();
   // Nền trang sửa thông tin cá nhân.
   static const background = AppColors.background;
@@ -32,6 +36,7 @@ class ProfileColors {
   static const primary = AppColors.primaryDark;
 }
 
+/// pickAccountImage: Chọn ảnh qua triển khai phù hợp với nền tảng hiện tại.
 Future<UploadImage?> pickAccountImage({String label = 'Ảnh đại diện'}) async {
   final file = await openFile(
     acceptedTypeGroups: [
@@ -64,21 +69,30 @@ Future<UploadImage?> pickAccountImage({String label = 'Ảnh đại diện'}) as
   return UploadImage(bytes, file.name, mime);
 }
 
+/// Thành phần ProfileScreen dùng cho giao diện chỉnh sửa tên và ảnh đại diện người dùng.
 class ProfileScreen extends StatefulWidget {
+  /// Khởi tạo ProfileScreen với các dữ liệu và phụ thuộc được truyền vào.
   const ProfileScreen({super.key, required this.auth, this.pickImage});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController auth;
   final Future<UploadImage?> Function()? pickImage;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
+/// Trạng thái và vòng đời của widget ProfileScreen.
 class _ProfileScreenState extends State<ProfileScreen> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late final controller = ProfileController(widget.auth);
   late final name = TextEditingController(text: widget.auth.user!.name);
   final form = GlobalKey<FormState>();
   String? pickerError;
   bool choosing = false;
   bool closing = false;
+  // ==================== VÒNG ĐỜI ====================
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     controller.dispose();
@@ -86,6 +100,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.dispose();
   }
 
+  /// choose: Mở lựa chọn ảnh hoặc dữ liệu tương ứng với chức năng hiện tại.
   Future<void> choose() async {
     if (choosing || controller.busy || controller.uncertain) return;
     setState(() {
@@ -126,6 +141,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  /// acceptImage: Nhận ảnh đã chọn, cập nhật dữ liệu xem trước và trạng thái chỉnh sửa.
   Future<void> acceptImage(UploadImage image) async {
     try {
       final codec = await ui.instantiateImageCodec(
@@ -148,6 +164,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  /// save: Kiểm tra dữ liệu và lưu thay đổi, đồng thời quản lý trạng thái chờ và lỗi.
   Future<void> save() async {
     if (closing || controller.busy || choosing) return;
     if (!form.currentState!.validate()) return;
@@ -162,6 +179,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (mounted && route?.isCurrent == true) navigator.pop(true);
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Giao diện chỉnh sửa tên và ảnh đại diện người dùng.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,

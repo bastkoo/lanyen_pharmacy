@@ -1,7 +1,9 @@
+/** readCatalogFilters: Đọc và chuẩn hóa bộ lọc danh mục từ URL. */
+/** Hàm hỗ trợ cho bộ lọc danh mục công khai. */
 export function readCatalogFilters(query) {
     const params = new URLSearchParams(query);
     const keys = ['search', 'category_id', 'ke_don', 'sort_order', 'page'];
-    if (keys.some(key => params.getAll(key).length > 1)) throw new Error('INVALID_QUERY');
+    if (keys.some(/** Callback: Kiểm tra có phần tử đáp ứng điều kiện. */ key => params.getAll(key).length > 1)) throw new Error('INVALID_QUERY');
     const filters = {
         search: (params.get('search') || '').trim(), category_id: params.get('category_id') || '',
         ke_don: params.get('ke_don') || '', sort_order: params.get('sort_order') || 'asc', page: 1
@@ -16,6 +18,7 @@ export function readCatalogFilters(query) {
     return filters;
 }
 
+/** catalogQuery: Chuyển bộ lọc thành tham số truy vấn API. */
 export function catalogQuery(filters) {
     const params = new URLSearchParams();
     for (const key of ['search', 'category_id', 'ke_don']) if (filters[key]) params.set(key, filters[key]);
@@ -24,4 +27,5 @@ export function catalogQuery(filters) {
     return params.toString();
 }
 
+/** publicProductsUrl: Tạo URL danh sách thuốc theo bộ lọc. */
 export const publicProductsUrl = filters => `products.html${catalogQuery(filters) ? '?' + catalogQuery(filters) : ''}`;

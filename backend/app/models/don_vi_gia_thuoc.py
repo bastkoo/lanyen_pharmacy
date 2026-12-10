@@ -1,8 +1,10 @@
+"""Ánh xạ mô hình SQLAlchemy với dữ liệu cho đơn vị tính và giá bán thuốc."""
 
 from app.extensions import db
 
 
 class DonViGiaThuoc(db.Model):
+    """Mô hình dữ liệu đơn vị tính và giá bán thuốc; giữ ánh xạ cột và quan hệ theo schema hiện có."""
     __tablename__ = "DonVi_GiaThuoc"
 
     # Khóa chính

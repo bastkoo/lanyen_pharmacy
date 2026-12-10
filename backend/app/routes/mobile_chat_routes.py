@@ -1,4 +1,6 @@
-"""JWT adapter for the existing Web chat services; no cookie authentication."""
+"""API hội thoại Mobile dùng JWT, tái sử dụng service tư vấn hiện có.
+
+JWT adapter for the existing Web chat services; no cookie authentication."""
 from flask import Blueprint, g, jsonify, request
 from marshmallow import fields, ValidationError
 from werkzeug.exceptions import RequestEntityTooLarge
@@ -16,6 +18,7 @@ mobile_chat_bp = Blueprint('mobile_chat', __name__, url_prefix='/api/mobile/chat
 
 @mobile_chat_bp.before_request
 def authenticate():
+    """Xác thực yêu cầu và thiết lập người dùng trong ngữ cảnh xử lý."""
     request.max_content_length = MAX_IMAGE_BYTES + 64 * 1024 if request.path.endswith('/images') else 64 * 1024
     request.max_form_memory_size = 256 * 1024
     request.max_form_parts = 2
@@ -32,6 +35,7 @@ def authenticate():
 
 
 def route(path, name, method='GET'):
+    """Đăng ký đường dẫn và phương thức HTTP cho controller hội thoại Mobile."""
     mobile_chat_bp.add_url_rule(path, endpoint=name + '_' + path,
                                view_func=getattr(controller, name), methods=[method])
 
@@ -54,21 +58,26 @@ route('/threads/<int:thread_id>/images', 'upload', 'POST')
 
 @mobile_chat_bp.get('/messages')
 def history():
+    """Lấy lịch sử tin nhắn trong phạm vi người dùng hoặc hội thoại được phép."""
     return controller.respond(lambda values: mobile_chat_service.history(g.current_user, **values), controller.ChatQuerySchema, query=True)
 
 
 @mobile_chat_bp.get('/threads/unread')
 def unread():
+    """Lấy thông tin tin nhắn chưa đọc trong phạm vi được phép."""
     return controller.respond(lambda _: mobile_chat_service.unread(g.current_user))
 
 
 class OfferCreateSchema(OfferCheckoutSchema):
+    """Schema OfferCreateSchema: định nghĩa các trường và ràng buộc dữ liệu cho tư vấn với dược sĩ cho Mobile."""
     request_id = fields.UUID(required=True)
 
 
 @mobile_chat_bp.post('/offers/<int:message_id>/quote')
 def offer_quote(message_id):
+    """Tính trước giá trị đơn từ đề xuất của dược sĩ."""
     def quote(values):
+        """Tính giá trị dự kiến theo lựa chọn thuốc và quy tắc giá hiện hành."""
         return mobile_checkout_service.quote(g.current_user.MaNguoiDung, values, offer_id=message_id)
     # Quote's code is CHECKOUT_QUOTED, identical to the normal Mobile checkout.
     data = request.get_json(silent=True)
@@ -79,6 +88,7 @@ def offer_quote(message_id):
 
 @mobile_chat_bp.post('/offers/<int:message_id>/checkout')
 def offer_checkout(message_id):
+    """Tạo đơn từ các thuốc trong đề xuất tư vấn hợp lệ."""
     if request.args or not request.is_json or not isinstance(request.get_json(silent=True), dict):
         raise AuthError('INVALID_REQUEST', 400)
     try:
@@ -90,11 +100,13 @@ def offer_checkout(message_id):
 
 @mobile_chat_bp.errorhandler(AuthError)
 def failure(error):
+    """Chuẩn hóa lỗi thành phản hồi JSON cho API tương ứng."""
     return jsonify(code=error.code), error.status
 
 
 @mobile_chat_bp.errorhandler(RequestEntityTooLarge)
 def too_large(error):
+    """Trả lỗi HTTP 413 khi yêu cầu vượt giới hạn kích thước."""
     return jsonify(code='IMAGE_TOO_LARGE' if request.path.endswith('/images') else 'INVALID_REQUEST'), 413
 
 

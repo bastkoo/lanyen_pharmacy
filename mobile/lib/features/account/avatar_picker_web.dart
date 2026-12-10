@@ -1,3 +1,4 @@
+// avatar_picker_web.dart — Bộ chọn tệp ảnh đại diện dành riêng cho trình duyệt.
 import 'dart:js_interop';
 
 import 'package:flutter/material.dart';
@@ -6,7 +7,10 @@ import 'package:web/web.dart' as web;
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_colors.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Bộ chọn tệp ảnh đại diện dành riêng cho trình duyệt; giữ nguyên các slot và chú thích màu hiện có.
 class BrowserAvatarPickerColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   BrowserAvatarPickerColors._();
   // Chữ và biểu tượng chọn ảnh.
   static const foreground = AppColors.primaryDark;
@@ -20,7 +24,9 @@ class BrowserAvatarPickerColors {
 
 // Người dùng nhấn trực tiếp input của trình duyệt: không phụ thuộc plugin hoặc
 // lời gọi click() sau sự kiện Flutter. Hủy hộp chọn không khóa nút Chọn ảnh.
+/// Thành phần BrowserAvatarPicker dùng cho bộ chọn tệp ảnh đại diện dành riêng cho trình duyệt.
 class BrowserAvatarPicker extends StatefulWidget {
+  /// Khởi tạo BrowserAvatarPicker với các dữ liệu và phụ thuộc được truyền vào.
   const BrowserAvatarPicker({
     super.key,
     required this.disabled,
@@ -28,23 +34,31 @@ class BrowserAvatarPicker extends StatefulWidget {
     required this.onError,
     required this.onBusy,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final bool disabled;
   final Future<void> Function(UploadImage) onSelected;
   final ValueChanged<String> onError;
   final ValueChanged<bool> onBusy;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<BrowserAvatarPicker> createState() => _BrowserAvatarPickerState();
 }
 
+/// Trạng thái và vòng đời của widget BrowserAvatarPicker.
 class _BrowserAvatarPickerState extends State<BrowserAvatarPicker> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   web.HTMLInputElement? input;
   bool focused = false;
+  // ==================== VÒNG ĐỜI ====================
+  /// didUpdateWidget: Đồng bộ state khi widget cha cung cấp cấu hình mới.
   @override
   void didUpdateWidget(covariant BrowserAvatarPicker oldWidget) {
     super.didUpdateWidget(oldWidget);
     input?.disabled = widget.disabled;
   }
 
+  /// selected: Tải danh sách thuốc đã chọn trong chương trình.
   Future<void> selected() async {
     final file = input?.files?.item(0);
     if (file == null || widget.disabled) return;
@@ -74,6 +88,8 @@ class _BrowserAvatarPickerState extends State<BrowserAvatarPicker> {
     }
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Bộ chọn tệp ảnh đại diện dành riêng cho trình duyệt.
   @override
   Widget build(BuildContext context) => Container(
     height: MediaQuery.textScalerOf(context).scale(14) * 2 + 20,

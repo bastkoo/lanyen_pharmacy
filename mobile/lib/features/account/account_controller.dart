@@ -1,3 +1,4 @@
+// account_controller.dart — Đọc hồ sơ, cập nhật ảnh, quản lý địa chỉ và lựa chọn tỉnh thành.
 import 'package:flutter/foundation.dart';
 
 import '../../core/network/api.dart';
@@ -7,22 +8,30 @@ import '../../models/checkout.dart';
 import '../../models/address_location.dart';
 import '../auth/auth_controller.dart';
 
+/// Controller quản lý dữ liệu, thao tác bất đồng bộ và thông báo trạng thái cho đọc hồ sơ, cập nhật ảnh, quản lý địa chỉ và lựa chọn tỉnh thành.
 class AccountController extends ChangeNotifier {
+  /// Khởi tạo AccountController với các dữ liệu và phụ thuộc được truyền vào.
   AccountController(this.auth) : owner = auth.user!.id;
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController auth;
   late final AccountApi api = AccountApi(auth.api, isCurrent: () => active);
   final int owner;
   BigInt? balance;
   String? error;
   bool loading = false, _disposed = false;
+
+  /// active: Kiểm tra đối tượng còn hoạt động và thuộc đúng phiên, tài khoản hiện tại.
   bool get active =>
       !_disposed &&
       auth.user?.id == owner &&
       auth.stage == AuthStage.authenticated;
+
+  /// _emit: Thông báo thay đổi cho giao diện nếu đối tượng chưa bị dispose.
   void _emit() {
     if (!_disposed) notifyListeners();
   }
 
+  /// load: Tải dữ liệu của chức năng, quản lý trạng thái chờ và bỏ kết quả không còn phù hợp.
   Future<void> load() async {
     if (!active || loading) return;
     loading = true;
@@ -41,6 +50,8 @@ class AccountController extends ChangeNotifier {
     }
   }
 
+  // ==================== VÒNG ĐỜI ====================
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     _disposed = true;
@@ -48,24 +59,32 @@ class AccountController extends ChangeNotifier {
   }
 }
 
+/// Controller quản lý dữ liệu, thao tác bất đồng bộ và thông báo trạng thái cho đọc hồ sơ, cập nhật ảnh, quản lý địa chỉ và lựa chọn tỉnh thành.
 class ProfileController extends ChangeNotifier {
+  /// Khởi tạo ProfileController với các dữ liệu và phụ thuộc được truyền vào.
   ProfileController(this.auth)
     : owner = auth.user!.id,
       avatar = auth.user!.avatar;
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController auth;
   late final AccountApi api = AccountApi(auth.api, isCurrent: () => active);
   final int owner;
   String? avatar, error;
   UploadImage? image;
   bool busy = false, uncertain = false, _disposed = false;
+
+  /// active: Kiểm tra đối tượng còn hoạt động và thuộc đúng phiên, tài khoản hiện tại.
   bool get active =>
       !_disposed &&
       auth.user?.id == owner &&
       auth.stage == AuthStage.authenticated;
+
+  /// _emit: Thông báo thay đổi cho giao diện nếu đối tượng chưa bị dispose.
   void _emit() {
     if (!_disposed) notifyListeners();
   }
 
+  /// selectImage: Chọn ảnh đại diện mới và cập nhật trạng thái xem trước.
   void selectImage(UploadImage value) {
     if (busy || uncertain) return;
     image = value;
@@ -73,6 +92,7 @@ class ProfileController extends ChangeNotifier {
     _emit();
   }
 
+  /// removeImage: Xóa lựa chọn ảnh đại diện khỏi bản chỉnh sửa.
   void removeImage() {
     if (!busy && !uncertain) {
       avatar = null;
@@ -81,6 +101,7 @@ class ProfileController extends ChangeNotifier {
     }
   }
 
+  /// save: Kiểm tra dữ liệu và lưu thay đổi, đồng thời quản lý trạng thái chờ và lỗi.
   Future<bool> save(String name) async {
     if (!active || busy || uncertain) return false;
     error = AuthController.validateName(name);
@@ -113,6 +134,7 @@ class ProfileController extends ChangeNotifier {
     }
   }
 
+  /// reload: Đọc lại dữ liệu để cập nhật trạng thái đang hiển thị.
   Future<bool> reload() async {
     if (!active || busy) return false;
     busy = true;
@@ -133,6 +155,8 @@ class ProfileController extends ChangeNotifier {
     }
   }
 
+  // ==================== VÒNG ĐỜI ====================
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     _disposed = true;
@@ -140,20 +164,28 @@ class ProfileController extends ChangeNotifier {
   }
 }
 
+/// Controller quản lý dữ liệu, thao tác bất đồng bộ và thông báo trạng thái cho đọc hồ sơ, cập nhật ảnh, quản lý địa chỉ và lựa chọn tỉnh thành.
 class AddressLocationController extends ChangeNotifier {
+  /// Khởi tạo AddressLocationController với các dữ liệu và phụ thuộc được truyền vào.
   AddressLocationController(this.api, {this.city = '', this.ward = ''});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final ProvinceApi api;
   List<AddressLocation> provinces = [], wards = [];
   String city, ward;
   bool loading = false, loadingWards = false, _disposed = false;
   String? error;
   int _version = 0;
+
+  /// canSave: Kiểm tra biểu mẫu và trạng thái xử lý trước khi cho lưu.
   bool get canSave =>
       !loading && !loadingWards && city.isNotEmpty && ward.isNotEmpty;
+
+  /// _emit: Thông báo thay đổi cho giao diện nếu đối tượng chưa bị dispose.
   void _emit() {
     if (!_disposed) notifyListeners();
   }
 
+  /// load: Tải dữ liệu của chức năng, quản lý trạng thái chờ và bỏ kết quả không còn phù hợp.
   Future<void> load() async {
     if (_disposed || loading) return;
     loading = true;
@@ -175,6 +207,7 @@ class AddressLocationController extends ChangeNotifier {
     }
   }
 
+  /// selectProvince: Chọn tỉnh thành và tải lại phường xã phụ thuộc.
   Future<void> selectProvince(
     AddressLocation selected, {
     bool keepWard = false,
@@ -203,6 +236,7 @@ class AddressLocationController extends ChangeNotifier {
     }
   }
 
+  /// retry: Thử lại thao tác tải sau lỗi theo trạng thái hiện tại.
   Future<void> retry() async {
     final current = provinces.where((p) => p.name == city).firstOrNull;
     if (current == null) {
@@ -212,6 +246,7 @@ class AddressLocationController extends ChangeNotifier {
     }
   }
 
+  /// selectWard: Cập nhật phường xã đang chọn trong địa chỉ.
   void selectWard(AddressLocation value) {
     if (!_disposed && wards.any((w) => w.code == value.code)) {
       ward = value.name;
@@ -219,6 +254,8 @@ class AddressLocationController extends ChangeNotifier {
     }
   }
 
+  // ==================== VÒNG ĐỜI ====================
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     _disposed = true;
@@ -227,16 +264,22 @@ class AddressLocationController extends ChangeNotifier {
   }
 }
 
+/// Controller quản lý dữ liệu, thao tác bất đồng bộ và thông báo trạng thái cho đọc hồ sơ, cập nhật ảnh, quản lý địa chỉ và lựa chọn tỉnh thành.
 class AddressBookController extends ChangeNotifier {
+  /// Khởi tạo AddressBookController với các dữ liệu và phụ thuộc được truyền vào.
   AddressBookController(this.api);
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AccountApi api;
   List<DeliveryAddress> items = [];
   bool loading = false, busy = false, uncertain = false, _disposed = false;
   String? error;
+
+  /// _emit: Thông báo thay đổi cho giao diện nếu đối tượng chưa bị dispose.
   void _emit() {
     if (!_disposed) notifyListeners();
   }
 
+  /// load: Tải dữ liệu của chức năng, quản lý trạng thái chờ và bỏ kết quả không còn phù hợp.
   Future<bool> load() async {
     if (_disposed || loading) return false;
     loading = true;
@@ -257,6 +300,7 @@ class AddressBookController extends ChangeNotifier {
     }
   }
 
+  /// write: Ghi dữ liệu theo định dạng lưu trữ hoặc quy trình của thành phần.
   Future<bool> write(Future<void> Function() action) async {
     if (_disposed || busy || loading || uncertain) return false;
     busy = true;
@@ -282,10 +326,17 @@ class AddressBookController extends ChangeNotifier {
     }
   }
 
+  /// save: Kiểm tra dữ liệu và lưu thay đổi, đồng thời quản lý trạng thái chờ và lỗi.
   Future<bool> save(Map<String, dynamic> values, {String? id}) =>
       write(() => api.saveAddress(values, id: id));
+
+  /// delete: Xác nhận hoặc gửi yêu cầu xóa địa chỉ được chọn.
   Future<bool> delete(String id) => write(() => api.deleteAddress(id));
+
+  /// primary: Đặt địa chỉ được chọn thành địa chỉ mặc định.
   Future<bool> primary(String id) => write(() => api.makePrimary(id));
+  // ==================== VÒNG ĐỜI ====================
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     _disposed = true;
@@ -293,6 +344,7 @@ class AddressBookController extends ChangeNotifier {
   }
 }
 
+/// accountError: Ánh xạ mã lỗi tài khoản, địa chỉ thành thông báo tiếng Việt.
 String accountError(ApiException failure) => switch (failure.code) {
   'ADDRESS_NOT_FOUND' =>
     'Địa chỉ không còn tồn tại. Vui lòng tải lại danh sách.',

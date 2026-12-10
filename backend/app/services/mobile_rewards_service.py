@@ -14,6 +14,7 @@ VIETNAM = timezone(timedelta(hours=7))
 
 
 def week_status(user_id, now):
+    """Tổng hợp trạng thái điểm danh trong tuần của người dùng."""
     today = now.date()
     monday = today - timedelta(days=today.weekday())
     start = datetime.combine(monday, time.min)
@@ -29,6 +30,7 @@ def week_status(user_id, now):
 
 
 def read(user_id, page):
+    """Đọc dữ liệu xu và điểm danh Mobile."""
     try:
         result = points_service.list_points(user_id, page, 20)
         if page > 1 and page > result['pages']:
@@ -46,6 +48,7 @@ def read(user_id, page):
 
 
 def check_in(user_id):
+    """Xử lý điểm danh và trả thông tin xu của người dùng."""
     try:
         # Khóa cùng bản ghi người dùng xuyên suốt kiểm tra + ghi, kể cả chưa có xu.
         user = users.lock_by_id(user_id)

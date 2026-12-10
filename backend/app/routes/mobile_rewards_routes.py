@@ -10,11 +10,13 @@ mobile_rewards_bp = Blueprint('mobile_rewards', __name__, url_prefix='/api/mobil
 
 
 class RewardsQuery(Schema):
+    """Schema RewardsQuery: định nghĩa các trường và ràng buộc dữ liệu cho xu và điểm danh Mobile."""
     page = fields.Integer(load_default=1, validate=validate.Range(min=1, max=2147483647))
 
 
 @mobile_rewards_bp.before_request
 def authenticate():
+    """Xác thực yêu cầu và thiết lập người dùng trong ngữ cảnh xử lý."""
     request.max_content_length = 1024
     if request.method == 'OPTIONS':
         return None
@@ -29,6 +31,7 @@ def authenticate():
 
 @mobile_rewards_bp.get('')
 def read():
+    """Đọc dữ liệu xu và điểm danh Mobile."""
     try:
         if any(len(values) != 1 for _, values in request.args.lists()):
             raise ValidationError('Repeated query')
@@ -41,6 +44,7 @@ def read():
 @mobile_rewards_bp.post('/check-in')
 @payload(Schema)
 def check_in(data):
+    """Xử lý điểm danh và trả thông tin xu của người dùng."""
     if request.args:
         raise AuthError('INVALID_REQUEST', 400)
     return mobile_rewards_service.check_in(g.mobile_rewards_owner)
@@ -48,16 +52,19 @@ def check_in(data):
 
 @mobile_rewards_bp.errorhandler(AuthError)
 def auth_error(error):
+    """Chuyển lỗi xác thực thành phản hồi JSON với mã HTTP của lỗi."""
     return jsonify(code=error.code), error.status
 
 
 @mobile_rewards_bp.errorhandler(413)
 def too_large(error):
+    """Trả lỗi HTTP 413 khi yêu cầu vượt giới hạn kích thước."""
     return jsonify(code='INVALID_REQUEST'), 413
 
 
 @mobile_rewards_bp.after_request
 def headers(response):
+    """Thiết lập các header phản hồi và chính sách nguồn truy cập của API."""
     response.headers['Cache-Control'] = 'no-store'
     response.headers['X-Content-Type-Options'] = 'nosniff'
     response.vary.add('Origin')

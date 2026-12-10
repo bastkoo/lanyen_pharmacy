@@ -1,10 +1,14 @@
+// customer_product_widgets.dart — Thẻ thuốc, ảnh, giá, chọn đơn vị và điều khiển mua dùng chung.
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../models/catalog.dart';
 import 'customer_home_controller.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Thẻ thuốc, ảnh, giá, chọn đơn vị và điều khiển mua dùng chung; giữ nguyên các slot và chú thích màu hiện có.
 class CustomerProductColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   CustomerProductColors._();
   // Màu nền của thông tin trên thẻ sản phẩm.
   static const productBackground = AppColors.surface;
@@ -97,12 +101,14 @@ class CustomerProductColors {
   static const Color? snackbarText = null;
 
   // Màu hiển thị của thành phần thông báo trên màn hình.
+  /// _effectiveStyle: Chọn kiểu chữ hiệu lực theo Theme và cấu hình truyền vào.
   static ButtonStyle _effectiveStyle(
     ButtonStyle defaults,
     ButtonStyle? themed,
   ) => themed?.merge(defaults) ?? defaults;
 
   // Màu hiển thị của thành phần thông báo trên màn hình. Null giữ nguyên màu Theme/SDK.
+  /// _colors: Tạo bộ màu trạng thái cho điều khiển từ các slot hiện có.
   static ButtonStyle _colors(
     ButtonStyle base, {
     Color? foreground,
@@ -135,6 +141,7 @@ class CustomerProductColors {
   );
 
   // Màu hiển thị của dãy ô đơn vị tính Vỉ/Hộp/Viên.
+  /// unitButtonStyle: Tạo kiểu nút chọn đơn vị bán từ slot màu hiện có.
   static ButtonStyle unitButtonStyle(BuildContext context, bool selected) =>
       _colors(
         _effectiveStyle(
@@ -170,6 +177,7 @@ class CustomerProductColors {
       );
 
   // Màu hiển thị của nút Chọn mua/Nhắn tin của sản phẩm.
+  /// purchaseStyle: Tạo kiểu nút mua thuốc từ slot màu hiện có.
   static ButtonStyle purchaseStyle(BuildContext context) => _colors(
     _effectiveStyle(
       const FilledButton(
@@ -189,7 +197,9 @@ class CustomerProductColors {
 }
 
 // Thẻ ảnh, tên, giá và nút thao tác của một sản phẩm.
+/// Thành phần CustomerProductCard dùng cho thẻ thuốc, ảnh, giá, chọn đơn vị và điều khiển mua dùng chung.
 class CustomerProductCard extends StatelessWidget {
+  /// Khởi tạo CustomerProductCard với các dữ liệu và phụ thuộc được truyền vào.
   const CustomerProductCard({
     super.key,
     required this.home,
@@ -199,11 +209,14 @@ class CustomerProductCard extends StatelessWidget {
     this.compact = false,
     this.dense = false,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CustomerHomeController home;
   final CatalogProduct product;
   final VoidCallback onTap, onConsult;
   final bool compact;
   final bool dense;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Thẻ thuốc, ảnh, giá, chọn đơn vị và điều khiển mua dùng chung.
   @override
   Widget build(BuildContext context) => Material(
     color: AppColors.resolve(context, CustomerProductColors.productBackground),
@@ -264,7 +277,9 @@ class CustomerProductCard extends StatelessWidget {
 }
 
 // Giá theo đơn vị, số lượng ưu đãi và thao tác thêm giỏ/tư vấn.
+/// Thành phần CustomerPurchaseControls dùng cho thẻ thuốc, ảnh, giá, chọn đơn vị và điều khiển mua dùng chung.
 class CustomerPurchaseControls extends StatefulWidget {
+  /// Khởi tạo CustomerPurchaseControls với các dữ liệu và phụ thuộc được truyền vào.
   const CustomerPurchaseControls({
     super.key,
     required this.home,
@@ -278,6 +293,7 @@ class CustomerPurchaseControls extends StatefulWidget {
     this.selectedUnitId,
     this.onUnitChanged,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CustomerHomeController home;
   final CatalogProduct product;
   final VoidCallback onConsult;
@@ -287,6 +303,8 @@ class CustomerPurchaseControls extends StatefulWidget {
   final bool showDetails, showAction;
   final int? selectedUnitId;
   final ValueChanged<int>? onUnitChanged;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<CustomerPurchaseControls> createState() =>
       CustomerPurchaseControlsState();
@@ -294,8 +312,12 @@ class CustomerPurchaseControls extends StatefulWidget {
 
 // Trạng thái và tương tác của khối giao diện phía trên.
 // Giữ lựa chọn đơn vị và nối thao tác mua với controller giỏ JWT hiện có.
+/// Trạng thái và vòng đời của widget CustomerPurchaseControls.
 class CustomerPurchaseControlsState extends State<CustomerPurchaseControls> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   int? selectedId;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Thẻ thuốc, ảnh, giá, chọn đơn vị và điều khiển mua dùng chung.
   @override
   Widget build(BuildContext context) {
     final product = widget.product, home = widget.home;
@@ -432,17 +454,22 @@ class CustomerPurchaseControlsState extends State<CustomerPurchaseControls> {
 }
 
 // Các ô đơn vị tính chia đều toàn bộ chiều ngang, không giấu trong menu xổ xuống.
+/// Các lựa chọn đơn vị tính của thuốc.
 class _UnitOptions extends StatelessWidget {
+  /// Khởi tạo _UnitOptions với các dữ liệu và phụ thuộc được truyền vào.
   const _UnitOptions({
     required this.prices,
     required this.selectedId,
     required this.onSelected,
     this.dense = false,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final List<CatalogPrice> prices;
   final int? selectedId;
   final bool dense;
   final ValueChanged<int> onSelected;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Các lựa chọn đơn vị tính của thuốc.
   @override
   Widget build(BuildContext context) => Row(
     children: prices
@@ -494,7 +521,9 @@ class _UnitOptions extends StatelessWidget {
   );
 }
 
+/// Thành phần CustomerProductImage dùng cho thẻ thuốc, ảnh, giá, chọn đơn vị và điều khiển mua dùng chung.
 class CustomerProductImage extends StatelessWidget {
+  /// Khởi tạo CustomerProductImage với các dữ liệu và phụ thuộc được truyền vào.
   const CustomerProductImage({
     super.key,
     required this.product,
@@ -502,8 +531,11 @@ class CustomerProductImage extends StatelessWidget {
     this.dense = false,
     this.showOffer = true,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CatalogProduct product;
   final bool compact, dense, showOffer;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Thẻ thuốc, ảnh, giá, chọn đơn vị và điều khiển mua dùng chung.
   @override
   Widget build(BuildContext context) {
     final uri = Uri.tryParse(product.image);
@@ -564,10 +596,15 @@ class CustomerProductImage extends StatelessWidget {
 }
 
 // Giá gốc, giá ưu đãi; ẩn giá của sản phẩm cần tư vấn.
+/// Giá gốc, giá ưu đãi và nhãn liên quan của thuốc.
 class _PriceLabel extends StatelessWidget {
+  /// Khởi tạo _PriceLabel với các dữ liệu và phụ thuộc được truyền vào.
   const _PriceLabel({required this.product, this.selectedPrice});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CatalogProduct product;
   final CatalogPrice? selectedPrice;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Giá gốc, giá ưu đãi và nhãn liên quan của thuốc.
   @override
   Widget build(BuildContext context) {
     if (product.consultation) {

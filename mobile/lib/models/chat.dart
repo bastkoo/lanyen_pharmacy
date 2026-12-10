@@ -1,5 +1,7 @@
+// chat.dart — Model hội thoại, tin nhắn và thuốc kèm tư vấn.
 import 'dart:math';
 
+/// chatId: Kiểm tra định dạng mã hội thoại hoặc tin nhắn trước khi dùng.
 String chatId(dynamic value) {
   if (value is! String ||
       !RegExp(r'^[1-9]\d{0,18}$').hasMatch(value) ||
@@ -9,17 +11,21 @@ String chatId(dynamic value) {
   return value;
 }
 
+/// chatText: Kiểm tra nội dung chuỗi của dữ liệu hội thoại.
 String chatText(dynamic value) {
   if (value is! String) throw const FormatException();
   return value;
 }
 
+/// chatRecord: Yêu cầu bản ghi tin nhắn hoặc hội thoại đúng dạng JSON object.
 Map<String, dynamic> chatRecord(dynamic value) {
   if (value is! Map<String, dynamic>) throw const FormatException();
   return value;
 }
 
+/// Model ChatProduct dùng cho model hội thoại, tin nhắn và thuốc kèm tư vấn.
 class ChatProduct {
+  /// Đọc, kiểm tra dữ liệu đầu vào và khởi tạo ChatProduct theo cấu trúc model.
   ChatProduct.fromJson(Map<String, dynamic> data)
     : id = data['MaThuoc'] as int,
       name = chatText(data['TenThuoc']),
@@ -40,13 +46,16 @@ class ChatProduct {
       throw const FormatException();
     }
   }
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final int id, quantity;
   final int? unitId;
   final String name, image, unit;
   final BigInt? price;
 }
 
+/// Model ChatThread dùng cho model hội thoại, tin nhắn và thuốc kèm tư vấn.
 class ChatThread {
+  /// Đọc, kiểm tra dữ liệu đầu vào và khởi tạo ChatThread theo cấu trúc model.
   ChatThread.fromJson(Map<String, dynamic> data)
     : id = chatId(data['id']),
       status = data['status'] as int,
@@ -59,12 +68,15 @@ class ChatThread {
       ) {
     if (![0, 1, 2].contains(status)) throw const FormatException();
   }
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String id, name, phone;
   final String? assigned;
   final int status;
 }
 
+/// Model ChatMessage dùng cho model hội thoại, tin nhắn và thuốc kèm tư vấn.
 class ChatMessage {
+  /// Đọc, kiểm tra dữ liệu đầu vào và khởi tạo ChatMessage theo cấu trúc model.
   ChatMessage.fromJson(Map<String, dynamic> data, {bool ai = false})
     : id = chatId(data['id']),
       threadId = chatId(data['thread_id']),
@@ -86,12 +98,15 @@ class ChatMessage {
       throw const FormatException();
     }
   }
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String id, threadId, role, kind, text, image;
   final DateTime at;
   final List<ChatProduct> products;
 }
 
+/// Model ChatHistory dùng cho model hội thoại, tin nhắn và thuốc kèm tư vấn.
 class ChatHistory {
+  /// Đọc, kiểm tra dữ liệu đầu vào và khởi tạo ChatHistory theo cấu trúc model.
   ChatHistory.fromJson(Map<String, dynamic> data, {bool ai = false})
     : items = (data['items'] as List)
           .map((value) => ChatMessage.fromJson(chatRecord(value), ai: ai))
@@ -100,12 +115,15 @@ class ChatHistory {
       thread = data['thread'] == null
           ? null
           : ChatThread.fromJson(chatRecord(data['thread']));
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final List<ChatMessage> items;
   final bool hasMore;
   final ChatThread? thread;
 }
 
+/// Model ChatQueue dùng cho model hội thoại, tin nhắn và thuốc kèm tư vấn.
 class ChatQueue {
+  /// Đọc, kiểm tra dữ liệu đầu vào và khởi tạo ChatQueue theo cấu trúc model.
   ChatQueue.fromJson(Map<String, dynamic> data)
     : items = (data['items'] as List)
           .map((value) => ChatThread.fromJson(chatRecord(value)))
@@ -116,10 +134,12 @@ class ChatQueue {
       throw const FormatException();
     }
   }
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final List<ChatThread> items;
   final int total, page;
 }
 
+/// chatRequestId: Tạo mã yêu cầu cho tin nhắn để đối chiếu gửi lặp.
 String chatRequestId() {
   final random = Random.secure();
   final bytes = List.generate(16, (_) => random.nextInt(256));

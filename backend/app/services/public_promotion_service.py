@@ -1,3 +1,4 @@
+"""Thực hiện nghiệp vụ và phối hợp các thành phần liên quan cho khuyến mãi công khai."""
 from app.repositories import chuong_trinh_khuyen_mai_repository as promotions
 from app.repositories import chi_tiet_khuyen_mai_repository as details
 from app.schemas.promotion_schema import PromotionSchema
@@ -9,11 +10,13 @@ from app.services.sale_pricing import smallest_price, sale_price
 
 
 def public_program(program, today):
+    """Tuần tự hóa chương trình và gắn nhãn đang diễn ra hoặc sắp diễn ra theo ngày hiện tại."""
     return dict(PromotionSchema().dump(program),
                 TrangThai='ACTIVE' if program.NgayBatDau <= today else 'UPCOMING')
 
 
 def apply_offer(product, detail, program, raw_units, stock, today):
+    """Áp giá và thông tin ưu đãi lên thuốc được hiển thị."""
     upcoming = program.NgayBatDau > today
     product['KhuyenMai'] = {'MaChuongTrinh': program.MaChuongTrinh, 'TenChuongTrinh': program.TenChuongTrinh,
         'LoaiGiamGia': detail.LoaiGiamGia, 'GiaTriGiam': str(detail.GiaTriGiam), 'SoLuong': detail.SoLuong,
@@ -34,6 +37,7 @@ def apply_offer(product, detail, program, raw_units, stock, today):
 
 @database_operation
 def list_programs(page, per_page):
+    """Lấy các chương trình khuyến mãi được phép hiển thị công khai."""
     today = current_date()
     records, total = promotions.list_public(today, page, per_page)
     return {'items': [public_program(program, today) for program in records],
@@ -43,6 +47,7 @@ def list_programs(page, per_page):
 
 @database_operation
 def list_products(promotion_id, page, per_page):
+    """Lấy danh sách thuốc theo bộ lọc hoặc phân trang được cung cấp."""
     today = current_date()
     program = promotions.find_by_id(promotion_id)
     if program is None or program.NgayKetThuc < today:

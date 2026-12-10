@@ -1,9 +1,12 @@
+/** normalizeCategoryName: Chuẩn hóa tên danh mục trước khi gửi hoặc so sánh. */
+/** Hàm hỗ trợ cho chuẩn hóa và kiểm tra danh mục. */
 export function normalizeCategoryName(value) {
     if (typeof value !== 'string') return null;
     const name = value.trim().replace(/\s+/gu, ' ');
     return name && [...name].length <= 255 && !name.includes('\0') ? name : null;
 }
 
+/** categoryErrorMessage: Chuyển lỗi danh mục sang thông báo tiếng Việt. */
 export function categoryErrorMessage(error) {
     return {
         CATEGORY_NAME_EXISTS: 'Tên danh mục đã tồn tại. Hãy chọn tên khác; hệ thống không phân biệt hoa thường.',

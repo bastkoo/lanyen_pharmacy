@@ -1,8 +1,10 @@
+"""Ánh xạ mô hình SQLAlchemy với dữ liệu cho địa chỉ người dùng."""
 
 from app.extensions import db
 
 
 class DiaChi(db.Model):
+    """Mô hình dữ liệu địa chỉ người dùng; giữ ánh xạ cột và quan hệ theo schema hiện có."""
     __tablename__ = "DiaChi"
 
     # Khóa chính

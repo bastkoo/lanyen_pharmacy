@@ -1,8 +1,10 @@
+"""Ánh xạ mô hình SQLAlchemy với dữ liệu cho lịch sử xu."""
 
 from app.extensions import db
 
 
 class DiemThuong(db.Model):
+    """Mô hình dữ liệu lịch sử xu; giữ ánh xạ cột và quan hệ theo schema hiện có."""
     __tablename__ = "DiemThuong"
 
     # Khóa chính

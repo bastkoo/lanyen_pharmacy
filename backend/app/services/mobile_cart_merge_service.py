@@ -15,6 +15,7 @@ MAX_AGE = 7 * 24 * 60 * 60
 
 def merge(owner_id, data):
     # Biên nhận sống lâu hơn cửa sổ nhận yêu cầu: retry cũ không thể cộng lần hai.
+    """Hợp nhất giỏ gửi từ Mobile vào giỏ của người dùng đã xác thực."""
     age = int(time.time()) - data['created_at']
     if age < -300 or age > MAX_AGE:
         raise AuthError('CART_MERGE_EXPIRED', 409)

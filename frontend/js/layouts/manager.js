@@ -1,3 +1,4 @@
+/** Điều hướng và quản lý phiên cho khung quản lý và thống kê nhà thuốc. */
 import { getSession, logoutSession } from '../api/auth.js';
 import { setupAuthDialog, authMessage } from '../components/auth-dialog.js';
 import { managerIcon, renderManagerState } from '../components/manager-state.js';
@@ -12,6 +13,7 @@ import { setupInventory } from '../pages/manager-inventory.js';
 import { setupPromotions } from '../pages/manager-promotions.js';
 import { setupAccounts } from '../pages/manager-accounts.js';
 
+/** $: Tra phần tử DOM theo mã để các hàm trong module tái sử dụng. */
 const $ = id => document.getElementById(id);
 const gate = $('manager-gate');
 const shell = $('manager-shell');
@@ -20,6 +22,7 @@ const workspace = $('manager-workspace');
 const menu = $('account-menu');
 const mobile = matchMedia('(max-width: 1023px)');
 let user = null, checking = false, loggingOut = false, generation = 0;
+/** handleAccessError: Xử lý lỗi phiên hoặc quyền truy cập trong khung quản lý. */
 function handleAccessError(error) {
     generation += 1;
     if (error.code === 'UNAUTHENTICATED') showGate('empty', 'Phiên đăng nhập đã hết hạn', 'Đăng nhập lại để tiếp tục sử dụng khu vực quản lý.', 'login');
@@ -30,12 +33,14 @@ const categories = setupCategories({ root: $('categories-content'), onAccessErro
 const products = setupProducts({ root: $('products-content'), onAccessError: handleAccessError });
 const units = setupUnits({ root: $('units-content'), onAccessError: handleAccessError });
 const promotions = setupPromotions({ root: $('promotions-content'), onAccessError: handleAccessError });
-const accounts = setupAccounts({ root: $('accounts-content'), getActorId: () => user?.MaNguoiDung,
-    onAccessError: handleAccessError, onSelfUpdated: () => checkSession() });
+const accounts = setupAccounts({ root: $('accounts-content'), /** getActorId: Lấy mã tài khoản đang thao tác trong khu vực quản lý. */ getActorId: () => user?.MaNguoiDung,
+    onAccessError: handleAccessError, /** onSelfUpdated: Đồng bộ thông tin sau khi sửa tài khoản đang đăng nhập. */ onSelfUpdated: () => checkSession() });
 const batches = setupBatches({ root: $('batches-content'), onAccessError: handleAccessError });
 const inventory = setupInventory({ root: $('inventory-content'), onAccessError: handleAccessError,
+    /** onOpenBatches: Chuyển sang danh sách lô của thuốc được chọn. */
     onOpenBatches: id => { batches.openProduct(id); location.hash = 'batches'; } });
 
+/** closeDrawer: Đóng điều hướng và khôi phục focus. */
 function closeDrawer(restoreFocus = true) {
     const wasOpen = document.body.classList.contains('drawer-open');
     document.body.classList.remove('drawer-open');
@@ -48,6 +53,7 @@ function closeDrawer(restoreFocus = true) {
     if (wasOpen && restoreFocus && mobile.matches) $('open-sidebar').focus();
 }
 
+/** openDrawer: Mở thanh điều hướng trên màn hình hẹp. */
 function openDrawer() {
     if (!mobile.matches || !user) return;
     menu.open = false;
@@ -61,6 +67,7 @@ function openDrawer() {
     $('close-sidebar').focus();
 }
 
+/** showGate: Hiển thị trạng thái kiểm tra phiên hoặc yêu cầu đăng nhập. */
 function showGate(type, title, description, action = 'retry') {
     const wasVisible = !shell.hidden;
     dashboard.clear();
@@ -87,6 +94,7 @@ function showGate(type, title, description, action = 'retry') {
     if (wasVisible) $('gate-title').focus();
 }
 
+/** renderView: Hiển thị chức năng tương ứng với mục điều hướng. */
 function renderView(focus = false) {
     const key = resolveManagerView(location.hash);
     const view = MANAGER_VIEWS[key];
@@ -102,7 +110,7 @@ function renderView(focus = false) {
     $('promotions-content').hidden = key !== 'promotions';
     $('accounts-content').hidden = key !== 'accounts';
     $('module-content').hidden = ['overview', 'categories', 'products', 'units', 'batches', 'inventory', 'promotions', 'accounts'].includes(key);
-    document.querySelectorAll('[data-manager-view]').forEach(link => {
+    document.querySelectorAll('[data-manager-view]').forEach(/** Callback: Thực hiện thao tác trên từng phần tử. */ link => {
         if (link.dataset.managerView === key) link.setAttribute('aria-current', 'page');
         else link.removeAttribute('aria-current');
     });
@@ -137,6 +145,7 @@ function renderView(focus = false) {
     if (focus && user) $('page-title').focus();
 }
 
+/** showManager: Mở khung quản lý sau khi xác nhận phiên và vai trò. */
 function showManager(nextUser, focus = false) {
     const access = managerAccess(nextUser);
     if (access === 'forbidden') {
@@ -160,16 +169,17 @@ function showManager(nextUser, focus = false) {
     if (!alreadyVisible || focus) renderView(focus);
 }
 
-const openAuth = setupAuthDialog((nextUser, warning) => {
+const openAuth = setupAuthDialog(/** Callback: Cung cấp bước xử lý cho setupAuthDialog trong luồng hiện tại. */ (nextUser, warning) => {
     if (warning) showGate('error', 'Chưa thể hoàn tất đăng nhập', warning);
     else showManager(nextUser);
 });
-$('auth-dialog').addEventListener('close', () => {
+$('auth-dialog').addEventListener('close', /** Callback: Xử lý sự kiện «close» của phần tử. */ () => {
     if (user) $('page-title').focus();
     else if ($('manager-login').hidden) $('gate-title').focus();
 });
-$('manager-login').addEventListener('click', event => openAuth(event.currentTarget));
+$('manager-login').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ event => openAuth(event.currentTarget));
 
+/** checkSession: Kiểm tra phiên trước khi đọc hoặc thay đổi dữ liệu. */
 async function checkSession() {
     if (checking || loggingOut || $('auth-dialog').open) return;
     const attempt = ++generation;
@@ -196,6 +206,7 @@ async function checkSession() {
     }
 }
 
+/** signOut: Đăng xuất và cập nhật lại giao diện theo trạng thái phiên. */
 async function signOut(changeAccount = false) {
     if (loggingOut) return;
     generation += 1;
@@ -217,34 +228,34 @@ async function signOut(changeAccount = false) {
     }
 }
 
-$('manager-logout').addEventListener('click', () => signOut());
-$('manager-switch-account').addEventListener('click', () => signOut(true));
+$('manager-logout').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => signOut());
+$('manager-switch-account').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => signOut(true));
 $('manager-retry').addEventListener('click', checkSession);
 $('open-sidebar').addEventListener('click', openDrawer);
-$('close-sidebar').addEventListener('click', () => closeDrawer());
-$('drawer-backdrop').addEventListener('click', () => closeDrawer());
-$('manager-skip').addEventListener('click', event => {
+$('close-sidebar').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => closeDrawer());
+$('drawer-backdrop').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => closeDrawer());
+$('manager-skip').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ event => {
     event.preventDefault();
     $('manager-main').focus();
 });
-sidebar.addEventListener('click', event => {
+sidebar.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ event => {
     const link = event.target.closest('a[href^="#"]');
     if (!link) return;
     closeDrawer(false);
     if (link.getAttribute('href') === location.hash || (!location.hash && link.hash === '#overview')) renderView(true);
 });
-window.addEventListener('hashchange', () => renderView(true));
-mobile.addEventListener('change', () => closeDrawer());
-window.addEventListener('focus', () => { if (!document.hidden) checkSession(); });
-window.addEventListener('pageshow', event => { if (event.persisted) checkSession(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkSession(); });
-document.addEventListener('click', event => { if (!menu.contains(event.target)) menu.open = false; });
-document.addEventListener('keydown', event => {
+window.addEventListener('hashchange', /** Callback: Xử lý sự kiện «hashchange» của phần tử. */ () => renderView(true));
+mobile.addEventListener('change', /** Callback: Xử lý sự kiện «change» của phần tử. */ () => closeDrawer());
+window.addEventListener('focus', /** Callback: Xử lý sự kiện «focus» của phần tử. */ () => { if (!document.hidden) checkSession(); });
+window.addEventListener('pageshow', /** Callback: Xử lý sự kiện «pageshow» của phần tử. */ event => { if (event.persisted) checkSession(); });
+document.addEventListener('visibilitychange', /** Callback: Xử lý sự kiện «visibilitychange» của phần tử. */ () => { if (!document.hidden) checkSession(); });
+document.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ event => { if (!menu.contains(event.target)) menu.open = false; });
+document.addEventListener('keydown', /** Callback: Xử lý sự kiện «keydown» của phần tử. */ event => {
     if (event.key === 'Escape' && menu.open) { menu.open = false; $('account-summary').focus(); }
     if (!document.body.classList.contains('drawer-open')) return;
     if (event.key === 'Escape') { event.preventDefault(); closeDrawer(); }
     if (event.key !== 'Tab') return;
-    const controls = [...sidebar.querySelectorAll('a[href], button')].filter(node => node.getClientRects().length);
+    const controls = [...sidebar.querySelectorAll('a[href], button')].filter(/** Callback: Giữ các phần tử đáp ứng điều kiện. */ node => node.getClientRects().length);
     const first = controls[0], last = controls.at(-1);
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }

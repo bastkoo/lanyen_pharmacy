@@ -1,9 +1,13 @@
+// app_settings_screen.dart — Trang tùy chỉnh cỡ chữ và chế độ giao diện.
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_preferences.dart';
 import '../../core/theme/app_colors.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Trang tùy chỉnh cỡ chữ và chế độ giao diện; giữ nguyên các slot và chú thích màu hiện có.
 class AppSettingsColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   AppSettingsColors._();
   // Nền trang cài đặt.
   static const background = AppColors.background;
@@ -66,18 +70,25 @@ class AppSettingsColors {
   // Thông báo lỗi lưu cài đặt.
   static const error = AppColors.error;
   // Màu trạng thái khi đang lưu, giữ màu SDK của Theme hiện tại.
+  /// disabled: Xác định điều khiển có đang ở trạng thái bị khóa.
   static Color disabled(BuildContext context) =>
       Theme.of(context).disabledColor;
   // Màu nút công tắc do Theme/SDK xử lý đủ các trạng thái tương tác.
+  /// switchThumb: Chọn màu nút trượt theo trạng thái và Theme.
   static WidgetStateProperty<Color?>? switchThumb(BuildContext context) =>
       Theme.of(context).switchTheme.thumbColor;
   // Màu rãnh công tắc theo trạng thái Theme/SDK.
+  /// switchTrack: Chọn màu nền công tắc theo trạng thái và Theme.
   static WidgetStateProperty<Color?>? switchTrack(BuildContext context) =>
       Theme.of(context).switchTheme.trackColor;
 }
 
+/// Thành phần AppSettingsScreen dùng cho trang tùy chỉnh cỡ chữ và chế độ giao diện.
 class AppSettingsScreen extends StatelessWidget {
+  /// Khởi tạo AppSettingsScreen với các dữ liệu và phụ thuộc được truyền vào.
   const AppSettingsScreen({super.key});
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện tùy chỉnh cỡ chữ và chế độ giao diện.
   @override
   Widget build(BuildContext context) {
     final preferences = AppPreferencesScope.of(context);
@@ -208,8 +219,12 @@ class AppSettingsScreen extends StatelessWidget {
   }
 }
 
+/// Thành phần _SettingsIntroduction dùng cho trang tùy chỉnh cỡ chữ và chế độ giao diện.
 class _SettingsIntroduction extends StatelessWidget {
+  /// Khởi tạo _SettingsIntroduction với các dữ liệu và phụ thuộc được truyền vào.
   const _SettingsIntroduction();
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện tùy chỉnh cỡ chữ và chế độ giao diện.
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -252,9 +267,14 @@ class _SettingsIntroduction extends StatelessWidget {
   );
 }
 
+/// Thành phần _SettingsHeading dùng cho trang tùy chỉnh cỡ chữ và chế độ giao diện.
 class _SettingsHeading extends StatelessWidget {
+  /// Khởi tạo _SettingsHeading với các dữ liệu và phụ thuộc được truyền vào.
   const _SettingsHeading(this.text);
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String text;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện tùy chỉnh cỡ chữ và chế độ giao diện.
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
@@ -269,9 +289,14 @@ class _SettingsHeading extends StatelessWidget {
   );
 }
 
+/// Thành phần _TextSizeChoices dùng cho trang tùy chỉnh cỡ chữ và chế độ giao diện.
 class _TextSizeChoices extends StatelessWidget {
+  /// Khởi tạo _TextSizeChoices với các dữ liệu và phụ thuộc được truyền vào.
   const _TextSizeChoices({required this.preferences});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AppPreferences preferences;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện tùy chỉnh cỡ chữ và chế độ giao diện.
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
@@ -300,7 +325,9 @@ class _TextSizeChoices extends StatelessWidget {
   );
 }
 
+/// Thành phần _TextSizeOption dùng cho trang tùy chỉnh cỡ chữ và chế độ giao diện.
 class _TextSizeOption extends StatelessWidget {
+  /// Khởi tạo _TextSizeOption với các dữ liệu và phụ thuộc được truyền vào.
   const _TextSizeOption({
     required this.size,
     required this.width,
@@ -309,10 +336,13 @@ class _TextSizeOption extends StatelessWidget {
     required this.enabled,
     required this.onSelected,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AppTextSize size;
   final double width;
   final bool vertical, selected, enabled;
   final VoidCallback onSelected;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện tùy chỉnh cỡ chữ và chế độ giao diện.
   @override
   Widget build(BuildContext context) {
     final example = ExcludeSemantics(
@@ -412,9 +442,14 @@ class _TextSizeOption extends StatelessWidget {
   }
 }
 
+/// Thành phần _DarkModeChoice dùng cho trang tùy chỉnh cỡ chữ và chế độ giao diện.
 class _DarkModeChoice extends StatelessWidget {
+  /// Khởi tạo _DarkModeChoice với các dữ liệu và phụ thuộc được truyền vào.
   const _DarkModeChoice({required this.preferences});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AppPreferences preferences;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện tùy chỉnh cỡ chữ và chế độ giao diện.
   @override
   Widget build(BuildContext context) => Material(
     color: AppColors.resolve(context, AppSettingsColors.modeBackground),
@@ -473,8 +508,12 @@ class _DarkModeChoice extends StatelessWidget {
   );
 }
 
+/// Thành phần _AppearancePreview dùng cho trang tùy chỉnh cỡ chữ và chế độ giao diện.
 class _AppearancePreview extends StatelessWidget {
+  /// Khởi tạo _AppearancePreview với các dữ liệu và phụ thuộc được truyền vào.
   const _AppearancePreview();
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện tùy chỉnh cỡ chữ và chế độ giao diện.
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(20),

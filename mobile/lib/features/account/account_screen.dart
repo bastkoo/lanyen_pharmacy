@@ -1,3 +1,4 @@
+// account_screen.dart — Trang tài khoản dùng chung, điều hướng hồ sơ, đơn hàng và thông tin nhà thuốc.
 import 'pharmacy_information_screen.dart';
 
 import 'dart:math' as math;
@@ -27,7 +28,10 @@ import 'address_book_screen.dart';
 import 'profile_screen.dart';
 import 'app_settings_screen.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Trang tài khoản dùng chung, điều hướng hồ sơ, đơn hàng và thông tin nhà thuốc; giữ nguyên các slot và chú thích màu hiện có.
 class AccountColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   AccountColors._();
   // Nền chung trang Tài khoản.
   static const background = AppColors.background;
@@ -50,7 +54,9 @@ class AccountColors {
 }
 
 // Trang cá nhân dùng chung, không chứa quyền quản trị hoặc dữ liệu người khác.
+/// Thành phần AccountScreen dùng cho trang tài khoản dùng chung, điều hướng hồ sơ, đơn hàng và thông tin nhà thuốc.
 class AccountScreen extends StatefulWidget {
+  /// Khởi tạo AccountScreen với các dữ liệu và phụ thuộc được truyền vào.
   const AccountScreen({
     super.key,
     required this.auth,
@@ -58,39 +64,52 @@ class AccountScreen extends StatefulWidget {
     this.locations,
     this.onHome,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController auth;
   final ProvinceApi? locations;
   final VoidCallback? onHome;
   final ValueChanged<String>? onOrders;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<AccountScreen> createState() => _AccountScreenState();
 }
 
+/// Trạng thái và vòng đời của widget AccountScreen.
 class _AccountScreenState extends State<AccountScreen> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late final controller = AccountController(widget.auth)..load();
   late final int owner = widget.auth.user!.id;
   CustomerHomeController? _cartHome;
   late NavigatorState navigation;
+  // ==================== VÒNG ĐỜI ====================
+  /// didChangeDependencies: Đồng bộ dữ liệu phụ thuộc vào ngữ cảnh hoặc cấu hình từ widget cha.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     navigation = Navigator.of(context);
   }
 
+  /// home: Quay lại trang chủ hoặc dựng nội dung trang chủ theo lớp sử dụng.
   CustomerHomeController get home => _cartHome ??= CustomerHomeController(
     CatalogApi(widget.auth.api.client),
     cartApi: CartApi(widget.auth.api),
     customerId: owner,
   );
+
+  /// active: Kiểm tra đối tượng còn hoạt động và thuộc đúng phiên, tài khoản hiện tại.
   bool get active =>
       widget.auth.stage == AuthStage.authenticated &&
       widget.auth.user?.id == owner;
+
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
     widget.auth.addListener(sessionChanged);
   }
 
+  /// sessionChanged: Đồng bộ state và dữ liệu riêng tư khi phiên người dùng thay đổi.
   void sessionChanged() {
     if (!active) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -101,6 +120,7 @@ class _AccountScreenState extends State<AccountScreen> {
     }
   }
 
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     widget.auth.removeListener(sessionChanged);
@@ -109,6 +129,7 @@ class _AccountScreenState extends State<AccountScreen> {
     super.dispose();
   }
 
+  /// push: Mở trang con và quản lý kết quả trả về khi quay lại.
   Future<void> push(Widget page) async {
     if (!mounted || !active || !navigation.mounted) return;
     final auth = widget.auth, userId = owner;
@@ -120,11 +141,13 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
+  /// profile: Mở trang chỉnh sửa hồ sơ và làm mới thông tin sau khi lưu.
   Future<void> profile() async {
     await push(ProfileScreen(auth: widget.auth));
     if (mounted && active) await controller.load();
   }
 
+  /// buy: Mở luồng xem thuốc hoặc đặt hàng theo ngữ cảnh tài khoản.
   Future<void> buy(ReorderSelection selection) async {
     if (!active) return;
     await push(
@@ -140,6 +163,7 @@ class _AccountScreenState extends State<AccountScreen> {
     if (mounted && active) await controller.load();
   }
 
+  /// cart: Mở giỏ thuốc hoặc dựng danh sách thuốc đã chọn theo chức năng.
   void cart() {
     if (!active) return;
     home.loadCart();
@@ -165,6 +189,7 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
+  /// orders: Mở hoặc tải danh sách đơn hàng theo bộ lọc.
   void orders(String status) {
     if (!active) return;
     if (widget.onOrders != null) {
@@ -185,6 +210,7 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
+  /// consult: Mở kênh tư vấn phù hợp với yêu cầu hiện tại.
   Future<void> consult({CatalogProduct? product}) async {
     final channel = product == null
         ? await showSupportOptions(context)
@@ -212,6 +238,7 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
+  /// openChatProduct: Mở tư vấn cùng thuốc được chọn.
   Future<String?> openChatProduct(int id) async {
     if (!mounted || !active) return null;
     return navigation.push<String>(
@@ -232,8 +259,11 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
+  /// information: Mở trang thông tin hoặc chính sách nhà thuốc.
   Future<void> information(String title, String content) =>
       push(_AccountInformationScreen(title: title, content: content));
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện tài khoản dùng chung, điều hướng hồ sơ, đơn hàng và thông tin nhà thuốc.
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) => ListenableBuilder(
@@ -545,9 +575,14 @@ class _AccountScreenState extends State<AccountScreen> {
   );
 }
 
+/// Thành phần _AccountHeading dùng cho trang tài khoản dùng chung, điều hướng hồ sơ, đơn hàng và thông tin nhà thuốc.
 class _AccountHeading extends StatelessWidget {
+  /// Khởi tạo _AccountHeading với các dữ liệu và phụ thuộc được truyền vào.
   const _AccountHeading(this.text);
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String text;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện tài khoản dùng chung, điều hướng hồ sơ, đơn hàng và thông tin nhà thuốc.
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
@@ -562,9 +597,14 @@ class _AccountHeading extends StatelessWidget {
   );
 }
 
+/// Thành phần _AccountGroup dùng cho trang tài khoản dùng chung, điều hướng hồ sơ, đơn hàng và thông tin nhà thuốc.
 class _AccountGroup extends StatelessWidget {
+  /// Khởi tạo _AccountGroup với các dữ liệu và phụ thuộc được truyền vào.
   const _AccountGroup({required this.children});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final List<Widget> children;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện tài khoản dùng chung, điều hướng hồ sơ, đơn hàng và thông tin nhà thuốc.
   @override
   Widget build(BuildContext context) => Material(
     color: AppColors.resolve(context, AccountColors.surface),
@@ -586,16 +626,21 @@ class _AccountGroup extends StatelessWidget {
   );
 }
 
+/// Thành phần _AccountMenu dùng cho trang tài khoản dùng chung, điều hướng hồ sơ, đơn hàng và thông tin nhà thuốc.
 class _AccountMenu extends StatelessWidget {
+  /// Khởi tạo _AccountMenu với các dữ liệu và phụ thuộc được truyền vào.
   const _AccountMenu({
     super.key,
     required this.icon,
     required this.title,
     required this.onTap,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final IconData icon;
   final String title;
   final VoidCallback onTap;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện tài khoản dùng chung, điều hướng hồ sơ, đơn hàng và thông tin nhà thuốc.
   @override
   Widget build(BuildContext context) => ListTile(
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -619,9 +664,14 @@ class _AccountMenu extends StatelessWidget {
   );
 }
 
+/// Thành phần _AccountInformationScreen dùng cho trang tài khoản dùng chung, điều hướng hồ sơ, đơn hàng và thông tin nhà thuốc.
 class _AccountInformationScreen extends StatelessWidget {
+  /// Khởi tạo _AccountInformationScreen với các dữ liệu và phụ thuộc được truyền vào.
   const _AccountInformationScreen({required this.title, required this.content});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String title, content;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện tài khoản dùng chung, điều hướng hồ sơ, đơn hàng và thông tin nhà thuốc.
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.resolve(context, AccountColors.background),
@@ -649,15 +699,20 @@ class _AccountInformationScreen extends StatelessWidget {
   );
 }
 
+/// Thành phần _AccountPrivateRoute dùng cho trang tài khoản dùng chung, điều hướng hồ sơ, đơn hàng và thông tin nhà thuốc.
 class _AccountPrivateRoute extends StatelessWidget {
+  /// Khởi tạo _AccountPrivateRoute với các dữ liệu và phụ thuộc được truyền vào.
   const _AccountPrivateRoute({
     required this.auth,
     required this.owner,
     required this.child,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController auth;
   final int owner;
   final Widget child;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện tài khoản dùng chung, điều hướng hồ sơ, đơn hàng và thông tin nhà thuốc.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: auth,

@@ -1,3 +1,4 @@
+// login_screen.dart — Các bước nhập số điện thoại, OTP và tên khách hàng.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -7,6 +8,8 @@ import '../../core/theme/app_spacing.dart';
 import 'auth_controller.dart';
 
 // BẢNG MÀU ĐĂNG NHẬP — chỉnh màu riêng của trang tại đây.
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Các bước nhập số điện thoại, OTP và tên khách hàng; giữ nguyên các slot và chú thích màu hiện có.
 abstract final class LoginColors {
   // Màu nhấn thương hiệu và liên kết.
   static const brand = AppColors.primaryDark;
@@ -15,14 +18,21 @@ abstract final class LoginColors {
 }
 
 // Một biểu mẫu theo từng bước, OTP cho phép dán và autofill.
+/// Thành phần LoginScreen dùng cho các bước nhập số điện thoại, OTP và tên khách hàng.
 class LoginScreen extends StatefulWidget {
+  /// Khởi tạo LoginScreen với các dữ liệu và phụ thuộc được truyền vào.
   const LoginScreen({super.key, required this.controller});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController controller;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
+/// Trạng thái và vòng đời của widget LoginScreen.
 class _LoginScreenState extends State<LoginScreen> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final _formKey = GlobalKey<FormState>();
   final _phone = TextEditingController();
   final _otp = TextEditingController();
@@ -32,12 +42,15 @@ class _LoginScreenState extends State<LoginScreen> {
   String? _lastChallenge;
   AuthStage? _lastStage;
 
+  // ==================== VÒNG ĐỜI ====================
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
     widget.controller.addListener(_onState);
   }
 
+  /// _onState: Đồng bộ các ô nhập và bước đăng nhập khi controller thay đổi.
   void _onState() {
     final auth = widget.controller;
     if (auth.challenge != _lastChallenge) {
@@ -61,6 +74,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// _submit: Gửi thao tác phù hợp với bước xác thực hiện tại.
   void _submit() {
     if (widget.controller.busy ||
         !(_formKey.currentState?.validate() ?? false)) {
@@ -79,6 +93,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     widget.controller.removeListener(_onState);
@@ -90,6 +105,8 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Các bước nhập số điện thoại, OTP và tên khách hàng.
   @override
   Widget build(BuildContext context) {
     final auth = widget.controller;
@@ -231,8 +248,12 @@ class _LoginScreenState extends State<LoginScreen> {
 }
 
 // Logo và tên nhà thuốc tạo nhận diện, không thêm trang trí không phục vụ đăng nhập.
+/// Phần nhận diện nhà thuốc ở đầu màn hình.
 class _BrandHeader extends StatelessWidget {
+  /// Khởi tạo _BrandHeader với các dữ liệu và phụ thuộc được truyền vào.
   const _BrandHeader();
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Phần nhận diện nhà thuốc ở đầu màn hình.
   @override
   Widget build(BuildContext context) => Column(
     children: [
@@ -257,10 +278,15 @@ class _BrandHeader extends StatelessWidget {
 }
 
 // Thứ tự thông tin theo bước; vai trò không được nhập hoặc tự chọn.
+/// Thành phần _StepHeading dùng cho các bước nhập số điện thoại, OTP và tên khách hàng.
 class _StepHeading extends StatelessWidget {
+  /// Khởi tạo _StepHeading với các dữ liệu và phụ thuộc được truyền vào.
   const _StepHeading({required this.stage, required this.phone});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthStage stage;
   final String phone;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Các bước nhập số điện thoại, OTP và tên khách hàng.
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.center,
@@ -287,15 +313,20 @@ class _StepHeading extends StatelessWidget {
   );
 }
 
+/// Thành phần _PhoneStep dùng cho các bước nhập số điện thoại, OTP và tên khách hàng.
 class _PhoneStep extends StatelessWidget {
+  /// Khởi tạo _PhoneStep với các dữ liệu và phụ thuộc được truyền vào.
   const _PhoneStep({
     required this.controller,
     required this.enabled,
     required this.onSubmit,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final TextEditingController controller;
   final bool enabled;
   final VoidCallback onSubmit;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Các bước nhập số điện thoại, OTP và tên khách hàng.
   @override
   Widget build(BuildContext context) => TextFormField(
     key: const ValueKey('phone-input'),
@@ -318,7 +349,9 @@ class _PhoneStep extends StatelessWidget {
   );
 }
 
+/// Thành phần _OtpStep dùng cho các bước nhập số điện thoại, OTP và tên khách hàng.
 class _OtpStep extends StatelessWidget {
+  /// Khởi tạo _OtpStep với các dữ liệu và phụ thuộc được truyền vào.
   const _OtpStep({
     required this.controller,
     required this.focusNode,
@@ -326,11 +359,14 @@ class _OtpStep extends StatelessWidget {
     required this.seconds,
     required this.onSubmit,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final TextEditingController controller;
   final FocusNode focusNode;
   final bool enabled;
   final int seconds;
   final VoidCallback onSubmit;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Các bước nhập số điện thoại, OTP và tên khách hàng.
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.center,
@@ -355,7 +391,9 @@ class _OtpStep extends StatelessWidget {
 }
 
 // Sáu ô OTP giữ một giá trị tổng hợp duy nhất để gửi tới Backend.
+/// Thành phần _OtpCodeInput dùng cho các bước nhập số điện thoại, OTP và tên khách hàng.
 class _OtpCodeInput extends StatefulWidget {
+  /// Khởi tạo _OtpCodeInput với các dữ liệu và phụ thuộc được truyền vào.
   const _OtpCodeInput({
     super.key,
     required this.controller,
@@ -363,22 +401,28 @@ class _OtpCodeInput extends StatefulWidget {
     required this.enabled,
     required this.onSubmit,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final TextEditingController controller;
   final FocusNode firstFocus;
   final bool enabled;
   final VoidCallback onSubmit;
 
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<_OtpCodeInput> createState() => _OtpCodeInputState();
 }
 
+/// Trạng thái và vòng đời của widget OtpCodeInput.
 class _OtpCodeInputState extends State<_OtpCodeInput> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final _fieldKey = GlobalKey<FormFieldState<String>>();
   final _digits = List.generate(6, (_) => TextEditingController());
   late final List<FocusNode> _nodes;
   late final List<VoidCallback> _focusListeners;
   bool _publishing = false;
 
+  // ==================== VÒNG ĐỜI ====================
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
@@ -396,6 +440,7 @@ class _OtpCodeInputState extends State<_OtpCodeInput> {
     _syncFromController();
   }
 
+  /// didUpdateWidget: Đồng bộ state khi widget cha cung cấp cấu hình mới.
   @override
   void didUpdateWidget(covariant _OtpCodeInput oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -407,6 +452,7 @@ class _OtpCodeInputState extends State<_OtpCodeInput> {
   }
 
   // Mã mới hoặc đổi số điện thoại phải xóa đồng thời cả sáu ô.
+  /// _syncFromController: Đồng bộ nội dung các ô OTP từ controller bên ngoài.
   void _syncFromController() {
     if (_publishing) return;
     final code = widget.controller.text;
@@ -417,6 +463,7 @@ class _OtpCodeInputState extends State<_OtpCodeInput> {
     _fieldKey.currentState?.didChange(code);
   }
 
+  /// _selectDigit: Chọn vị trí nhập chữ số OTP để tiếp tục chỉnh sửa.
   void _selectDigit(int index) {
     _digits[index].selection = TextSelection(
       baseOffset: 0,
@@ -424,11 +471,13 @@ class _OtpCodeInputState extends State<_OtpCodeInput> {
     );
   }
 
+  /// _focus: Chuyển focus tới ô nhập OTP được chỉ định.
   void _focus(int index) {
     _nodes[index].requestFocus();
     _selectDigit(index);
   }
 
+  /// _publish: Ghép và gửi giá trị OTP hiện tại về controller.
   void _publish() {
     final code = _digits.map((digit) => digit.text).join();
     _publishing = true;
@@ -443,6 +492,7 @@ class _OtpCodeInputState extends State<_OtpCodeInput> {
   }
 
   // Dán đủ sáu số sẽ thay toàn bộ mã, kể cả khi đang đứng ở ô giữa.
+  /// _changed: Đồng bộ dữ liệu hoặc trạng thái sau thay đổi của nguồn đang lắng nghe.
   void _changed(int index, String value) {
     if (value.isEmpty) {
       _digits[index].clear();
@@ -464,6 +514,7 @@ class _OtpCodeInputState extends State<_OtpCodeInput> {
     _focus((start + length).clamp(0, 5));
   }
 
+  /// _key: Xử lý phím di chuyển hoặc xóa trong nhóm ô OTP.
   KeyEventResult _key(int index, KeyEvent event) {
     if (!widget.enabled ||
         (event is! KeyDownEvent && event is! KeyRepeatEvent)) {
@@ -488,6 +539,7 @@ class _OtpCodeInputState extends State<_OtpCodeInput> {
     return KeyEventResult.ignored;
   }
 
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     widget.controller.removeListener(_syncFromController);
@@ -499,6 +551,8 @@ class _OtpCodeInputState extends State<_OtpCodeInput> {
     super.dispose();
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Các bước nhập số điện thoại, OTP và tên khách hàng.
   @override
   Widget build(BuildContext context) => FormField<String>(
     key: _fieldKey,
@@ -602,17 +656,22 @@ class _OtpCodeInputState extends State<_OtpCodeInput> {
   );
 }
 
+/// Thành phần _NameStep dùng cho các bước nhập số điện thoại, OTP và tên khách hàng.
 class _NameStep extends StatelessWidget {
+  /// Khởi tạo _NameStep với các dữ liệu và phụ thuộc được truyền vào.
   const _NameStep({
     required this.controller,
     required this.focusNode,
     required this.enabled,
     required this.onSubmit,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final TextEditingController controller;
   final FocusNode focusNode;
   final bool enabled;
   final VoidCallback onSubmit;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Các bước nhập số điện thoại, OTP và tên khách hàng.
   @override
   Widget build(BuildContext context) => TextFormField(
     key: const ValueKey('name-input'),
@@ -633,8 +692,12 @@ class _NameStep extends StatelessWidget {
   );
 }
 
+/// Thành phần _SessionChecking dùng cho các bước nhập số điện thoại, OTP và tên khách hàng.
 class _SessionChecking extends StatelessWidget {
+  /// Khởi tạo _SessionChecking với các dữ liệu và phụ thuộc được truyền vào.
   const _SessionChecking();
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Các bước nhập số điện thoại, OTP và tên khách hàng.
   @override
   Widget build(BuildContext context) => const Column(
     children: [
@@ -647,10 +710,15 @@ class _SessionChecking extends StatelessWidget {
   );
 }
 
+/// Thành phần _SessionRetry dùng cho các bước nhập số điện thoại, OTP và tên khách hàng.
 class _SessionRetry extends StatelessWidget {
+  /// Khởi tạo _SessionRetry với các dữ liệu và phụ thuộc được truyền vào.
   const _SessionRetry({required this.error, required this.onRetry});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String? error;
   final VoidCallback onRetry;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Các bước nhập số điện thoại, OTP và tên khách hàng.
   @override
   Widget build(BuildContext context) => Column(
     children: [

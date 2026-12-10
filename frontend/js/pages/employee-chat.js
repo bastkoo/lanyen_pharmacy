@@ -1,3 +1,4 @@
+/** Điều phối dữ liệu và sự kiện cho nhân viên tư vấn khách hàng. */
 import { readChat, writeChat } from '../api/chat.js';
 import { getCounterProducts } from '../api/employee-orders.js';
 import { node, chatError, sessionFailed, renderChatMessage, createChatComposer, chatIcon } from '../components/chat.js';
@@ -6,15 +7,17 @@ import { setupEmployeeDialog } from '../components/employee-dialog.js';
 import { money } from '../components/cart.js';
 import { validHttps } from '../utils/product-validation.js';
 
+/** productImage: Dựng ảnh thuốc và xử lý nguồn ảnh không hợp lệ. */
 function productImage(url, className = 'chat-offer-image') {
     const visual = node('div', 'Chưa có ảnh', className);
     if (validHttps(url)) {
         const image = node('img'); image.src = url; image.alt = ''; image.width = 72; image.height = 80; image.loading = 'lazy'; image.referrerPolicy = 'no-referrer';
-        image.addEventListener('error', () => visual.replaceChildren(node('span', 'Chưa có ảnh')), { once: true }); visual.replaceChildren(image);
+        image.addEventListener('error', /** Callback: Xử lý sự kiện «error» của phần tử. */ () => visual.replaceChildren(node('span', 'Chưa có ảnh')), { once: true }); visual.replaceChildren(image);
     }
     return visual;
 }
 
+/** setupEmployeeChat: Khởi tạo hàng chờ tư vấn, hội thoại và chọn thuốc gửi đề xuất cho khách. */
 export function setupEmployeeChat({ getUser, onSessionError }) {
     const root = document.querySelector('#employee-messages .employee-message-layout'); root.replaceChildren();
     root.dataset.chatOpen = 'false';
@@ -33,14 +36,15 @@ export function setupEmployeeChat({ getUser, onSessionError }) {
     const older = node('button', 'Xem tin nhắn cũ', 'quiet-link'); older.type = 'button'; older.hidden = true;
     const log = node('div', undefined, 'chat-log'); log.setAttribute('role', 'log'); log.setAttribute('aria-label', 'Nội dung tư vấn'); log.setAttribute('aria-live', 'off'); log.tabIndex = 0;
     let active = false, version = 0, selectionVersion = 0, timer, page = 1, selected, busy = false, messageLoading = false, queueLoading = false;
-    const history = new Map(), owner = () => String(getUser()?.MaNguoiDung || ''), allowed = () => active && getUser()?.VaiTro === 1;
+    const history = new Map(), owner = /** owner: Lấy mã người dùng làm chủ dữ liệu đang thao tác. */ () => String(getUser()?.MaNguoiDung || ''), allowed = /** allowed: Kiểm tra đúng phiên và màn hình trước khi tiếp tục cập nhật. */ () => active && getUser()?.VaiTro === 1;
+    /** context: Lấy ngữ cảnh tài khoản và hội thoại nhân viên đang chọn. */
     const context = () => selected ? { messages: `/threads/${selected.id}/messages`, images: `/threads/${selected.id}/images` } : null;
-    const composer = createChatComposer({ getOwner: owner, getContext: context, onSent: () => loadMessages(), onError: fail, employee: true });
+    const composer = createChatComposer({ getOwner: owner, getContext: context, /** onSent: Đồng bộ giao diện sau khi gửi tin nhắn thành công. */ onSent: () => loadMessages(), onError: fail, employee: true });
     const offerButton = node('button', undefined, 'chat-tool-button'); offerButton.type = 'button'; offerButton.setAttribute('aria-label', 'Thêm sản phẩm tư vấn'); offerButton.setAttribute('aria-haspopup', 'dialog'); offerButton.setAttribute('aria-controls', 'chat-offer-dialog'); offerButton.title = 'Thêm sản phẩm tư vấn'; offerButton.append(chatIcon('product')); composer.tools.append(offerButton);
     const picker = node('dialog', undefined, 'employee-modal chat-offer-dialog'), pickerTitle = node('h2', 'Gửi sản phẩm cho khách hàng');
     picker.id = 'chat-offer-dialog'; picker.setAttribute('aria-labelledby', 'chat-offer-title'); pickerTitle.id = 'chat-offer-title'; pickerTitle.tabIndex = -1;
     const pickerHeader = node('header', undefined, 'employee-modal-heading'), pickerClose = node('button', '×', 'employee-modal-close'); pickerClose.type = 'button'; pickerClose.setAttribute('aria-label', 'Đóng danh sách sản phẩm'); pickerHeader.append(pickerTitle, pickerClose);
-    const pickerDialog = setupEmployeeDialog(picker, { closeButton: pickerClose, fallback: offerButton, canClose: () => !busy });
+    const pickerDialog = setupEmployeeDialog(picker, { closeButton: pickerClose, fallback: offerButton, /** canClose: Kiểm tra hộp thoại có được đóng ở trạng thái hiện tại. */ canClose: () => !busy });
     const productLabel = node('label', 'Tìm sản phẩm theo tên hoặc mã vạch'), productSearch = node('input'); productSearch.id = 'chat-offer-search'; productSearch.type = 'search'; productSearch.maxLength = 255; productLabel.htmlFor = productSearch.id;
     const productState = node('p'); productState.setAttribute('role', 'status');
     const products = node('div', undefined, 'chat-offer-products'), basket = node('ul', undefined, 'chat-offer-basket');
@@ -59,12 +63,15 @@ export function setupEmployeeChat({ getUser, onSessionError }) {
     main.append(header, toolbar, log, composer.element, picker); root.append(sidebar, main);
     let productPage = 1, productVersion = 0, offerRequest; const offerItems = new Map();
     renderBasket();
+    /** fail: Xử lý lỗi tác vụ và cập nhật phản hồi hoặc phiên. */
     function fail(error) {
         state.textContent = chatError(error);
         if (sessionFailed(error)) onSessionError();
         else if (error.code === 'CHAT_NOT_FOUND') clearSelection();
     }
-    function schedule() { clearTimeout(timer); if (allowed()) timer = setTimeout(async () => { if (!document.hidden) { await loadQueue(); if (selected) await loadMessages(); } schedule(); }, 5000); }
+    /** schedule: Đặt lịch tải hoặc xử lý tiếp theo cho thành phần. */
+    function schedule() { clearTimeout(timer); if (allowed()) timer = setTimeout(/** Callback: Thực hiện tác vụ sau thời gian chờ. */ async () => { if (!document.hidden) { await loadQueue(); if (selected) await loadMessages(); } schedule(); }, 5000); }
+    /** updateActions: Cập nhật nút thao tác theo hội thoại được chọn. */
     function updateActions() {
         const assigned = selected?.status === 1 && selected.assigned === owner();
         root.dataset.chatOpen = selected ? 'true' : 'false';
@@ -72,10 +79,12 @@ export function setupEmployeeChat({ getUser, onSessionError }) {
         composer.setEnabled(!!assigned); offerButton.hidden = !assigned; offerButton.disabled = busy;
         if (!assigned) pickerDialog.close(true);
     }
+    /** clearSelection: Xóa các thuốc hoặc mục đang chọn. */
     function clearSelection() {
         selectionVersion++; productVersion++; messageLoading = false; selected = null; history.clear(); log.replaceChildren(); title.textContent = 'Chọn hội thoại để tư vấn';
         composer.clear(); pickerDialog.close(true); offerItems.clear(); offerRequest = null; renderBasket(); products.replaceChildren(); older.hidden = true; updateActions();
     }
+    /** loadQueue: Tải khách hàng chờ hoặc đang được nhân viên tư vấn. */
     async function loadQueue() {
         if (!allowed() || queueLoading) return;
         queueLoading = true; const attempt = version;
@@ -86,12 +95,13 @@ export function setupEmployeeChat({ getUser, onSessionError }) {
             for (const value of data.items) {
                 const button = node('button', undefined, 'employee-chat-thread'); button.type = 'button'; button.setAttribute('aria-pressed', String(selected?.id === value.id));
                 button.append(node('strong', value.customer.HoTen), node('span', value.customer.SDT), node('small', value.status === 0 ? 'Chờ tiếp nhận' : 'Bạn đang tư vấn'));
-                button.addEventListener('click', () => { if (busy) return; clearSelection(); selected = value; title.textContent = `${value.customer.HoTen} · ${value.customer.SDT}`; for (const entry of list.children) entry.setAttribute('aria-pressed', String(entry === button)); updateActions(); title.focus(); loadMessages(); }); list.append(button);
+                button.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { if (busy) return; clearSelection(); selected = value; title.textContent = `${value.customer.HoTen} · ${value.customer.SDT}`; for (const entry of list.children) entry.setAttribute('aria-pressed', String(entry === button)); updateActions(); title.focus(); loadMessages(); }); list.append(button);
             }
             prev.disabled = page <= 1; next.disabled = page * data.per_page >= data.total; pageText.textContent = `Trang ${page}`;
         } catch (error) { if (attempt === version) { queueState.textContent = chatError(error); if (sessionFailed(error)) onSessionError(); } }
         finally { if (attempt === version) queueLoading = false; }
     }
+    /** loadMessages: Tải tin nhắn của hội thoại đang chọn. */
     async function loadMessages(before) {
         if (!allowed() || !selected || messageLoading) return;
         messageLoading = true; const attempt = selectionVersion, id = selected.id;
@@ -100,18 +110,19 @@ export function setupEmployeeChat({ getUser, onSessionError }) {
             if (attempt !== selectionVersion || !allowed()) return;
             selected = { ...selected, ...data.thread }; updateActions();
             const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80, height = log.scrollHeight, top = log.scrollTop;
-            const lastKnown = [...history.keys()].reduce((last, id) => BigInt(id) > BigInt(last) ? id : last, '0');
+            const lastKnown = [...history.keys()].reduce(/** Callback: Gộp các phần tử thành giá trị tổng hợp. */ (last, id) => BigInt(id) > BigInt(last) ? id : last, '0');
             if (!before && data.has_more && data.items.length && lastKnown !== '0' && BigInt(data.items[0].id) > BigInt(lastKnown)) history.clear();
             for (const value of data.items) history.set(value.id, value);
             if (before || history.size <= 50) older.hidden = !data.has_more;
-            const items = [...history.values()].sort((a, b) => BigInt(a.id) < BigInt(b.id) ? -1 : 1);
-            log.replaceChildren(...items.map(value => renderChatMessage(value)));
+            const items = [...history.values()].sort(/** Callback: So sánh hai phần tử để sắp xếp danh sách. */ (a, b) => BigInt(a.id) < BigInt(b.id) ? -1 : 1);
+            log.replaceChildren(...items.map(/** Callback: Chuyển từng phần tử thành dữ liệu dùng cho bước xử lý tiếp theo. */ value => renderChatMessage(value)));
             log.scrollTop = before ? top + log.scrollHeight - height : nearBottom ? log.scrollHeight : top;
             state.textContent = selected.status === 0 ? 'Tiếp nhận để trả lời. Các nhân viên khác sẽ không còn truy cập hội thoại này.' : 'Bạn đang tư vấn cho khách hàng.';
-            if (items.length && data.items.some(item => item.role === 0 && !item.read) && document.hasFocus() && !document.hidden) await writeChat(`/threads/${id}/read`, { last_id: items.at(-1).id }, owner());
+            if (items.length && data.items.some(/** Callback: Kiểm tra có phần tử đáp ứng điều kiện. */ item => item.role === 0 && !item.read) && document.hasFocus() && !document.hidden) await writeChat(`/threads/${id}/read`, { last_id: items.at(-1).id }, owner());
         } catch (error) { if (attempt === selectionVersion) fail(error); }
         finally { if (attempt === selectionVersion) messageLoading = false; }
     }
+    /** action: Thực hiện thao tác hội thoại và cập nhật kết quả. */
     async function action(ending) {
         if (!selected || busy || !allowed()) return;
         const attempt = selectionVersion, id = selected.id; busy = true; updateActions();
@@ -125,18 +136,20 @@ export function setupEmployeeChat({ getUser, onSessionError }) {
         } catch (error) { if (attempt === selectionVersion) fail(error); }
         finally { busy = false; updateActions(); }
     }
+    /** renderBasket: Hiển thị các thuốc chọn để gửi đề xuất tư vấn. */
     function renderBasket() {
         basket.replaceChildren();
         for (const [key, value] of offerItems) {
             const line = node('li'), description = node('div'), remove = node('button', 'Bỏ', 'quiet-link'); remove.type = 'button'; remove.setAttribute('aria-label', `Bỏ ${value.TenThuoc}, ${value.DonViTinh}`);
             description.append(node('strong', value.TenThuoc), node('p', `${value.SoLuong} ${value.DonViTinh}`), node('strong', money(value.ThanhTien), 'chat-offer-selected-price'));
-            remove.addEventListener('click', () => { if (offerRequest || busy) return; offerItems.delete(key); renderBasket(); }); line.append(productImage(value.HinhAnh, 'chat-offer-selected-image'), description, remove); basket.append(line);
+            remove.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { if (offerRequest || busy) return; offerItems.delete(key); renderBasket(); }); line.append(productImage(value.HinhAnh, 'chat-offer-selected-image'), description, remove); basket.append(line);
         }
         if (!offerItems.size) basket.append(node('li', 'Chưa chọn sản phẩm. Chọn trong danh sách để thêm vào thẻ tư vấn.', 'chat-offer-empty'));
         basketCount.textContent = `${offerItems.size} mục`;
-        basketTotal.textContent = money([...offerItems.values()].reduce((sum, item) => sum + BigInt(item.ThanhTien), 0n));
+        basketTotal.textContent = money([...offerItems.values()].reduce(/** Callback: Gộp các phần tử thành giá trị tổng hợp. */ (sum, item) => sum + BigInt(item.ThanhTien), 0n));
         sendOffer.disabled = busy || !offerItems.size;
     }
+    /** loadProducts: Tải thuốc theo tìm kiếm, bộ lọc và trang hiện tại. */
     async function loadProducts() {
         if (!allowed() || !selected || picker.hidden) return;
         const attempt = ++productVersion, selection = selectionVersion;
@@ -148,7 +161,7 @@ export function setupEmployeeChat({ getUser, onSessionError }) {
             for (const value of data.items) {
                 const row = node('article', undefined, 'chat-offer-product'), units = node('select'); units.setAttribute('aria-label', `Đơn vị tính ${value.TenThuoc}`);
                 for (const unit of value.DonViGia) { const option = node('option', `${unit.DonViTinh}${unit.ConHang ? '' : ' · Hết hàng'}`); option.value = String(unit.MaDonGia); option.disabled = !unit.ConHang; units.append(option); }
-                const availableUnit = value.DonViGia.find(unit => unit.ConHang);
+                const availableUnit = value.DonViGia.find(/** Callback: Tìm phần tử đầu tiên khớp điều kiện. */ unit => unit.ConHang);
                 row.dataset.available = String(!!availableUnit);
                 units.value = availableUnit ? String(availableUnit.MaDonGia) : '';
                 const quantity = node('input'); quantity.type = 'number'; quantity.min = '1'; quantity.max = '2147483647'; quantity.step = '1'; quantity.value = '1'; quantity.setAttribute('aria-label', `Số lượng ${value.TenThuoc}`);
@@ -161,17 +174,19 @@ export function setupEmployeeChat({ getUser, onSessionError }) {
                 const unitLabel = node('label', 'Đơn vị'), quantityLabel = node('label', 'Số lượng'); unitLabel.htmlFor = units.id; quantityLabel.htmlFor = quantity.id;
                 unitField.append(unitLabel, units); quantityField.append(quantityLabel, quantity); controls.append(unitField, quantityField);
                 const price = node('p', undefined, 'chat-offer-price');
+                /** amount: Tính giá trị tiền cho lựa chọn thuốc hiện tại. */
                 function amount(unit, count) {
                     const discounted = unit.GiaKhuyenMai !== null && unit.GiaKhuyenMai !== undefined && BigInt(unit.GiaKhuyenMai) < BigInt(unit.GiaBan);
                     const promotionCount = discounted ? Math.min(count, unit.SoLuongKhuyenMai ?? count) : 0;
                     return BigInt(promotionCount) * BigInt(discounted ? unit.GiaKhuyenMai : unit.GiaBan) + BigInt(count - promotionCount) * BigInt(unit.GiaBan);
                 }
-                function updatePrice() { const unit = value.DonViGia.find(item => String(item.MaDonGia) === units.value), count = Number(quantity.value); price.textContent = !availableUnit ? 'Sản phẩm hiện không có đơn vị còn hàng.' : unit && Number.isSafeInteger(count) && count > 0 && count <= 2147483647 ? `Tạm tính: ${money(amount(unit, count))}` : 'Nhập số lượng hợp lệ.'; }
+                /** updatePrice: Cập nhật giá theo thuốc và đơn vị bán đang chọn. */
+                function updatePrice() { const unit = value.DonViGia.find(/** Callback: Tìm phần tử đầu tiên khớp điều kiện. */ item => String(item.MaDonGia) === units.value), count = Number(quantity.value); price.textContent = !availableUnit ? 'Sản phẩm hiện không có đơn vị còn hàng.' : unit && Number.isSafeInteger(count) && count > 0 && count <= 2147483647 ? `Tạm tính: ${money(amount(unit, count))}` : 'Nhập số lượng hợp lệ.'; }
                 units.addEventListener('change', updatePrice); quantity.addEventListener('input', updatePrice); updatePrice();
                 const add = node('button', availableUnit ? 'Chọn' : 'Hết hàng', 'button button-outline'); add.type = 'button'; add.disabled = !availableUnit; add.setAttribute('aria-label', availableUnit ? `Chọn ${value.TenThuoc}` : `${value.TenThuoc} đã hết hàng`);
-                add.addEventListener('click', () => {
+                add.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => {
                     if (busy || offerRequest || offerItems.size >= 30) return;
-                    const unit = value.DonViGia.find(item => String(item.MaDonGia) === units.value), count = Number(quantity.value);
+                    const unit = value.DonViGia.find(/** Callback: Tìm phần tử đầu tiên khớp điều kiện. */ item => String(item.MaDonGia) === units.value), count = Number(quantity.value);
                     if (!Number.isSafeInteger(count) || count < 1 || count > 2147483647) { productState.textContent = 'Số lượng phải là số nguyên từ 1 đến 2147483647.'; quantity.focus(); return; }
                     if (unit?.ConHang) { offerItems.set(unit.MaDonGia, { MaThuoc: value.MaThuoc, MaDonGia: unit.MaDonGia, TenThuoc: value.TenThuoc, HinhAnh: value.HinhAnh, DonViTinh: unit.DonViTinh, SoLuong: count, ThanhTien: String(amount(unit, count)) }); renderBasket(); productState.textContent = `Đã chọn ${count} ${unit.DonViTinh} ${value.TenThuoc}.`; }
                 });
@@ -182,24 +197,25 @@ export function setupEmployeeChat({ getUser, onSessionError }) {
         } catch (error) { if (attempt === productVersion) { productState.textContent = chatError(error); if (sessionFailed(error)) onSessionError(); } }
         finally { if (attempt === productVersion) products.setAttribute('aria-busy', 'false'); }
     }
-    sendOffer.addEventListener('click', async () => {
+    sendOffer.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ async () => {
         if (!selected || busy || !offerItems.size || !allowed()) return;
         const attempt = selectionVersion, id = selected.id; busy = true;
-        offerRequest ||= { kind: 'offer', items: [...offerItems.values()].map(({ MaThuoc, MaDonGia, SoLuong }) => ({ MaThuoc, MaDonGia, SoLuong })), request_id: crypto.randomUUID() };
+        offerRequest ||= { kind: 'offer', items: [...offerItems.values()].map(/** Callback: Chuyển từng phần tử thành dữ liệu dùng cho bước xử lý tiếp theo. */ ({ MaThuoc, MaDonGia, SoLuong }) => ({ MaThuoc, MaDonGia, SoLuong })), request_id: crypto.randomUUID() };
         sendOffer.disabled = true;
         try { await writeChat(`/threads/${id}/messages`, offerRequest, owner()); if (attempt === selectionVersion) { offerRequest = null; offerItems.clear(); renderBasket(); pickerDialog.close(true); await loadMessages(); } }
         catch (error) { if (attempt === selectionVersion) { productState.textContent = chatError(error); if (!['CONNECTION_FAILED', 'INVALID_RESPONSE'].includes(error.code)) offerRequest = null; fail(error); } }
         finally { busy = false; updateActions(); renderBasket(); }
     });
-    claim.addEventListener('click', () => action(false)); finish.addEventListener('click', () => action(true));
-    back.addEventListener('click', () => { if (!busy) { clearSelection(); search.focus(); } });
-    retry.addEventListener('click', () => { loadQueue(); loadMessages(); });
-    older.addEventListener('click', () => loadMessages([...history.keys()].sort((a, b) => BigInt(a) < BigInt(b) ? -1 : 1)[0]));
-    prev.addEventListener('click', () => { if (page > 1) { page--; loadQueue(); } }); next.addEventListener('click', () => { page++; loadQueue(); });
-    offerButton.addEventListener('click', () => { if (!allowed() || busy || selected?.status !== 1) return; pickerDialog.open(pickerTitle); loadProducts(); });
-    productPrev.addEventListener('click', () => { if (productPage > 1) { productPage--; loadProducts(); } }); productNext.addEventListener('click', () => { productPage++; loadProducts(); });
-    const cancelSearch = setupLiveSearch({ input: search, isActive: allowed, onSearch: () => { page = 1; loadQueue(); } });
-    const cancelProductSearch = setupLiveSearch({ input: productSearch, isActive: allowed, onSearch: () => { productPage = 1; loadProducts(); } });
-    return { activate() { active = true; loadQueue(); schedule(); }, deactivate() { active = false; version++; queueLoading = false; clearTimeout(timer); cancelSearch(); cancelProductSearch(); clearSelection(); },
+    claim.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => action(false)); finish.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => action(true));
+    back.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { if (!busy) { clearSelection(); search.focus(); } });
+    retry.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { loadQueue(); loadMessages(); });
+    older.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => loadMessages([...history.keys()].sort(/** Callback: So sánh hai phần tử để sắp xếp danh sách. */ (a, b) => BigInt(a) < BigInt(b) ? -1 : 1)[0]));
+    prev.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { if (page > 1) { page--; loadQueue(); } }); next.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { page++; loadQueue(); });
+    offerButton.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { if (!allowed() || busy || selected?.status !== 1) return; pickerDialog.open(pickerTitle); loadProducts(); });
+    productPrev.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { if (productPage > 1) { productPage--; loadProducts(); } }); productNext.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { productPage++; loadProducts(); });
+    const cancelSearch = setupLiveSearch({ input: search, isActive: allowed, /** onSearch: Áp từ khóa mới và tải lại danh sách tương ứng. */ onSearch: () => { page = 1; loadQueue(); } });
+    const cancelProductSearch = setupLiveSearch({ input: productSearch, isActive: allowed, /** onSearch: Áp từ khóa mới và tải lại danh sách tương ứng. */ onSearch: () => { productPage = 1; loadProducts(); } });
+    return { /** activate: Bật và tải dữ liệu cho nhân viên tư vấn khách hàng. */ activate() { active = true; loadQueue(); schedule(); }, /** deactivate: Dừng tải và cập nhật khi rời nhân viên tư vấn khách hàng. */ deactivate() { active = false; version++; queueLoading = false; clearTimeout(timer); cancelSearch(); cancelProductSearch(); clearSelection(); },
+        /** clear: Dọn dữ liệu tạm và tác vụ của nhân viên tư vấn khách hàng. */
         clear() { active = false; version++; queueLoading = busy = false; clearTimeout(timer); cancelSearch(); cancelProductSearch(); clearSelection(); list.replaceChildren(); queueState.textContent = state.textContent = ''; search.value = productSearch.value = ''; page = productPage = 1; } };
 }

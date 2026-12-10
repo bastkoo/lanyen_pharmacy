@@ -1,6 +1,8 @@
+/** Thành phần dùng lại cho điều hướng tài khoản khách hàng. */
 import { renderAvatar } from './customer-account.js';
 import { getSession } from '../api/auth.js';
 
+/** setupAccountSidebar: Khởi tạo điều hướng tài khoản và đồng bộ thông tin khách hàng. */
 export function setupAccountSidebar() {
     const main = document.getElementById('main');
     const content = document.createElement('div'); content.className = 'customer-account-content';
@@ -17,16 +19,18 @@ export function setupAccountSidebar() {
     }
     aside.append(identity, nav); layout.append(aside, content); main.append(layout);
     let version = 0;
+    /** update: Đồng bộ thành phần theo dữ liệu hoặc lựa chọn mới. */
     function update(user) { version++; name.textContent = user?.HoTen || 'Tài khoản của tôi'; renderAvatar(avatar, user); }
-    window.addEventListener('auth-changed', event => update(event.detail?.user));
-    window.addEventListener('profile-updated', event => update(event.detail?.user));
+    window.addEventListener('auth-changed', /** Callback: Xử lý sự kiện «auth-changed» của phần tử. */ event => update(event.detail?.user));
+    window.addEventListener('profile-updated', /** Callback: Xử lý sự kiện «profile-updated» của phần tử. */ event => update(event.detail?.user));
     update(null);
+    /** load: Tải dữ liệu và cập nhật trạng thái cho điều hướng tài khoản khách hàng. */
     async function load() {
         const attempt = ++version;
         try { const data = await getSession(); if (attempt === version) update(data.user); }
         catch { if (attempt === version) update(null); }
     }
-    window.addEventListener('pagehide', () => version++);
-    window.addEventListener('pageshow', event => { if (event.persisted) load(); });
+    window.addEventListener('pagehide', /** Callback: Xử lý sự kiện «pagehide» của phần tử. */ () => version++);
+    window.addEventListener('pageshow', /** Callback: Xử lý sự kiện «pageshow» của phần tử. */ event => { if (event.persisted) load(); });
     load();
 }

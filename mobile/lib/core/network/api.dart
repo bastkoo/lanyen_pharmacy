@@ -1,3 +1,4 @@
+// api.dart — Các endpoint Mobile: xác thực, tài khoản, danh mục, giỏ, đơn, tư vấn và quản lý.
 import 'dart:convert';
 
 import '../../models/address_location.dart';
@@ -18,11 +19,17 @@ import 'api_client.dart';
 import 'api_exception.dart';
 
 // ============================================================
-// API XÁC THỰC MOBILE JWT — không sử dụng /api/auth của Website.
+// API MOBILE — danh mục công khai và nghiệp vụ JWT, tách khỏi cookie Website.
 // ============================================================
+/// Nhóm endpoint ManagerApi; tái sử dụng ApiClient và cơ chế xác thực hiện có.
 class ManagerApi {
+  /// Khởi tạo ManagerApi với các dữ liệu và phụ thuộc được truyền vào.
   ManagerApi(this.auth);
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthApi auth;
+
+  /// promotionProduct: Đọc cấu hình ưu đãi của một thuốc.
+  /// API: GET /api/mobile/manager/promotions/{promotionId}/items/{productId}.
   Future<PromotionProduct> promotionProduct(int promotionId, int productId) =>
       _get(
         'promotions/$promotionId/items/$productId',
@@ -30,6 +37,9 @@ class ManagerApi {
         'PROMOTION_ITEM_FOUND',
         (data) => PromotionProduct.fromJson(data['item']),
       );
+
+  /// promotions: Đọc danh sách chương trình quản lý.
+  /// API: GET /api/mobile/manager/promotions?page={page}&per_page=20.
   Future<PromotionPage<ManagerPromotion>> promotions(int page) => _get(
     'promotions',
     {'page': '$page', 'per_page': '20'},
@@ -39,6 +49,9 @@ class ManagerApi {
       (row, today) => ManagerPromotion.fromJson(row, today),
     ),
   );
+
+  /// promotion: Đọc một chương trình và ngày đối chiếu từ máy chủ.
+  /// API: GET /api/mobile/manager/promotions/{id}.
   Future<ManagerPromotion> promotion(int id) => _get(
     'promotions/$id',
     {},
@@ -48,6 +61,9 @@ class ManagerApi {
       managerDate(data['as_of']),
     ),
   );
+
+  /// promotionProducts: Tìm thuốc để chọn hoặc đọc thuốc đã nằm trong chương trình.
+  /// API: GET /api/mobile/manager/promotions/products hoặc /api/mobile/manager/promotions/{promotionId}/items.
   Future<PromotionPage<PromotionProduct>> promotionProducts({
     int? promotionId,
     int page = 1,
@@ -67,11 +83,15 @@ class ManagerApi {
       (row, _) => PromotionProduct.fromJson(row),
     ),
   );
+
+  /// _promotionWrite: Gửi cấu hình khuyến mãi; làm mới JWT chỉ khi token hết hạn.
+  /// API: POST /api/mobile/manager/{path}.
   Future<Map<String, dynamic>> _promotionWrite(
     String path,
     String code,
     Map<String, dynamic> body,
   ) async {
+    /// Gửi cấu hình khuyến mãi tới POST /api/mobile/manager/{path}.
     Future<Map<String, dynamic>> send() =>
         auth.client.post('mobile/manager/$path', body, authorized: true);
     Map<String, dynamic> data;
@@ -86,6 +106,8 @@ class ManagerApi {
     return data;
   }
 
+  /// savePromotion: Tạo hoặc sửa tên, thời gian chương trình.
+  /// API: POST /api/mobile/manager/promotions hoặc /api/mobile/manager/promotions/{id}/update.
   Future<ManagerPromotion> savePromotion(
     Map<String, dynamic> body, {
     int? id,
@@ -107,6 +129,8 @@ class ManagerApi {
     }
   }
 
+  /// savePromotionProduct: Thêm hoặc sửa cấu hình thuốc khuyến mãi.
+  /// API: POST /api/mobile/manager/promotions/{promotionId}/items hoặc POST /api/mobile/manager/promotions/{promotionId}/items/{productId}/update.
   Future<void> savePromotionProduct(
     int promotionId,
     PromotionProduct product,
@@ -128,18 +152,24 @@ class ManagerApi {
     }
   }
 
+  /// summary: Đọc chỉ số tổng quan theo kỳ.
+  /// API: GET /api/mobile/manager/dashboard/summary?days={days}.
   Future<ManagerSummary> summary(int days) => _get(
     'dashboard/summary',
     {'days': '$days'},
     'MANAGER_SUMMARY',
     (data) => ManagerSummary.fromJson(data, days),
   );
+
+  /// _get: Đọc dữ liệu, kiểm tra mã phản hồi và chuyển sang model.
+  /// API: GET /api/mobile/manager/{path}.
   Future<T> _get<T>(
     String path,
     Map<String, String> query,
     String code,
     T Function(Map<String, dynamic>) parse,
   ) async {
+    /// Đọc dữ liệu quản lý từ GET /api/mobile/manager/{path}.
     Future<Map<String, dynamic>> send() => auth.client.get(
       'mobile/manager/$path',
       authorized: true,
@@ -163,12 +193,17 @@ class ManagerApi {
     }
   }
 
+  /// revenue: Đọc doanh thu theo ngày.
+  /// API: GET /api/mobile/manager/dashboard/revenue?days={days}.
   Future<ManagerRevenue> revenue(int days) => _get(
     'dashboard/revenue',
     {'days': '$days'},
     'MANAGER_REVENUE',
     (data) => ManagerRevenue.fromJson(data, days),
   );
+
+  /// stock: Đọc lô sắp hết hạn hoặc thuốc tồn thấp theo phân trang.
+  /// API: GET /api/mobile/manager/inventory/expiring hoặc /api/mobile/manager/inventory/low-stock.
   Future<ManagerStockPage> stock({
     required bool expiring,
     int page = 1,
@@ -185,9 +220,15 @@ class ManagerApi {
   );
 }
 
+/// Nhóm endpoint EmployeeOrdersApi; tái sử dụng ApiClient và cơ chế xác thực hiện có.
 class EmployeeOrdersApi {
+  /// Khởi tạo EmployeeOrdersApi với các dữ liệu và phụ thuộc được truyền vào.
   EmployeeOrdersApi(this.auth);
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthApi auth;
+
+  /// _counter: Gọi nghiệp vụ bán tại quầy; có body thì dùng POST, không có thì GET.
+  /// API: GET hoặc POST /api/mobile/employee/counter{path}.
   Future<T> _counter<T>(
     String path,
     String code,
@@ -218,20 +259,31 @@ class EmployeeOrdersApi {
     }
   }
 
+  /// counterCustomer: Tra khách hàng và số xu theo số điện thoại.
+  /// API: GET /api/mobile/employee/counter/customer?phone={phone}.
   Future<CounterCustomer> counterCustomer(String phone) => _counter(
     '/customer',
     'COUNTER_CUSTOMER',
     CounterCustomer.fromJson,
     query: {'phone': phone},
   );
+
+  /// counterProducts: Tìm thuốc bán tại quầy.
+  /// API: GET /api/mobile/employee/counter/products?search={search}&page={page}&per_page=12.
   Future<CounterCatalog> counterProducts(String search, int page) => _counter(
     '/products',
     'COUNTER_PRODUCTS',
     CounterCatalog.fromJson,
     query: {'search': search, 'page': '$page', 'per_page': '12'},
   );
+
+  /// counterQuote: Tính giá dự kiến và xu của bản nháp.
+  /// API: POST /api/mobile/employee/counter/quote.
   Future<CounterQuote> counterQuote(Map<String, dynamic> body) =>
       _counter('/quote', 'COUNTER_QUOTE', CounterQuote.fromJson, body: body);
+
+  /// counterCreate: Tạo đơn bán tại quầy.
+  /// API: POST /api/mobile/employee/counter.
   Future<EmployeeOrderPreview> counterCreate(Map<String, dynamic> body) =>
       _counter(
         '',
@@ -239,17 +291,26 @@ class EmployeeOrdersApi {
         (data) => EmployeeOrderPreview.fromJson(data['order'], detail: true),
         body: body,
       );
+
+  /// counterRead: Đọc đơn tại quầy đã tạo.
+  /// API: GET /api/mobile/employee/counter/{id}.
   Future<EmployeeOrderPreview> counterRead(String id) => _counter(
     '/$id',
     'COUNTER_ORDER',
     (data) => EmployeeOrderPreview.fromJson(data['order'], detail: true),
   );
+
+  /// counterComplete: Hoàn tất đơn tại quầy đủ điều kiện.
+  /// API: POST /api/mobile/employee/counter/{id}/complete.
   Future<EmployeeOrderPreview> counterComplete(String id) => _counter(
     '/$id/complete',
     'COUNTER_COMPLETED',
     (data) => EmployeeOrderPreview.fromJson(data['order'], detail: true),
     body: {},
   );
+
+  /// counterPending: Đọc đơn tại quầy chưa hoàn tất.
+  /// API: GET /api/mobile/employee/counter/pending.
   Future<List<EmployeeOrderPreview>> counterPending() => _counter(
     '/pending',
     'COUNTER_PENDING',
@@ -257,6 +318,9 @@ class EmployeeOrdersApi {
       (data['items'] as List).map((v) => EmployeeOrderPreview.fromJson(v)),
     ),
   );
+
+  /// counterPayment: Lấy ticket và tạo URL cầu nối thanh toán; không tự xác nhận đã trả tiền.
+  /// API: POST /api/mobile/employee/counter/{id}/payment.
   Future<Uri> counterPayment(
     String id,
   ) => _counter('/$id/payment', 'PAYMENT_LINK_CREATED', (data) {
@@ -268,11 +332,15 @@ class EmployeeOrdersApi {
       '${auth.client.baseUrl.replaceFirst(RegExp(r'/$'), '')}/mobile/checkout/payment',
     ).replace(fragment: data['ticket']);
   }, body: {});
+
+  /// returnDetail: Đọc món có thể trả, tiền hoàn và lịch sử.
+  /// API: GET /api/mobile/employee/orders/{id}/returns.
   Future<EmployeeReturnDetail> returnDetail(String id) async {
     final data = await _get('mobile/employee/orders/$id/returns');
     return _returnResult(data, id, 'EMPLOYEE_RETURN_DETAIL');
   }
 
+  /// _returnResult: Kiểm tra mã kết quả và mã đơn trước khi tạo model đổi trả.
   EmployeeReturnDetail _returnResult(
     Map<String, dynamic> data,
     String id,
@@ -292,6 +360,8 @@ class EmployeeOrdersApi {
     }
   }
 
+  /// submitReturn: Trả từng món và đối chiếu biên nhận với mã yêu cầu.
+  /// API: POST /api/mobile/employee/orders/{id}/returns.
   Future<EmployeeReturnDetail> submitReturn(
     String id,
     EmployeeReturnLine line,
@@ -319,15 +389,19 @@ class EmployeeOrdersApi {
     return result;
   }
 
+  /// _get: Đọc endpoint được bên gọi truyền vào với JWT.
+  /// API: GET {path} tương đối với URL gốc /api/.
   Future<Map<String, dynamic>> _get(
     String path, [
     Map<String, String>? query,
   ]) async {
+    /// Gửi GET tới {path} tương đối với /api/, kèm JWT nhân viên.
     Future<Map<String, dynamic>> send() =>
         auth.client.get(path, authorized: true, queryParameters: query);
     return _authorized(send);
   }
 
+  /// _authorized: Thực hiện yêu cầu JWT; chỉ làm mới token và gọi lại khi Backend báo TOKEN_EXPIRED.
   Future<Map<String, dynamic>> _authorized(
     Future<Map<String, dynamic>> Function() send,
   ) async {
@@ -340,6 +414,8 @@ class EmployeeOrdersApi {
     }
   }
 
+  /// orders: Tìm và lọc các đơn nhân viên được xử lý.
+  /// API: GET /api/mobile/employee/orders?status={status}&page={page}&per_page=20.
   Future<EmployeeOrderPage> orders({
     String status = 'processing',
     int page = 1,
@@ -358,6 +434,8 @@ class EmployeeOrdersApi {
     }
   }
 
+  /// home: Đọc số liệu công việc của nhân viên.
+  /// API: GET /api/mobile/employee/home.
   Future<EmployeeHomeResponse> home() async {
     final data = await _get('mobile/employee/home');
     try {
@@ -367,6 +445,8 @@ class EmployeeOrdersApi {
     }
   }
 
+  /// detail: Đọc chi tiết và đối chiếu mã đơn.
+  /// API: GET /api/mobile/employee/orders/{id}/detail.
   Future<EmployeeOrderPreview> detail(String id) async {
     if (!RegExp(r'^[1-9]\d{0,18}$').hasMatch(id)) {
       throw const ApiException(ApiFailure.response);
@@ -385,6 +465,8 @@ class EmployeeOrdersApi {
     }
   }
 
+  /// update: Chuyển trạng thái với trạng thái gốc và trạng thái đích.
+  /// API: POST /api/mobile/employee/orders/{id}/status.
   Future<void> update(EmployeeOrderPreview order, int target) => _mutate(
     order.id!,
     'status',
@@ -392,8 +474,14 @@ class EmployeeOrdersApi {
     'EMPLOYEE_ORDER_UPDATED',
     target,
   );
+
+  /// cancel: Yêu cầu hủy đơn.
+  /// API: POST /api/mobile/employee/orders/{id}/cancel.
   Future<void> cancel(EmployeeOrderPreview order) =>
       _mutate(order.id!, 'cancel', {}, 'EMPLOYEE_ORDER_CANCELLED', 4);
+
+  /// _mutate: Gửi thay đổi và kiểm tra trạng thái đơn trong phản hồi.
+  /// API: POST /api/mobile/employee/orders/{id}/{action}.
   Future<void> _mutate(
     String id,
     String action,
@@ -419,9 +507,14 @@ class EmployeeOrdersApi {
   }
 }
 
+/// Nhóm endpoint ChatApi; tái sử dụng ApiClient và cơ chế xác thực hiện có.
 class ChatApi {
+  /// Khởi tạo ChatApi với các dữ liệu và phụ thuộc được truyền vào.
   const ChatApi(this.auth);
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthApi auth;
+
+  /// _authorized: Thực hiện yêu cầu JWT; chỉ làm mới token và gọi lại khi Backend báo TOKEN_EXPIRED.
   Future<Map<String, dynamic>> _authorized(
     Future<Map<String, dynamic>> Function() send,
   ) async {
@@ -434,6 +527,7 @@ class ChatApi {
     }
   }
 
+  /// _parse: Kiểm tra và chuyển dữ liệu nhận được sang model, ánh xạ lỗi định dạng.
   T _parse<T>(Map<String, dynamic> data, T Function() parser) {
     try {
       if (data['code'] != 'CHAT_OK') throw const FormatException();
@@ -445,11 +539,15 @@ class ChatApi {
     }
   }
 
+  /// _messages: Chọn đường dẫn lịch sử tin của khách, hội thoại dược sĩ hoặc AI.
   String _messages({String? threadId, bool ai = false}) => ai
       ? 'ai/messages'
       : threadId == null
       ? 'messages'
       : 'threads/${chatId(threadId)}/messages';
+
+  /// history: Đọc lịch sử đúng kênh, dùng before để lấy tin cũ.
+  /// API: GET /api/mobile/chat/messages, /api/mobile/chat/threads/{threadId}/messages hoặc /api/mobile/chat/ai/messages.
   Future<ChatHistory> history({
     String? threadId,
     bool ai = false,
@@ -465,6 +563,8 @@ class ChatApi {
     return _parse(data, () => ChatHistory.fromJson(data, ai: ai));
   }
 
+  /// queue: Đọc hộp thư tư vấn của dược sĩ.
+  /// API: GET /api/mobile/chat/threads?search={search}&page={page}.
   Future<ChatQueue> queue({String search = '', int page = 1}) async {
     final data = await _authorized(
       () => auth.client.get(
@@ -476,6 +576,8 @@ class ChatApi {
     return _parse(data, () => ChatQueue.fromJson(data));
   }
 
+  /// unread: Đếm tin chưa đọc của khách hoặc nhân viên.
+  /// API: GET /api/mobile/chat/unread hoặc /api/mobile/chat/threads/unread.
   Future<int> unread({bool employee = false}) async {
     final data = await _authorized(
       () => auth.client.get(
@@ -490,10 +592,15 @@ class ChatApi {
     });
   }
 
+  /// _post: Gửi thao tác hội thoại với JWT hiện hành.
+  /// API: POST /api/mobile/chat/{path}.
   Future<Map<String, dynamic>> _post(String path, Map<String, dynamic> body) =>
       _authorized(
         () => auth.client.post('mobile/chat/$path', body, authorized: true),
       );
+
+  /// send: Gửi tin tới kênh dược sĩ hoặc AI.
+  /// API: POST /api/mobile/chat/messages, /api/mobile/chat/threads/{threadId}/messages hoặc /api/mobile/chat/ai.
   Future<List<ChatMessage>> send(
     Map<String, dynamic> body, {
     String? threadId,
@@ -510,6 +617,8 @@ class ChatApi {
     );
   }
 
+  /// claim: Tiếp nhận hoặc kết thúc tư vấn.
+  /// API: POST /api/mobile/chat/threads/{id}/claim hoặc /api/mobile/chat/threads/{id}/finish.
   Future<ChatThread> claim(String id, {bool finish = false}) async {
     final data = await _post(
       'threads/${chatId(id)}/${finish ? 'finish' : 'claim'}',
@@ -518,6 +627,8 @@ class ChatApi {
     return _parse(data, () => ChatThread.fromJson(chatRecord(data['thread'])));
   }
 
+  /// read: Đánh dấu đã đọc tới mã tin nhắn.
+  /// API: POST /api/mobile/chat/read hoặc /api/mobile/chat/threads/{threadId}/read.
   Future<void> read(String id, {String? threadId}) async {
     final data = await _post(
       threadId == null ? 'read' : 'threads/${chatId(threadId)}/read',
@@ -526,6 +637,8 @@ class ChatApi {
     _parse(data, () => true);
   }
 
+  /// upload: Tải ảnh hội thoại và kiểm tra URL HTTPS trả về.
+  /// API: POST multipart /api/mobile/chat/images hoặc /api/mobile/chat/threads/{threadId}/images.
   Future<String> upload(UploadImage image, {String? threadId}) async {
     final data = await _authorized(
       () => auth.client.postImage(
@@ -543,6 +656,8 @@ class ChatApi {
     });
   }
 
+  /// addOffer: Thêm thuốc được dược sĩ đề xuất vào giỏ.
+  /// API: POST /api/mobile/chat/offers/{messageId}/cart.
   Future<void> addOffer(String messageId) async {
     final data = await _post('offers/${chatId(messageId)}/cart', {});
     _parse(data, () {
@@ -554,11 +669,15 @@ class ChatApi {
   }
 }
 
+/// Nhóm endpoint AuthApi; tái sử dụng ApiClient và cơ chế xác thực hiện có.
 class AuthApi {
+  /// Khởi tạo AuthApi với các dữ liệu và phụ thuộc được truyền vào.
   AuthApi(this.client);
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final ApiClient client;
   Future<void>? _refreshing;
 
+  /// _clearSession: Xóa phiên lưu trữ, chuyển lỗi lưu trữ thành lỗi API phù hợp.
   Future<void> _clearSession() async {
     try {
       await client.session.clear();
@@ -567,6 +686,7 @@ class AuthApi {
     }
   }
 
+  /// _parse: Kiểm tra và chuyển dữ liệu nhận được sang model, ánh xạ lỗi định dạng.
   T _parse<T>(T Function() parser) {
     try {
       return parser();
@@ -575,11 +695,15 @@ class AuthApi {
     }
   }
 
+  /// requestOtp: Yêu cầu OTP cho số điện thoại.
+  /// API: POST /api/mobile/auth/otp/request.
   Future<OtpDelivery> requestOtp(String phone) async {
     final data = await client.post('mobile/auth/otp/request', {'phone': phone});
     return _parse(() => OtpDelivery.fromJson(data));
   }
 
+  /// verifyOtp: Gửi challenge_token và OTP để xác minh.
+  /// API: POST /api/mobile/auth/otp/verify.
   Future<AuthResult> verifyOtp(String challenge, String otp) async {
     final data = await client.post('mobile/auth/otp/verify', {
       'challenge_token': challenge,
@@ -588,6 +712,8 @@ class AuthApi {
     return _accept(data);
   }
 
+  /// register: Gửi registration_token và tên để hoàn tất đăng ký.
+  /// API: POST /api/mobile/auth/register.
   Future<AuthResult> register(String registrationToken, String name) async {
     final data = await client.post('mobile/auth/register', {
       'registration_token': registrationToken,
@@ -596,6 +722,7 @@ class AuthApi {
     return _accept(data);
   }
 
+  /// _accept: Đọc kết quả xác thực và lưu cặp token nếu đăng nhập thành công.
   Future<AuthResult> _accept(Map<String, dynamic> data) async {
     final result = _parse(() => AuthResult.fromJson(data));
     if (result.tokens != null) {
@@ -608,6 +735,8 @@ class AuthApi {
     return result;
   }
 
+  /// readSession: Đọc người dùng từ access token.
+  /// API: GET /api/mobile/auth/me.
   Future<SessionUser> readSession() async {
     final data = await client.get('mobile/auth/me', authorized: true);
     return _parse(() {
@@ -619,6 +748,7 @@ class AuthApi {
     });
   }
 
+  /// restoreSession: Khôi phục token, gọi GET /api/mobile/auth/me; khi hết hạn dùng POST /api/mobile/auth/refresh rồi kiểm tra lại.
   Future<SessionUser?> restoreSession() async {
     try {
       await client.session.load();
@@ -647,9 +777,12 @@ class AuthApi {
     }
   }
 
+  /// refresh: Gộp các yêu cầu làm mới phiên đồng thời; gọi POST /api/mobile/auth/refresh qua _refreshTokens.
   Future<void> refresh() =>
       _refreshing ??= _refreshTokens().whenComplete(() => _refreshing = null);
 
+  /// _refreshTokens: Đổi refresh token lấy cặp token mới.
+  /// API: POST /api/mobile/auth/refresh.
   Future<void> _refreshTokens() async {
     final refresh = client.session.tokens?.refreshToken;
     if (refresh == null) throw const ApiException(ApiFailure.authentication);
@@ -659,6 +792,8 @@ class AuthApi {
     await _accept(data);
   }
 
+  /// logout: Thu hồi phiên bằng refresh token rồi dọn dữ liệu cục bộ.
+  /// API: POST /api/mobile/auth/logout.
   Future<void> logout() async {
     final token = client.session.tokens?.refreshToken;
     if (token == null) {
@@ -680,10 +815,15 @@ class AuthApi {
 }
 
 // API tài khoản chung cho ba vai trò; mọi chủ dữ liệu lấy từ JWT phía Backend.
+/// Nhóm endpoint AccountApi; tái sử dụng ApiClient và cơ chế xác thực hiện có.
 class AccountApi {
+  /// Khởi tạo AccountApi với các dữ liệu và phụ thuộc được truyền vào.
   const AccountApi(this.auth, {this.isCurrent});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthApi auth;
   final bool Function()? isCurrent;
+
+  /// _authorized: Thực hiện yêu cầu JWT; chỉ làm mới token và gọi lại khi Backend báo TOKEN_EXPIRED.
   Future<Map<String, dynamic>> _authorized(
     Future<Map<String, dynamic>> Function() send,
   ) async {
@@ -705,6 +845,7 @@ class AccountApi {
     }
   }
 
+  /// _parse: Kiểm tra và chuyển dữ liệu nhận được sang model, ánh xạ lỗi định dạng.
   T _parse<T>(T Function() parser) {
     try {
       return parser();
@@ -713,6 +854,8 @@ class AccountApi {
     }
   }
 
+  /// read: Đọc hồ sơ và số dư xu của tài khoản.
+  /// API: GET /api/mobile/account.
   Future<AccountSummary> read() async {
     final data = await _authorized(
       () => auth.client.get('mobile/account', authorized: true),
@@ -720,6 +863,8 @@ class AccountApi {
     return _parse(() => AccountSummary.fromJson(data));
   }
 
+  /// saveProfile: Lưu tên và URL ảnh đại diện.
+  /// API: POST /api/mobile/account/profile.
   Future<SessionUser> saveProfile(String name, String? avatar) async {
     final data = await _authorized(
       () => auth.client.post('mobile/account/profile', {
@@ -736,6 +881,8 @@ class AccountApi {
     });
   }
 
+  /// uploadAvatar: Tải tệp ảnh đại diện và kiểm tra phản hồi URL.
+  /// API: POST multipart /api/mobile/account/avatar.
   Future<String> uploadAvatar(UploadImage image) async {
     final data = await _authorized(
       () => auth.client.postImage('mobile/account/avatar', image),
@@ -753,6 +900,8 @@ class AccountApi {
     });
   }
 
+  /// addresses: Đọc địa chỉ thuộc người dùng JWT.
+  /// API: GET /api/mobile/account/addresses.
   Future<List<DeliveryAddress>> addresses() async {
     final data = await _authorized(
       () => auth.client.get('mobile/account/addresses', authorized: true),
@@ -760,6 +909,8 @@ class AccountApi {
     return _parse(() => checkoutAddresses(data['items']));
   }
 
+  /// saveAddress: Thêm hoặc sửa địa chỉ.
+  /// API: POST /api/mobile/account/addresses hoặc /api/mobile/account/addresses/{id}/update.
   Future<void> saveAddress(Map<String, dynamic> values, {String? id}) async {
     final data = await _authorized(
       () => auth.client.post(
@@ -775,6 +926,8 @@ class AccountApi {
     }
   }
 
+  /// deleteAddress: Xóa địa chỉ thuộc tài khoản.
+  /// API: POST /api/mobile/account/addresses/{id}/delete.
   Future<void> deleteAddress(String id) async {
     final data = await _authorized(
       () => auth.client.post(
@@ -788,6 +941,8 @@ class AccountApi {
     }
   }
 
+  /// makePrimary: Đặt địa chỉ mặc định.
+  /// API: POST /api/mobile/account/addresses/{id}/primary.
   Future<void> makePrimary(String id) async {
     final data = await _authorized(
       () => auth.client.post(
@@ -803,13 +958,19 @@ class AccountApi {
 }
 
 // Danh mục dùng lại nghiệp vụ công khai của Website qua CORS riêng cho Mobile.
+/// Nhóm endpoint ProvinceApi; tái sử dụng ApiClient và cơ chế xác thực hiện có.
 class ProvinceApi {
+  /// Khởi tạo ProvinceApi với các dữ liệu và phụ thuộc được truyền vào.
   ProvinceApi({ApiTransport? transport})
     : _transport = transport ?? DioTransport(),
       _ownsTransport = transport == null;
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final ApiTransport _transport;
   final bool _ownsTransport;
   final _cache = <String, List<AddressLocation>>{};
+
+  /// _read: Đọc danh mục địa chỉ, lưu cache; không gửi JWT hay địa chỉ người dùng.
+  /// API: GET https://provinces.open-api.vn/api/v2/{path}.
   Future<List<AddressLocation>> _read(String path, {int? province}) async {
     if (_cache[path] case final cached?) return cached;
     try {
@@ -841,21 +1002,33 @@ class ProvinceApi {
     }
   }
 
+  /// provinces: Đọc các tỉnh thành.
+  /// API: GET https://provinces.open-api.vn/api/v2/p/.
   Future<List<AddressLocation>> provinces() => _read('p/');
+
+  /// wards: Đọc phường xã của tỉnh thành được chọn.
+  /// API: GET https://provinces.open-api.vn/api/v2/p/{province}?depth=2.
   Future<List<AddressLocation>> wards(int province) {
     if (province < 1) throw const ApiException(ApiFailure.response);
     return _read('p/$province', province: province);
   }
 
+  // ==================== VÒNG ĐỜI ====================
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   void dispose() {
     if (_ownsTransport) _transport.close();
   }
 }
 
+/// Nhóm endpoint CatalogApi; tái sử dụng ApiClient và cơ chế xác thực hiện có.
 class CatalogApi {
+  /// Khởi tạo CatalogApi với các dữ liệu và phụ thuộc được truyền vào.
   const CatalogApi(this.client);
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final ApiClient client;
 
+  /// _list: Đọc danh sách công khai và kiểm tra dữ liệu phân trang.
+  /// API: GET /api/mobile/catalog/{path}.
   Future<CatalogPage<T>> _list<T>(
     String path,
     String code,
@@ -874,6 +1047,8 @@ class CatalogApi {
     }
   }
 
+  /// categories: Đọc danh mục thuốc.
+  /// API: GET /api/mobile/catalog/categories?page={page}&per_page=100.
   Future<CatalogPage<CatalogCategory>> categories({int page = 1}) => _list(
     'categories',
     'CATEGORIES_LISTED',
@@ -881,6 +1056,9 @@ class CatalogApi {
     page,
     {'per_page': '100'},
   );
+
+  /// promotions: Đọc chương trình khuyến mãi công khai.
+  /// API: GET /api/mobile/catalog/promotions?page={page}&per_page=100.
   Future<CatalogPage<CatalogPromotion>> promotions({int page = 1}) => _list(
     'promotions',
     'PROMOTIONS_LISTED',
@@ -888,6 +1066,9 @@ class CatalogApi {
     page,
     {'per_page': '100'},
   );
+
+  /// promotionProducts: Đọc các thuốc trong chương trình.
+  /// API: GET /api/mobile/catalog/promotions/{id}/products.
   Future<CatalogPage<CatalogProduct>> promotionProducts(
     int id, {
     int page = 1,
@@ -898,6 +1079,9 @@ class CatalogApi {
     page,
     {'per_page': '12'},
   );
+
+  /// products: Tìm và lọc thuốc; includeOffers đọc thêm /products/{id} theo nhóm tối đa bốn yêu cầu.
+  /// API: GET /api/mobile/catalog/products.
   Future<CatalogPage<CatalogProduct>> products({
     String search = '',
     int? categoryId,
@@ -931,6 +1115,8 @@ class CatalogApi {
     return CatalogPage(items, data.page, data.pages, data.total);
   }
 
+  /// product: Đọc thuốc, truyền promotion_id khi xem theo chương trình.
+  /// API: GET /api/mobile/catalog/products/{id}.
   Future<CatalogProduct> product(int id, {int? promotionId}) async {
     final data = await client.get(
       'mobile/catalog/products/$id',
@@ -951,9 +1137,14 @@ class CatalogApi {
 }
 
 // Điểm thưởng JWT; chỉ phát lại khi token bị từ chối trước xử lý.
+/// Nhóm endpoint RewardsApi; tái sử dụng ApiClient và cơ chế xác thực hiện có.
 class RewardsApi {
+  /// Khởi tạo RewardsApi với các dữ liệu và phụ thuộc được truyền vào.
   const RewardsApi(this.auth);
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthApi auth;
+
+  /// _authorized: Thực hiện yêu cầu JWT; chỉ làm mới token và gọi lại khi Backend báo TOKEN_EXPIRED.
   Future<Map<String, dynamic>> _authorized(
     Future<Map<String, dynamic>> Function() send,
   ) async {
@@ -966,6 +1157,8 @@ class RewardsApi {
     }
   }
 
+  /// read: Đọc số dư, lịch sử xu và tuần điểm danh.
+  /// API: GET /api/mobile/rewards?page={page}.
   Future<RewardsData> read({int page = 1}) async {
     final data = await _authorized(
       () => auth.client.get(
@@ -981,6 +1174,8 @@ class RewardsApi {
     }
   }
 
+  /// checkIn: Yêu cầu nhận xu điểm danh và đọc kết quả.
+  /// API: POST /api/mobile/rewards/check-in.
   Future<CheckInResult> checkIn() async {
     final data = await _authorized(
       () => auth.client.post('mobile/rewards/check-in', {}, authorized: true),
@@ -994,15 +1189,21 @@ class RewardsApi {
 }
 
 // Tất cả endpoint đặt hàng/địa chỉ/thanh toán Mobile nằm tại đây.
+/// Nhóm endpoint CheckoutApi; tái sử dụng ApiClient và cơ chế xác thực hiện có.
 class CheckoutApi {
+  /// Khởi tạo CheckoutApi với các dữ liệu và phụ thuộc được truyền vào.
   const CheckoutApi(this.auth, {this.offerId});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthApi auth;
   final String? offerId;
+
+  /// _record: Yêu cầu giá trị đầu vào là một đối tượng JSON hợp lệ.
   Map<String, dynamic> _record(dynamic data) {
     if (data is! Map<String, dynamic>) throw const FormatException();
     return data;
   }
 
+  /// _authorized: Thực hiện yêu cầu JWT; chỉ làm mới token và gọi lại khi Backend báo TOKEN_EXPIRED.
   Future<Map<String, dynamic>> _authorized(
     Future<Map<String, dynamic>> Function() send,
   ) async {
@@ -1015,6 +1216,8 @@ class CheckoutApi {
     }
   }
 
+  /// addresses: Đọc địa chỉ nhận hàng khi đặt đơn.
+  /// API: GET /api/mobile/checkout/addresses.
   Future<List<DeliveryAddress>> addresses() async {
     final data = await _authorized(
       () => auth.client.get('mobile/checkout/addresses', authorized: true),
@@ -1026,6 +1229,8 @@ class CheckoutApi {
     }
   }
 
+  /// saveAddress: Thêm hoặc sửa địa chỉ trong luồng đặt đơn.
+  /// API: POST /api/mobile/checkout/addresses hoặc /api/mobile/checkout/addresses/{id}/update.
   Future<DeliveryAddress> saveAddress(
     Map<String, dynamic> values, {
     String? id,
@@ -1043,6 +1248,8 @@ class CheckoutApi {
     }
   }
 
+  /// quote: Báo giá giỏ, đề xuất dược sĩ hoặc lựa chọn mua lại tùy ngữ cảnh.
+  /// API: POST /api/mobile/checkout/quote; /api/mobile/chat/offers/{offerId}/quote; /api/mobile/checkout/orders/{orderId}/reorder/quote.
   Future<CheckoutQuote> quote(
     List<int> units,
     bool usePoints, {
@@ -1070,6 +1277,8 @@ class CheckoutApi {
     }
   }
 
+  /// create: Tạo đơn từ giỏ, đề xuất hoặc mua lại tùy ngữ cảnh.
+  /// API: POST /api/mobile/checkout/orders; /api/mobile/chat/offers/{offerId}/checkout; /api/mobile/checkout/orders/{orderId}/reorder/checkout.
   Future<PlacedOrder> create(
     Map<String, dynamic> values, {
     ReorderSelection? reorder,
@@ -1094,6 +1303,8 @@ class CheckoutApi {
     }
   }
 
+  /// recover: Đối soát đơn theo mã yêu cầu sau gián đoạn tạo đơn.
+  /// API: GET /api/mobile/checkout/requests/{requestId}.
   Future<PlacedOrder> recover(String requestId) async {
     final data = await _authorized(
       () => auth.client.get(
@@ -1108,6 +1319,8 @@ class CheckoutApi {
     }
   }
 
+  /// order: Đọc trạng thái đơn của khách hàng.
+  /// API: GET /api/mobile/checkout/orders/{id}.
   Future<PlacedOrder> order(String id) async {
     final data = await _authorized(
       () => auth.client.get('mobile/checkout/orders/$id', authorized: true),
@@ -1119,6 +1332,8 @@ class CheckoutApi {
     }
   }
 
+  /// orderDetail: Đọc chi tiết và đối chiếu mã đơn phản hồi.
+  /// API: GET /api/mobile/checkout/orders/{id}/detail.
   Future<PlacedOrder> orderDetail(String id) async {
     final data = await _authorized(
       () => auth.client.get(
@@ -1137,6 +1352,8 @@ class CheckoutApi {
     }
   }
 
+  /// orders: Đọc danh sách đơn của tài khoản.
+  /// API: GET /api/mobile/checkout/orders?page={page}.
   Future<List<PlacedOrder>> orders({int page = 1}) async {
     final data = await _authorized(
       () => auth.client.get(
@@ -1152,6 +1369,8 @@ class CheckoutApi {
     }
   }
 
+  /// orderPage: Đọc trang đơn theo bộ lọc trạng thái.
+  /// API: GET /api/mobile/checkout/orders?page={page}&status={status}.
   Future<OrderPage> orderPage({int page = 1, String status = 'all'}) async {
     final data = await _authorized(
       () => auth.client.get(
@@ -1167,6 +1386,8 @@ class CheckoutApi {
     }
   }
 
+  /// cancelOrder: Hủy đơn và kiểm tra phản hồi trạng thái đã hủy.
+  /// API: POST /api/mobile/checkout/orders/{id}/cancel.
   Future<PlacedOrder> cancelOrder(String id) async {
     final data = await _authorized(
       () => auth.client.post(
@@ -1188,6 +1409,8 @@ class CheckoutApi {
     }
   }
 
+  /// reorderOptions: Đọc các thuốc có thể chọn mua lại.
+  /// API: GET /api/mobile/checkout/orders/{id}/reorder.
   Future<List<OrderLine>> reorderOptions(String id) async {
     final data = await _authorized(
       () => auth.client.get(
@@ -1209,6 +1432,8 @@ class CheckoutApi {
     }
   }
 
+  /// reorderToCart: Thêm các dòng thuốc được chọn từ đơn cũ vào giỏ.
+  /// API: POST /api/mobile/checkout/orders/{orderId}/reorder.
   Future<void> reorderToCart(ReorderSelection selection) async {
     final data = await _authorized(
       () => auth.client.post(
@@ -1224,6 +1449,8 @@ class CheckoutApi {
     }
   }
 
+  /// payment: Lấy ticket cho URL /api/mobile/checkout/payment; trạng thái thanh toán vẫn do Backend quyết định.
+  /// API: POST /api/mobile/checkout/orders/{id}/payment.
   Future<Uri> payment(String id) async {
     final data = await _authorized(
       () => auth.client.post(
@@ -1244,13 +1471,20 @@ class CheckoutApi {
 }
 
 // Chỉ retry khi Backend từ chối token trước xử lý; không retry lỗi mạng khi thêm giỏ.
+/// Nhóm endpoint CartApi; tái sử dụng ApiClient và cơ chế xác thực hiện có.
 class CartApi {
+  /// Khởi tạo CartApi với các dữ liệu và phụ thuộc được truyền vào.
   const CartApi(this.auth);
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthApi auth;
+
+  /// quote: Lấy báo giá các dòng giỏ; có thể gửi có hoặc không có JWT theo ngữ cảnh.
+  /// API: POST /api/mobile/cart/quote.
   Future<CustomerCart> quote(
     List<CartLine> items, {
     required bool authorized,
   }) async {
+    /// Gửi các dòng giỏ tới POST /api/mobile/cart/quote để lấy báo giá.
     Future<Map<String, dynamic>> send() => auth.client.post(
       'mobile/cart/quote',
       {'items': items.map((item) => item.toEntry()).toList()},
@@ -1264,6 +1498,8 @@ class CartApi {
     }
   }
 
+  /// update: Đổi đơn vị bán hoặc số lượng dòng giỏ.
+  /// API: POST /api/mobile/cart/items/update.
   Future<void> update(int unitId, int destinationId, int quantity) async {
     final data = await _authorized(
       () => auth.client.post('mobile/cart/items/update', {
@@ -1277,6 +1513,8 @@ class CartApi {
     }
   }
 
+  /// remove: Xóa dòng giỏ theo mã đơn giá.
+  /// API: POST /api/mobile/cart/items/remove.
   Future<void> remove(int unitId) async {
     final data = await _authorized(
       () => auth.client.post('mobile/cart/items/remove', {
@@ -1288,6 +1526,8 @@ class CartApi {
     }
   }
 
+  /// merge: Hợp nhất giỏ khách vào tài khoản theo dữ liệu đồng bộ.
+  /// API: POST /api/mobile/cart/merge.
   Future<void> merge(Map<String, dynamic> batch) async {
     final data = await _authorized(
       () => auth.client.post('mobile/cart/merge', batch, authorized: true),
@@ -1297,6 +1537,7 @@ class CartApi {
     }
   }
 
+  /// _authorized: Thực hiện yêu cầu JWT; chỉ làm mới token và gọi lại khi Backend báo TOKEN_EXPIRED.
   Future<Map<String, dynamic>> _authorized(
     Future<Map<String, dynamic>> Function() send,
   ) async {
@@ -1309,6 +1550,8 @@ class CartApi {
     }
   }
 
+  /// read: Đọc giỏ của người dùng đã đăng nhập.
+  /// API: GET /api/mobile/cart.
   Future<CustomerCart> read() async {
     final data = await _authorized(
       () => auth.client.get('mobile/cart', authorized: true),
@@ -1320,6 +1563,8 @@ class CartApi {
     }
   }
 
+  /// add: Thêm thuốc và đơn vị bán vào giỏ tài khoản.
+  /// API: POST /api/mobile/cart/items.
   Future<void> add(int productId, int unitId) async {
     final data = await _authorized(
       () => auth.client.post('mobile/cart/items', {

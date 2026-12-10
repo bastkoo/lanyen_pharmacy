@@ -1,3 +1,4 @@
+"""Thực hiện nghiệp vụ và phối hợp các thành phần liên quan cho tích lũy và đổi xu."""
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
@@ -10,15 +11,18 @@ EARNING_SPEND_VND = 1000
 
 
 def earned_points(total):
+    """Tính số xu được tích lũy từ giá trị thanh toán hợp lệ."""
     return total // EARNING_SPEND_VND
 
 
 def redemption(total, balance):
+    """Kiểm tra và tính giá trị quy đổi xu cho đơn hàng."""
     quantity = min(max(0, balance), total // POINT_VALUE_VND)
     return quantity, quantity * POINT_VALUE_VND
 
 
 def list_points(user_id, page, per_page):
+    """Lấy lịch sử phát sinh xu và số dư của người dùng."""
     try:
         rows, balance, total = points.list_owned(user_id, page, per_page)
         return dict(balance=balance, total=total, page=page, per_page=per_page,

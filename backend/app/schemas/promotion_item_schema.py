@@ -1,3 +1,4 @@
+"""Khai báo cấu trúc dữ liệu, kiểm tra đầu vào và tuần tự hóa cho thuốc trong chương trình khuyến mãi."""
 from decimal import Decimal
 
 from marshmallow import Schema, ValidationError, fields, pre_load, validate, validates_schema
@@ -7,6 +8,7 @@ MAX_DISCOUNT = Decimal('9999999999.99')
 
 
 class PromotionItemSchema(Schema):
+    """Schema PromotionItemSchema: định nghĩa các trường và ràng buộc dữ liệu cho thuốc trong chương trình khuyến mãi."""
     MaChuongTrinh = fields.Integer(dump_only=True)
     MaThuoc = fields.Integer(dump_only=True)
     SoLuong = fields.Integer(strict=True, validate=validate.Range(min=0, max=2147483647))
@@ -16,6 +18,7 @@ class PromotionItemSchema(Schema):
 
     @pre_load
     def validate_types(self, data, **kwargs):
+        """Kiểm tra kiểu dữ liệu thực của các trường trước khi lưu."""
         data = dict(data)
         if 'LoaiGiamGia' in data and type(data['LoaiGiamGia']) is not bool:
             raise ValidationError({'LoaiGiamGia': ['Must be a boolean']})
@@ -36,10 +39,12 @@ class PromotionItemSchema(Schema):
 
     @validates_schema
     def validate_percentage(self, data, **kwargs):
+        """Kiểm tra mức giảm phần trăm nằm trong phạm vi cho phép."""
         if data['LoaiGiamGia'] and not Decimal('1') <= data['GiaTriGiam'] <= Decimal('100'):
             raise ValidationError({'GiaTriGiam': ['Percentage must be between 1 and 100']})
 
 
 class PromotionItemCreateSchema(PromotionItemSchema):
+    """Schema PromotionItemCreateSchema: định nghĩa các trường và ràng buộc dữ liệu cho thuốc trong chương trình khuyến mãi."""
     MaThuoc = fields.Integer(required=True, strict=True, validate=validate.Range(min=1, max=2147483647))
     SoLuong = fields.Integer(required=True, strict=True, validate=validate.Range(min=0, max=2147483647))

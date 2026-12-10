@@ -1,14 +1,18 @@
+/** Thành phần dùng lại cho giỏ thuốc. */
 import { addCartItem, getCart } from '../api/cart.js';
 import { notify } from './customer-notice.js';
 import { promotionBadge } from '../utils/public-sale-format.js';
 
+/** node: Tạo phần tử DOM với nội dung và lớp CSS được chỉ định. */
 const node = (tag, text, className) => {
     const element = document.createElement(tag);
     if (text !== undefined) element.textContent = text;
     if (className) element.className = className;
     return element;
 };
+/** money: Định dạng số tiền để hiển thị trong giỏ thuốc. */
 export const money = value => `${new Intl.NumberFormat('vi-VN').format(BigInt(value))} ₫`;
+/** errorMessage: Chuyển lỗi thành thông báo dễ hiểu cho người dùng. */
 const errorMessage = error => ({
     CONSULTATION_REQUIRED: 'Sản phẩm cần dược sĩ tư vấn trước khi mua. Hãy mở Nhắn tin.',
     CART_ITEM_NOT_FOUND: 'Sản phẩm không còn trong giỏ. Vui lòng tải lại giỏ hàng.',
@@ -25,23 +29,26 @@ const errorMessage = error => ({
 
 // Serialize mutations across cards so concurrent guest cookie updates do not overwrite each other.
 let queue = Promise.resolve();
+/** serialize: Xếp hàng thao tác để tránh các cập nhật chồng lấn. */
 const serialize = work => {
     const task = queue.then(work);
-    queue = task.catch(() => {});
+    queue = task.catch(/** Callback: Callback rỗng: không thực hiện thêm thao tác ở nhánh này. */ () => {});
     return task;
 };
+/** purchaseControls: Tạo điều khiển số lượng, thêm giỏ và mua thuốc. */
 export function purchaseControls(product, { scope = '' } = {}) {
     const block = node('div', undefined, 'catalog-purchase');
-    const units = (product.DonViGia || []).filter(unit => Number.isSafeInteger(unit.MaDonGia) && unit.MaDonGia > 0 &&
+    const units = (product.DonViGia || []).filter(/** Callback: Giữ các phần tử đáp ứng điều kiện. */ unit => Number.isSafeInteger(unit.MaDonGia) && unit.MaDonGia > 0 &&
         Number.isSafeInteger(unit.GiaBan) && unit.GiaBan >= 0 && typeof unit.DonViTinh === 'string')
-        .sort((a, b) => b.GiaBan - a.GiaBan || a.MaDonGia - b.MaDonGia);
+        .sort(/** Callback: So sánh hai phần tử để sắp xếp danh sách. */ (a, b) => b.GiaBan - a.GiaBan || a.MaDonGia - b.MaDonGia);
     let selected = units[0];
     const contextSale = product.KhuyenMai;
-    const hasSales = Boolean(contextSale || units.some(unit => unit.KhuyenMai));
+    const hasSales = Boolean(contextSale || units.some(/** Callback: Kiểm tra có phần tử đáp ứng điều kiện. */ unit => unit.KhuyenMai));
     let sale = contextSale || selected?.KhuyenMai;
     const price = node('p', '', 'catalog-price');
     const original = node('p', '', 'sale-original-price'), quota = node('p', '', 'sale-quota');
     const promotionName = node('p', '', 'detail-promotion-name');
+    /** updatePrice: Cập nhật giá theo thuốc và đơn vị bán đang chọn. */
     const updatePrice = () => {
         const discounted = sale && Number.isSafeInteger(selected?.GiaKhuyenMai) && selected.GiaKhuyenMai < selected.GiaBan;
         price.textContent = product.PhanLoai === true ? 'Cần dược sĩ tư vấn' : selected ? `${money(discounted ? selected.GiaKhuyenMai : selected.GiaBan)} / ${selected.DonViTinh}` : 'Chưa có giá bán';
@@ -64,7 +71,7 @@ export function purchaseControls(product, { scope = '' } = {}) {
             radio.type = 'radio'; radio.name = `${scope}product-unit-${product.MaThuoc}${contextSale ? `-sale-${contextSale.MaChuongTrinh}` : ''}`; radio.value = unit.MaDonGia;
             radio.setAttribute('aria-label', `${unit.DonViTinh}${unit.ConHang === true ? '' : ', hết hàng'}`);
             radio.checked = selected === unit;
-            radio.addEventListener('change', () => { selected = unit; sale = contextSale || unit.KhuyenMai; updatePrice(); });
+            radio.addEventListener('change', /** Callback: Xử lý sự kiện «change» của phần tử. */ () => { selected = unit; sale = contextSale || unit.KhuyenMai; updatePrice(); });
             label.append(radio, node('span', unit.DonViTinh)); fieldset.append(label);
         }
         block.append(fieldset);
@@ -72,6 +79,7 @@ export function purchaseControls(product, { scope = '' } = {}) {
     let adding = false;
     const buy = node('button', undefined, 'button button-primary catalog-buy'); buy.type = 'button';
     if (product.PhanLoai === true) buy.classList.add('catalog-consult');
+    /** updateBuy: Đổi trạng thái nút mua theo lựa chọn và khả năng mua. */
     const updateBuy = () => {
         const upcoming = sale?.TrangThai === 'UPCOMING';
         const hasOffer = !sale || selected?.SoLuongKhuyenMai > 0;
@@ -82,7 +90,7 @@ export function purchaseControls(product, { scope = '' } = {}) {
     };
     block.addEventListener('change', updateBuy);
     updateBuy();
-    buy.addEventListener('click', async () => {
+    buy.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ async () => {
         if (product.PhanLoai === true) {
             const dialog = buy.closest('dialog'); if (dialog?.open) dialog.close();
             window.dispatchEvent(new CustomEvent('chat-product', { detail: { MaThuoc: product.MaThuoc, MaDonGia: selected.MaDonGia } }));
@@ -91,7 +99,7 @@ export function purchaseControls(product, { scope = '' } = {}) {
         adding = true; updateBuy(); const chosen = selected;
         status.textContent = 'Đang thêm vào giỏ…';
         try {
-            await serialize(() => addCartItem(product.MaThuoc, chosen.MaDonGia));
+            await serialize(/** Callback: Thực hiện thao tác giỏ theo thứ tự để tránh chồng lấn. */ () => addCartItem(product.MaThuoc, chosen.MaDonGia));
             status.textContent = `Đã thêm 1 ${chosen.DonViTinh} vào giỏ hàng.`;
             notify(status.textContent);
             window.dispatchEvent(new Event('cart-changed'));
@@ -110,6 +118,7 @@ export function purchaseControls(product, { scope = '' } = {}) {
 
 export { errorMessage as cartErrorMessage };
 
+/** setupCartBadge: Theo dõi thay đổi giỏ và cập nhật số lượng trên biểu tượng giỏ hàng. */
 export function setupCartBadge() {
     const link = document.querySelector('[data-cart]');
     if (!link || link.querySelector('.cart-count')) return;
@@ -118,12 +127,14 @@ export function setupCartBadge() {
     const badge = node('span', '', 'cart-count'); badge.hidden = true; badge.setAttribute('aria-hidden', 'true');
     icon.replaceWith(wrapper); wrapper.append(icon, badge);
     let version = 0, disposed = false;
+    /** render: Dựng nội dung theo dữ liệu hiện tại của giỏ thuốc. */
     function render(data) {
         if (!Array.isArray(data.items)) return;
-        const count = new Set(data.items.map(item => String(item.MaThuoc))).size;
+        const count = new Set(data.items.map(/** Callback: Chuyển từng phần tử thành dữ liệu dùng cho bước xử lý tiếp theo. */ item => String(item.MaThuoc))).size;
         badge.textContent = String(count); badge.hidden = count === 0;
         link.setAttribute('aria-label', `Giỏ hàng, ${count} loại sản phẩm`);
     }
+    /** refresh: Tải mới và đồng bộ giỏ thuốc. */
     async function refresh() {
         const attempt = ++version;
         try {
@@ -133,10 +144,10 @@ export function setupCartBadge() {
             if (!disposed && attempt === version) { badge.hidden = true; link.setAttribute('aria-label', 'Giỏ hàng'); }
         }
     }
-    window.addEventListener('cart-updated', event => { if (!disposed) { version++; render(event.detail); } });
+    window.addEventListener('cart-updated', /** Callback: Xử lý sự kiện «cart-updated» của phần tử. */ event => { if (!disposed) { version++; render(event.detail); } });
     window.addEventListener('cart-changed', refresh);
     window.addEventListener('auth-changed', refresh);
-    window.addEventListener('pagehide', () => { disposed = true; version++; });
-    window.addEventListener('pageshow', event => { if (event.persisted) { disposed = false; refresh(); } });
+    window.addEventListener('pagehide', /** Callback: Xử lý sự kiện «pagehide» của phần tử. */ () => { disposed = true; version++; });
+    window.addEventListener('pageshow', /** Callback: Xử lý sự kiện «pageshow» của phần tử. */ event => { if (event.persisted) { disposed = false; refresh(); } });
     refresh();
 }

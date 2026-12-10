@@ -1,3 +1,4 @@
+"""Tiếp nhận dữ liệu HTTP, gọi service và định dạng phản hồi cho thuốc."""
 from flask import jsonify, request
 from marshmallow import ValidationError
 
@@ -6,6 +7,7 @@ from app.services import product_service as service
 
 
 def payload(schema):
+    """Đọc đối tượng JSON của yêu cầu, kiểm tra qua schema và chuyển lỗi dữ liệu thành lỗi API."""
     if not request.is_json:
         raise service.ProductError('JSON_REQUIRED', 415)
     body = request.get_json(silent=True)
@@ -18,6 +20,7 @@ def payload(schema):
 
 
 def list_products():
+    """Lấy danh sách thuốc theo bộ lọc hoặc phân trang được cung cấp."""
     try:
         # Reject repeated parameters rather than silently ignoring one value.
         if any(len(values) != 1 for _, values in request.args.lists()):
@@ -31,17 +34,21 @@ def list_products():
 
 
 def get_product(product_id):
+    """Gọi service để đọc thuốc và trả phản hồi JSON."""
     return jsonify(code='PRODUCT_FOUND', product=service.get_product(product_id))
 
 
 def create_product():
+    """Gọi service để tạo thuốc và trả phản hồi JSON."""
     return jsonify(code='PRODUCT_CREATED', product=service.create_product(payload(ProductCreateSchema))), 201
 
 
 def update_product(product_id):
+    """Gọi service để sửa thuốc và trả phản hồi JSON."""
     return jsonify(code='PRODUCT_UPDATED', product=service.update_product(product_id, payload(ProductSchema)))
 
 
 def delete_product(product_id):
+    """Gọi service để xóa thuốc và trả phản hồi JSON."""
     service.delete_product(product_id)
     return jsonify(code='PRODUCT_DELETED')

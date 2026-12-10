@@ -1,3 +1,4 @@
+// employee_returns_controller.dart — Đọc số lượng được trả, gửi đổi trả và đối soát lịch sử theo mã yêu cầu.
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -8,12 +9,15 @@ import '../../core/network/api_exception.dart';
 import '../../models/employee_return.dart';
 import '../auth/auth_controller.dart';
 
+/// Controller quản lý dữ liệu, thao tác bất đồng bộ và thông báo trạng thái cho đọc số lượng được trả, gửi đổi trả và đối soát lịch sử theo mã yêu cầu.
 class EmployeeReturnController extends ChangeNotifier {
+  /// Khởi tạo EmployeeReturnController với các dữ liệu và phụ thuộc được truyền vào.
   EmployeeReturnController(this.auth, this.id)
     : api = EmployeeOrdersApi(auth.api),
       owner = auth.user!.id {
     auth.addListener(_sessionChanged);
   }
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController auth;
   final EmployeeOrdersApi api;
   final String id;
@@ -22,15 +26,20 @@ class EmployeeReturnController extends ChangeNotifier {
   bool loading = false, saving = false, blocked = false, _disposed = false;
   String? error, message, _pendingRequest;
   int _version = 0;
+
+  /// active: Kiểm tra đối tượng còn hoạt động và thuộc đúng phiên, tài khoản hiện tại.
   bool get active =>
       !_disposed &&
       auth.stage == AuthStage.authenticated &&
       auth.user?.id == owner &&
       auth.user?.role == AppRole.employee;
+
+  /// _emit: Thông báo thay đổi cho giao diện nếu đối tượng chưa bị dispose.
   void _emit() {
     if (!_disposed) notifyListeners();
   }
 
+  /// _sessionChanged: Dọn dữ liệu hoặc vô hiệu tác vụ cũ khi phiên hay tài khoản thay đổi.
   void _sessionChanged() {
     if (active) return;
     _version++;
@@ -44,6 +53,7 @@ class EmployeeReturnController extends ChangeNotifier {
     _emit();
   }
 
+  /// load: Tải dữ liệu của chức năng, quản lý trạng thái chờ và bỏ kết quả không còn phù hợp.
   Future<void> load() async {
     if (!active || loading || saving) return;
     final version = ++_version;
@@ -79,6 +89,7 @@ class EmployeeReturnController extends ChangeNotifier {
     }
   }
 
+  /// submit: Kiểm tra điều kiện rồi gửi thao tác người dùng xác nhận.
   Future<void> submit(EmployeeReturnLine line, int quantity) async {
     if (!active ||
         saving ||
@@ -129,6 +140,7 @@ class EmployeeReturnController extends ChangeNotifier {
     }
   }
 
+  /// _explain: Chuyển lỗi đổi trả hoặc đối soát thành thông báo cho nhân viên.
   String _explain(ApiException failure) => switch (failure.code) {
     'ORDER_REFUND_REVIEW_REQUIRED' =>
       'Đơn hàng cần được kiểm tra dữ liệu hoàn trả.',
@@ -139,6 +151,8 @@ class EmployeeReturnController extends ChangeNotifier {
     'ORDER_NOT_FOUND' => 'Không tìm thấy đơn hàng.',
     _ => failure.message,
   };
+  // ==================== VÒNG ĐỜI ====================
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     _disposed = true;

@@ -1,5 +1,7 @@
 <!DOCTYPE html>
+<!-- Trang quản lý địa chỉ nhận hàng của khách hàng. -->
 <html lang="vi">
+<!-- Khai báo metadata, tài nguyên giao diện và các module JavaScript của trang. -->
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,12 +16,16 @@
     <link rel="stylesheet" href="../../css/pages/home.css">
     <link rel="stylesheet" href="../../css/components/auth.css">
     <link rel="stylesheet" href="../../css/pages/public-profile.css">
+    <!-- Nạp module home.js để xử lý hành vi của trang. -->
     <script type="module" src="../../js/pages/home.js"></script>
+    <!-- Nạp module public-home.js để xử lý hành vi của trang. -->
     <script type="module" src="../../js/pages/public-home.js"></script>
+    <!-- Nạp module public-addresses.js để xử lý hành vi của trang. -->
     <script type="module" src="../../js/pages/public-addresses.js"></script>
 </head>
 <body class="public-home public-profile">
     <a class="skip-link" href="#main">Đến nội dung chính</a>
+    <!-- Phần đầu trang hoặc khu vực nội dung. -->
     <header class="site-header">
         <div class="header-inner">
             <a class="brand" href="home.html" aria-label="Lan Yến Pharmacy — Trang chủ">
@@ -27,6 +33,7 @@
                 <span>Lan Yến<span class="brand-caption">PHARMACY</span></span>
             </a>
             <div class="header-search">
+                <!-- Biểu mẫu public-search-form: các trường nhập và nút gửi dữ liệu. -->
                 <form id="public-search-form" class="public-search" role="search" action="products.html" method="get" novalidate>
                     <label class="sr-only" for="public-search">Tìm thuốc và sản phẩm chăm sóc sức khỏe</label>
                     <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m16 16 5 5"></path></svg>
@@ -44,6 +51,7 @@
             </div>
         </div>
     </header>
+    <!-- Nội dung chính: main. -->
     <main id="main" tabindex="-1" class="page-width profile-page">
         <a href="home.html" class="quiet-link">← Trở về trang chủ</a>
         <div class="address-heading"><div><h1>Địa chỉ nhận hàng</h1><p class="profile-intro">Chọn địa chỉ chính để nhận hàng thuận tiện hơn.</p></div><button id="address-add" class="button button-primary" type="button" hidden><span class="address-add-icon" aria-hidden="true">+</span><span>Thêm địa chỉ</span></button></div>
@@ -52,7 +60,9 @@
         <button id="address-login" type="button" class="button button-primary" hidden>Đăng nhập để tiếp tục</button>
         <ul id="address-list" class="address-list" aria-label="Các địa chỉ nhận hàng"></ul>
         <p id="page-status" class="sr-only" role="status"></p><button id="retry-session" class="quiet-link" type="button" hidden>Thử kiểm tra đăng nhập lại</button>
+        <!-- Hộp thoại Thêm địa chỉ: nội dung chỉ mở khi người dùng thực hiện thao tác tương ứng. -->
         <dialog id="address-dialog" class="address-dialog" aria-labelledby="address-dialog-title">
+            <!-- Biểu mẫu address-form: các trường nhập và nút gửi dữ liệu. -->
             <form id="address-form" novalidate>
                 <div class="address-dialog-header"><h2 id="address-dialog-title">Thêm địa chỉ</h2><button id="address-close" class="icon-button" type="button" aria-label="Đóng chỉnh sửa địa chỉ">×</button></div>
                 <p id="address-default-note" class="profile-intro"></p>
@@ -64,35 +74,41 @@
                 <div class="profile-actions"><button id="address-save" class="button button-primary" type="submit">Lưu địa chỉ</button><button id="address-cancel" class="button button-outline" type="button">Hủy</button></div>
             </form>
         </dialog>
+        <!-- Hộp thoại Xóa địa chỉ?: nội dung chỉ mở khi người dùng thực hiện thao tác tương ứng. -->
         <dialog id="address-delete-dialog" class="address-dialog" aria-labelledby="address-delete-title" aria-describedby="address-delete-description">
             <h2 id="address-delete-title">Xóa địa chỉ?</h2><p id="address-delete-description"></p><p id="address-delete-state" role="status"></p>
             <div class="profile-actions"><button id="address-delete-cancel" class="button button-outline" type="button">Hủy</button><button id="address-delete-confirm" class="button address-danger" type="button">Xóa địa chỉ</button></div>
         </dialog>
         <noscript><p>Bật JavaScript để quản lý địa chỉ nhận hàng.</p></noscript>
     </main>
+    <!-- Phần cuối contact. -->
     <footer id="contact" class="site-footer" tabindex="-1">
         <div class="page-width footer-grid">
             <div class="footer-brand"><a href="home.html" class="brand" aria-label="Lan Yến Pharmacy — Trang chủ"><img src="../../assets/images/LY-removebg-preview.png" alt="" width="56" height="56" loading="lazy"><span>Lan Yến<span class="brand-caption">PHARMACY</span></span></a><p>Chăm sóc sức khỏe, <br>bắt đầu từ sự an tâm.</p></div>
-            <div><h2>Khám phá</h2><nav aria-label="Điều hướng cuối trang"><a href="home.html">Trang chủ</a><a href="home.html#categories">Danh mục</a><a href="home.html#health-journal">Góc sức khỏe</a><a href="#contact">Liên hệ</a></nav></div>
+            <div><h2>Khám phá</h2><!-- Điều hướng: Điều hướng cuối trang. --><nav aria-label="Điều hướng cuối trang"><a href="home.html">Trang chủ</a><a href="home.html#categories">Danh mục</a><a href="home.html#health-journal">Góc sức khỏe</a><a href="#contact">Liên hệ</a></nav></div>
             <div><h2>Hỗ trợ khách hàng</h2><ul><li><button type="button" data-coming="shopping" aria-haspopup="dialog">Hướng dẫn mua hàng</button></li><li><button type="button" data-coming="privacy" aria-haspopup="dialog">Chính sách bảo mật</button></li><li><button type="button" data-coming="terms" aria-haspopup="dialog">Điều khoản sử dụng</button></li></ul></div>
             <div><h2>Liên hệ Lan Yến</h2><p>Thông tin liên hệ đang được cập nhật.</p><p class="footer-note">Địa chỉ, số điện thoại và email sẽ được công bố tại đây khi có thông tin chính thức.</p></div>
         </div>
         <div class="page-width footer-bottom"><span>© Lan Yến Pharmacy.</span><span>Quan tâm mỗi ngày. An tâm mỗi lựa chọn.</span></div>
     </footer>
+    <!-- Hộp thoại Chức năng đang được phát triển: nội dung chỉ mở khi người dùng thực hiện thao tác tương ứng. -->
     <dialog id="feature-dialog" class="feature-dialog" aria-labelledby="feature-title" aria-describedby="feature-description"><button id="feature-close" class="icon-button" type="button" aria-label="Đóng thông báo"><svg class="icon" aria-hidden="true"><use href="../../assets/icons/manager-icons.svg#x"></use></svg></button><p class="eyebrow">LAN YẾN PHARMACY</p><h2 id="feature-title">Chức năng đang được phát triển</h2><p id="feature-description"></p><button id="feature-done" class="button button-primary" type="button">Đã hiểu</button></dialog>
     <div id="auth-backdrop" hidden aria-hidden="true"></div>
+    <!-- Hộp thoại Đăng nhập cùng Lan Yến: nội dung chỉ mở khi người dùng thực hiện thao tác tương ứng. -->
     <dialog id="auth-dialog" aria-modal="true" aria-labelledby="auth-title" aria-describedby="auth-description">
         <div class="auth-heading"><p class="eyebrow">TÀI KHOẢN LAN YẾN</p><button type="button" id="close-auth" class="close-button" aria-label="Đóng đăng nhập">×</button></div>
         <p id="auth-progress" class="auth-progress" hidden></p>
         <h2 id="auth-title">Đăng nhập cùng Lan Yến</h2>
         <p id="auth-description">Nhập số điện thoại để nhận mã xác thực.</p>
         <p id="auth-status" class="auth-status" role="status" aria-live="polite"></p>
+        <!-- Biểu mẫu nhập số điện thoại để yêu cầu OTP. -->
         <form id="phone-form" novalidate>
             <label for="phone">Số điện thoại</label>
             <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" required aria-describedby="phone-error">
             <p id="phone-error" class="field-error" aria-live="polite"></p>
             <button type="submit" class="button button-primary">Gửi mã OTP</button>
         </form>
+        <!-- Biểu mẫu xác minh OTP và gửi lại mã. -->
         <form id="otp-form" hidden novalidate>
             <label for="otp">Mã OTP gồm 6 chữ số</label>
             <div class="otp-digits" role="group" aria-label="Mã OTP gồm 6 chữ số">
@@ -108,6 +124,7 @@
             <button type="submit" class="button button-primary">Xác nhận mã OTP</button>
             <div class="auth-secondary"><button type="button" id="change-phone" class="text-button">Đổi số điện thoại</button><button type="button" id="resend-otp" class="text-button">Gửi lại mã</button></div>
         </form>
+        <!-- Biểu mẫu bổ sung tên để hoàn tất hồ sơ sau xác minh. -->
         <form id="profile-form" hidden novalidate>
             <label for="full-name">Họ và tên</label>
             <input id="full-name" name="ho_ten" type="text" autocomplete="name" maxlength="255" required aria-describedby="name-help name-error">

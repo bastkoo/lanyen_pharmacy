@@ -1,3 +1,4 @@
+"""Cung cấp tiện ích dùng chung cho kiểm tra tệp hình ảnh."""
 import warnings
 from io import BytesIO
 
@@ -9,12 +10,15 @@ IMAGE_MIMES = {'JPEG': 'image/jpeg', 'PNG': 'image/png', 'WEBP': 'image/webp'}
 
 
 class ImageError(Exception):
+    """Lỗi nghiệp vụ mang mã lỗi và trạng thái HTTP để trả về an toàn."""
     def __init__(self, code, status):
+        """Khởi tạo lỗi với mã nghiệp vụ và trạng thái HTTP để tầng gọi xử lý."""
         self.code = code
         self.status = status
 
 
 def validate_image(file):
+    """Kiểm tra dung lượng, định dạng và nội dung thực của tệp ảnh."""
     data = file.stream.read(MAX_IMAGE_BYTES + 1)
     if len(data) > MAX_IMAGE_BYTES:
         raise ImageError('IMAGE_TOO_LARGE', 413)

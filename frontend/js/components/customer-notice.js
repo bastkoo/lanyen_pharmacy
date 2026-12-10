@@ -1,5 +1,7 @@
+/** Thành phần dùng lại cho thông báo cho khách hàng. */
 let toast, timer;
 
+/** placeToast: Đặt vị trí thông báo nổi theo vùng hiển thị hiện tại. */
 function placeToast() {
     if (!toast || toast.hidden) return;
     const parent = document.querySelector('dialog:modal') || document.body;
@@ -10,6 +12,7 @@ function placeToast() {
     if (toast.showPopover && !toast.matches(':popover-open')) toast.showPopover();
 }
 
+/** hideToast: Ẩn thông báo và dọn hẹn giờ liên quan. */
 function hideToast() {
     clearTimeout(timer);
     if (!toast) return;
@@ -18,14 +21,15 @@ function hideToast() {
     toast.replaceChildren();
 }
 
+/** notify: Hiển thị thông báo tác vụ cho khách hàng. */
 export function notify(message, type = 'success') {
     if (typeof document === 'undefined' || !document.body.classList.contains('public-home') || !message) return;
     clearTimeout(timer);
     if (!toast) {
         toast = document.createElement('div'); toast.id = 'customer-notice'; toast.className = 'customer-notice';
         toast.setAttribute('popover', 'manual'); toast.setAttribute('aria-atomic', 'true');
-        document.addEventListener('close', event => { if (event.target.tagName === 'DIALOG') placeToast(); }, true);
-        document.addEventListener('toggle', event => { if (event.target.tagName === 'DIALOG') placeToast(); }, true);
+        document.addEventListener('close', /** Callback: Xử lý sự kiện «close» của phần tử. */ event => { if (event.target.tagName === 'DIALOG') placeToast(); }, true);
+        document.addEventListener('toggle', /** Callback: Xử lý sự kiện «toggle» của phần tử. */ event => { if (event.target.tagName === 'DIALOG') placeToast(); }, true);
         window.addEventListener('pagehide', hideToast);
     }
     const variant = ['success', 'error', 'info'].includes(type) ? type : 'info';

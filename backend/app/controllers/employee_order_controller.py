@@ -1,3 +1,4 @@
+"""Tiếp nhận dữ liệu HTTP, gọi service và định dạng phản hồi cho xử lý đơn hàng của nhân viên."""
 from flask import g, request, jsonify
 from marshmallow import ValidationError
 
@@ -12,6 +13,7 @@ from app.services import employee_return_service as returns
 
 
 def return_orders():
+    """Trả danh sách đơn đã giao hoặc có lịch sử đổi trả."""
     try:
         if any(len(values) != 1 for _, values in request.args.lists()):
             raise ValidationError('Duplicate parameter.')
@@ -24,6 +26,7 @@ def return_orders():
 
 
 def return_detail(order_id):
+    """Trả chi tiết đơn và các dòng thuốc có thể đổi trả."""
     if request.args:
         return jsonify(code='INVALID_REQUEST'), 400
     try:
@@ -33,11 +36,13 @@ def return_detail(order_id):
 
 
 def return_submit(order_id):
+    """Tiếp nhận yêu cầu trả các dòng thuốc trong đơn."""
     return counter_payload(ReturnOrderSchema,
         lambda values: returns.submit(g.current_user, order_id, **values), 'EMPLOYEE_RETURNED')
 
 
 def counter_catalog():
+    """Trả danh sách thuốc phục vụ bán hàng tại quầy."""
     try:
         if any(len(values) != 1 for _, values in request.args.lists()):
             raise ValidationError('Duplicate parameter.')
@@ -50,6 +55,7 @@ def counter_catalog():
 
 
 def counter_customer():
+    """Tra cứu khách hàng theo số điện thoại khi bán tại quầy."""
     if set(request.args) != {'phone'} or len(request.args.getlist('phone')) != 1 or len(request.args['phone']) > 24:
         return jsonify(code='INVALID_REQUEST'), 400
     try:
@@ -59,6 +65,7 @@ def counter_customer():
 
 
 def counter_payload(schema, callback, code):
+    """Bọc hàm bằng bước kiểm tra dữ liệu bán hàng tại quầy."""
     try:
         if request.args or not request.is_json or not isinstance(request.get_json(silent=True), dict):
             raise ValidationError('Object required.')
@@ -71,14 +78,17 @@ def counter_payload(schema, callback, code):
 
 
 def counter_quote():
+    """Tính trước giá trị đơn tại quầy trước khi xác nhận tạo."""
     return counter_payload(CounterQuoteSchema, counter.quote, 'COUNTER_QUOTED')
 
 
 def counter_create():
+    """Tiếp nhận yêu cầu tạo đơn tại quầy."""
     return counter_payload(CounterCreateSchema, lambda values: dict(order=counter.create(g.current_user, values)), 'COUNTER_CREATED')
 
 
 def completed_orders():
+    """Trả danh sách đơn đã hoàn thành cho nhân viên."""
     try:
         if any(len(values) != 1 for _, values in request.args.lists()):
             raise ValidationError('Duplicate parameter.')
@@ -91,6 +101,7 @@ def completed_orders():
 
 
 def counter_pending():
+    """Trả danh sách đơn tại quầy chưa hoàn tất."""
     try:
         return jsonify(code='COUNTER_PENDING', items=counter.pending())
     except AuthError as error:
@@ -98,6 +109,7 @@ def counter_pending():
 
 
 def counter_order(order_id):
+    """Trả thông tin một đơn hàng tại quầy."""
     try:
         return jsonify(code='EMPLOYEE_ORDER_DETAIL', order=counter.detail(order_id))
     except AuthError as error:
@@ -105,6 +117,7 @@ def counter_order(order_id):
 
 
 def counter_complete(order_id):
+    """Tiếp nhận thao tác hoàn tất đơn hàng tại quầy."""
     try:
         if request.args or not request.is_json or request.get_json(silent=True) != {}:
             return jsonify(code='INVALID_REQUEST'), 400
@@ -114,6 +127,7 @@ def counter_complete(order_id):
 
 
 def counter_payment(order_id):
+    """Khởi tạo thanh toán cho đơn tại quầy."""
     try:
         if request.args or (request.get_data() and request.get_json(silent=True) != {}):
             return jsonify(code='INVALID_REQUEST'), 400
@@ -123,6 +137,7 @@ def counter_payment(order_id):
 
 
 def pending_count():
+    """Đếm các mục đang chờ nhân viên tiếp nhận hoặc xử lý."""
     try:
         return jsonify(code='EMPLOYEE_PENDING_COUNT', count=service.pending_count())
     except AuthError as error:
@@ -130,6 +145,7 @@ def pending_count():
 
 
 def list_orders():
+    """Lấy danh sách đơn hàng theo bộ lọc và phạm vi truy cập."""
     try:
         if any(len(values) != 1 for _, values in request.args.lists()):
             raise ValidationError('Duplicate query parameter.')
@@ -142,6 +158,7 @@ def list_orders():
 
 
 def detail(order_id):
+    """Lấy thông tin chi tiết xử lý đơn hàng của nhân viên."""
     if request.args:
         return jsonify(code='INVALID_REQUEST'), 400
     try:
@@ -151,6 +168,7 @@ def detail(order_id):
 
 
 def update(order_id):
+    """Cập nhật dữ liệu xử lý đơn hàng của nhân viên."""
     if request.args or not request.is_json:
         return jsonify(code='INVALID_REQUEST'), 400
     try:
@@ -166,6 +184,7 @@ def update(order_id):
 
 
 def cancel(order_id):
+    """Hủy đơn hàng sau khi kiểm tra quyền truy cập và điều kiện trạng thái."""
     if request.args or (request.get_data() and request.get_json(silent=True) != {}):
         return jsonify(code='INVALID_REQUEST'), 400
     try:

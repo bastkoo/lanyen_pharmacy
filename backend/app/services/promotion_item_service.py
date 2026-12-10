@@ -1,3 +1,4 @@
+"""Thực hiện nghiệp vụ và phối hợp các thành phần liên quan cho thuốc trong chương trình khuyến mãi."""
 from functools import wraps
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -10,8 +11,10 @@ from app.services.promotion_service import PromotionError, require_promotion
 
 
 def database_operation(view):
+    """Bọc thao tác dữ liệu để rollback và chuyển lỗi cơ sở dữ liệu an toàn."""
     @wraps(view)
     def wrapped(*args, **kwargs):
+        """Thực thi hàm được bọc trong các bước kiểm tra và xử lý lỗi của database_operation."""
         try:
             return view(*args, **kwargs)
         except PromotionError:
@@ -32,6 +35,7 @@ def database_operation(view):
 
 
 def require_item(promotion_id, product_id, for_update=False):
+    """Tìm thuốc khuyến mãi trong chương trình và báo lỗi khi không tồn tại."""
     item = items.find_by_id(promotion_id, product_id, for_update=for_update)
     if item is None or item.MaChuongTrinh != promotion_id or item.MaThuoc != product_id:
         raise PromotionError('PROMOTION_ITEM_NOT_FOUND', 404)
@@ -40,6 +44,7 @@ def require_item(promotion_id, product_id, for_update=False):
 
 @database_operation
 def list_items(promotion_id, page, per_page):
+    """Lấy danh sách thuốc trong chương trình khuyến mãi theo bộ lọc hoặc phân trang được cung cấp."""
     require_promotion(promotion_id)
     records, total = items.list_items(promotion_id, page, per_page)
     return dict(items=PromotionItemSchema(many=True).dump(records), page=page, per_page=per_page,
@@ -48,12 +53,14 @@ def list_items(promotion_id, page, per_page):
 
 @database_operation
 def get_item(promotion_id, product_id):
+    """Kiểm tra bản ghi và trả chi tiết thuốc trong chương trình khuyến mãi."""
     require_promotion(promotion_id)
     return PromotionItemSchema().dump(require_item(promotion_id, product_id))
 
 
 @database_operation
 def create_item(promotion_id, data):
+    """Kiểm tra điều kiện nghiệp vụ, tạo và lưu thuốc trong chương trình khuyến mãi."""
     require_promotion(promotion_id)
     if products.find_by_id(data['MaThuoc']) is None:
         raise PromotionError('PRODUCT_NOT_FOUND', 404)
@@ -66,6 +73,7 @@ def create_item(promotion_id, data):
 
 @database_operation
 def update_item(promotion_id, product_id, data):
+    """Kiểm tra bản ghi cùng dữ liệu thay đổi rồi lưu thuốc trong chương trình khuyến mãi."""
     require_promotion(promotion_id)
     item = require_item(promotion_id, product_id, for_update=True)
     result = PromotionItemSchema().dump(items.update(item, data))
@@ -75,6 +83,7 @@ def update_item(promotion_id, product_id, data):
 
 @database_operation
 def delete_item(promotion_id, product_id):
+    """Kiểm tra điều kiện được phép trước khi xóa thuốc trong chương trình khuyến mãi."""
     require_promotion(promotion_id)
     require_item(promotion_id, product_id, for_update=True)
     items.remove(promotion_id, product_id)

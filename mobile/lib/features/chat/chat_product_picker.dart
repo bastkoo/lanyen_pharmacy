@@ -1,3 +1,4 @@
+// chat_product_picker.dart — Tìm thuốc, chọn đơn vị và số lượng gửi trong hội thoại.
 import 'package:flutter/material.dart';
 
 import '../../core/network/api.dart';
@@ -5,7 +6,10 @@ import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/catalog.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Tìm thuốc, chọn đơn vị và số lượng gửi trong hội thoại; giữ nguyên các slot và chú thích màu hiện có.
 class ChatPickerColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   ChatPickerColors._();
   // Nền bảng chọn sản phẩm.
   static const background = AppColors.surface;
@@ -33,26 +37,36 @@ class ChatPickerColors {
   static const selectionPrice = AppColors.primaryDark;
 }
 
+/// Thành phần ChatProductPicker dùng cho tìm thuốc, chọn đơn vị và số lượng gửi trong hội thoại.
 class ChatProductPicker extends StatefulWidget {
+  /// Khởi tạo ChatProductPicker với các dữ liệu và phụ thuộc được truyền vào.
   const ChatProductPicker({super.key, required this.api});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CatalogApi api;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<ChatProductPicker> createState() => _ChatProductPickerState();
 }
 
+/// Trạng thái và vòng đời của widget ChatProductPicker.
 class _ChatProductPickerState extends State<ChatProductPicker> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final search = TextEditingController();
   final selected = <int, Map<String, dynamic>>{};
   List<CatalogProduct> items = [];
   int page = 0, pages = 0, version = 0;
   bool loading = false;
   String? error;
+  // ==================== VÒNG ĐỜI ====================
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
     load();
   }
 
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     version++;
@@ -60,6 +74,7 @@ class _ChatProductPickerState extends State<ChatProductPicker> {
     super.dispose();
   }
 
+  /// load: Tải dữ liệu của chức năng, quản lý trạng thái chờ và bỏ kết quả không còn phù hợp.
   Future<void> load({bool more = false}) async {
     final current = ++version, next = more ? page + 1 : 1;
     setState(() {
@@ -87,6 +102,7 @@ class _ChatProductPickerState extends State<ChatProductPicker> {
     }
   }
 
+  /// select: Cập nhật mục hoặc thuốc được chọn để thao tác.
   Future<void> select(CatalogProduct product) async {
     final units = product.prices.where((u) => u.available).toList();
     if (units.isEmpty || selected.length >= 30) return;
@@ -99,6 +115,7 @@ class _ChatProductPickerState extends State<ChatProductPicker> {
     }
   }
 
+  /// _products: Lọc hoặc dựng danh sách thuốc phục vụ bộ chọn tư vấn.
   Widget _products(bool expanded) => ListView(
     shrinkWrap: !expanded,
     physics: expanded ? null : const NeverScrollableScrollPhysics(),
@@ -122,6 +139,8 @@ class _ChatProductPickerState extends State<ChatProductPicker> {
         ),
     ],
   );
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Tìm thuốc, chọn đơn vị và số lượng gửi trong hội thoại.
   @override
   Widget build(BuildContext context) => SizedBox(
     height: MediaQuery.sizeOf(context).height * .88,
@@ -254,10 +273,15 @@ class _ChatProductPickerState extends State<ChatProductPicker> {
   );
 }
 
+/// Thành phần _PickerImage dùng cho tìm thuốc, chọn đơn vị và số lượng gửi trong hội thoại.
 class _PickerImage extends StatelessWidget {
+  /// Khởi tạo _PickerImage với các dữ liệu và phụ thuộc được truyền vào.
   const _PickerImage({required this.url, required this.name, this.size = 72});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String url, name;
   final double size;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Tìm thuốc, chọn đơn vị và số lượng gửi trong hội thoại.
   @override
   Widget build(BuildContext context) {
     final uri = Uri.tryParse(url);
@@ -286,10 +310,15 @@ class _PickerImage extends StatelessWidget {
   }
 }
 
+/// Thành phần _PickerProductCard dùng cho tìm thuốc, chọn đơn vị và số lượng gửi trong hội thoại.
 class _PickerProductCard extends StatelessWidget {
+  /// Khởi tạo _PickerProductCard với các dữ liệu và phụ thuộc được truyền vào.
   const _PickerProductCard({required this.product, required this.onAdd});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CatalogProduct product;
   final VoidCallback? onAdd;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Tìm thuốc, chọn đơn vị và số lượng gửi trong hội thoại.
   @override
   Widget build(BuildContext context) {
     final available = product.prices.any((u) => u.available);
@@ -379,10 +408,15 @@ class _PickerProductCard extends StatelessWidget {
   }
 }
 
+/// Thành phần _SelectedProducts dùng cho tìm thuốc, chọn đơn vị và số lượng gửi trong hội thoại.
 class _SelectedProducts extends StatelessWidget {
+  /// Khởi tạo _SelectedProducts với các dữ liệu và phụ thuộc được truyền vào.
   const _SelectedProducts({required this.selected, required this.onRemove});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final Map<int, Map<String, dynamic>> selected;
   final ValueChanged<int> onRemove;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Tìm thuốc, chọn đơn vị và số lượng gửi trong hội thoại.
   @override
   Widget build(BuildContext context) => Container(
     key: const ValueKey('chat-selected-products'),
@@ -520,26 +554,37 @@ class _SelectedProducts extends StatelessWidget {
   );
 }
 
+/// Thành phần _ProductSelectionDialog dùng cho tìm thuốc, chọn đơn vị và số lượng gửi trong hội thoại.
 class _ProductSelectionDialog extends StatefulWidget {
+  /// Khởi tạo _ProductSelectionDialog với các dữ liệu và phụ thuộc được truyền vào.
   const _ProductSelectionDialog({required this.product, required this.units});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CatalogProduct product;
   final List<CatalogPrice> units;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<_ProductSelectionDialog> createState() =>
       _ProductSelectionDialogState();
 }
 
+/// Trạng thái và vòng đời của widget ProductSelectionDialog.
 class _ProductSelectionDialogState extends State<_ProductSelectionDialog> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late CatalogPrice unit = widget.units.first;
   final quantity = TextEditingController(text: '1');
   final form = GlobalKey<FormState>();
   bool submitted = false;
+  // ==================== VÒNG ĐỜI ====================
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     quantity.dispose();
     super.dispose();
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Tìm thuốc, chọn đơn vị và số lượng gửi trong hội thoại.
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: Text(widget.product.displayName),

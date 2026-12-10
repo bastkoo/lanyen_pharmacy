@@ -1,3 +1,4 @@
+"""Thực hiện nghiệp vụ và phối hợp các thành phần liên quan cho xử lý đơn hàng của nhân viên."""
 from datetime import timedelta, timezone
 
 from app.extensions import db
@@ -12,6 +13,7 @@ from app.services.points_service import earned_points
 
 
 def summary(order, customer):
+    """Tổng hợp dữ liệu tóm tắt phục vụ màn hình tương ứng."""
     result = order_service.serialize(order, legacy_payment=False)
     result.update(NgayDat=order.NgayDat.replace(tzinfo=timezone(timedelta(hours=7))).isoformat(),
                   KenhDatHang=getattr(order, 'KenhDatHang', False),
@@ -22,11 +24,13 @@ def summary(order, customer):
 
 @operation
 def pending_count():
+    """Đếm các mục đang chờ nhân viên tiếp nhận hoặc xử lý."""
     return orders.pending_count()
 
 
 @operation
 def list_orders(status, search, page, per_page):
+    """Lấy danh sách đơn hàng theo bộ lọc và phạm vi truy cập."""
     search = search.strip().lstrip('#').replace(' ', '').replace('-', '')
     if search and not search.lstrip('+').isdigit():
         raise AuthError('INVALID_REQUEST', 400)
@@ -37,6 +41,7 @@ def list_orders(status, search, page, per_page):
 
 @operation
 def detail(order_id):
+    """Lấy thông tin chi tiết xử lý đơn hàng của nhân viên."""
     if not 0 < order_id <= 9223372036854775807:
         raise AuthError('ORDER_NOT_FOUND', 404)
     order = orders.find(order_id)
@@ -51,6 +56,7 @@ def detail(order_id):
 
 @operation
 def update(actor, order_id, from_status, to_status):
+    """Cập nhật dữ liệu xử lý đơn hàng của nhân viên."""
     if not 0 < order_id <= 9223372036854775807:
         raise AuthError('ORDER_NOT_FOUND', 404)
     if (from_status, to_status) not in ((0, 1), (1, 2), (2, 3)):
@@ -84,6 +90,7 @@ def update(actor, order_id, from_status, to_status):
 
 @operation
 def cancel(actor, order_id):
+    """Hủy đơn hàng sau khi kiểm tra quyền truy cập và điều kiện trạng thái."""
     if not 0 < order_id <= 9223372036854775807:
         raise AuthError('ORDER_NOT_FOUND', 404)
     order = orders.find(order_id)

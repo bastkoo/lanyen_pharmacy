@@ -1,3 +1,4 @@
+// manager_shell.dart — Khung điều hướng quản lý: khuyến mãi, dashboard và tài khoản.
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_roles.dart';
@@ -8,7 +9,10 @@ import 'manager_dashboard_controller.dart';
 import 'manager_dashboard_screen.dart';
 import 'manager_promotions_screen.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Khung điều hướng quản lý: khuyến mãi, dashboard và tài khoản; giữ nguyên các slot và chú thích màu hiện có.
 class ManagerShellColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   ManagerShellColors._();
   // Nền không gian quản lý.
   static const background = AppColors.background;
@@ -30,29 +34,42 @@ class ManagerShellColors {
   static const promotionCaption = AppColors.textSecondary;
 }
 
+/// Thành phần ManagerShell dùng cho khung điều hướng quản lý: khuyến mãi, dashboard và tài khoản.
 class ManagerShell extends StatefulWidget {
+  /// Khởi tạo ManagerShell với các dữ liệu và phụ thuộc được truyền vào.
   const ManagerShell({super.key, required this.controller});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController controller;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<ManagerShell> createState() => _ManagerShellState();
 }
 
+/// Trạng thái và vòng đời của widget ManagerShell.
 class _ManagerShellState extends State<ManagerShell> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late final dashboard = ManagerDashboardController(widget.controller);
   int selected = 1;
+  // ==================== VÒNG ĐỜI ====================
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
     dashboard.load();
   }
 
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     dashboard.dispose();
     super.dispose();
   }
 
+  /// home: Quay lại trang chủ hoặc dựng nội dung trang chủ theo lớp sử dụng.
   void home() => setState(() => selected = 1);
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Khung điều hướng quản lý: khuyến mãi, dashboard và tài khoản.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.controller,

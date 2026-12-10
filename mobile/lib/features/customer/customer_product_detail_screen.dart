@@ -1,3 +1,4 @@
+// customer_product_detail_screen.dart — Chi tiết thuốc, thông tin sử dụng và thao tác mua.
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -6,7 +7,10 @@ import 'customer_home_controller.dart';
 import 'customer_components.dart';
 import 'customer_product_widgets.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Chi tiết thuốc, thông tin sử dụng và thao tác mua; giữ nguyên các slot và chú thích màu hiện có.
 class CustomerDetailColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   CustomerDetailColors._();
   // Nền toàn trang thông tin thuốc.
   static const background = AppColors.background;
@@ -51,7 +55,9 @@ class CustomerDetailColors {
 }
 
 // Trang chi tiết độc lập trên Navigator; nhận đúng ngữ cảnh chương trình khi mở từ ưu đãi.
+/// Thành phần CustomerProductDetailScreen dùng cho chi tiết thuốc, thông tin sử dụng và thao tác mua.
 class CustomerProductDetailScreen extends StatefulWidget {
+  /// Khởi tạo CustomerProductDetailScreen với các dữ liệu và phụ thuộc được truyền vào.
   const CustomerProductDetailScreen({
     super.key,
     required this.home,
@@ -61,32 +67,42 @@ class CustomerProductDetailScreen extends StatefulWidget {
     this.promotionId,
     this.onProductConsult,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CustomerHomeController home;
   final int productId;
   final ValueChanged<CatalogProduct>? onProductConsult;
   final int? promotionId;
   final VoidCallback onConsult;
   final VoidCallback onCart;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<CustomerProductDetailScreen> createState() =>
       _CustomerProductDetailScreenState();
 }
 
 // Chỉ giữ request đọc chi tiết; HTTP/endpoint vẫn tập trung trong api.dart.
+/// Trạng thái và vòng đời của widget CustomerProductDetailScreen.
 class _CustomerProductDetailScreenState
     extends State<CustomerProductDetailScreen> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late Future<CatalogProduct> request;
   int? selectedUnitId;
+  // ==================== VÒNG ĐỜI ====================
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
     request = _read();
   }
 
+  /// _read: Đọc dữ liệu theo nguồn hoặc API của thành phần.
   Future<CatalogProduct> _read() => widget.home.api.product(
     widget.productId,
     promotionId: widget.promotionId,
   );
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Chi tiết thuốc, thông tin sử dụng và thao tác mua.
   @override
   Widget build(BuildContext context) => FutureBuilder<CatalogProduct>(
     future: request,
@@ -169,10 +185,15 @@ class _CustomerProductDetailScreenState
 }
 
 // Giỏ hàng ở Appbar: đếm thuốc riêng biệt và cập nhật sau mỗi lần thêm.
+/// Thành phần _DetailCartAction dùng cho chi tiết thuốc, thông tin sử dụng và thao tác mua.
 class _DetailCartAction extends StatelessWidget {
+  /// Khởi tạo _DetailCartAction với các dữ liệu và phụ thuộc được truyền vào.
   const _DetailCartAction({required this.home, required this.onPressed});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CustomerHomeController home;
   final VoidCallback onPressed;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Chi tiết thuốc, thông tin sử dụng và thao tác mua.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: home,
@@ -213,17 +234,22 @@ class _DetailCartAction extends StatelessWidget {
 }
 
 // Thanh cố định luôn giữ nút mua/nhắn tin/hết hàng và nút hỗ trợ tròn trong vùng an toàn.
+/// Thành phần _DetailBottomBar dùng cho chi tiết thuốc, thông tin sử dụng và thao tác mua.
 class _DetailBottomBar extends StatelessWidget {
+  /// Khởi tạo _DetailBottomBar với các dữ liệu và phụ thuộc được truyền vào.
   const _DetailBottomBar({
     required this.home,
     required this.product,
     required this.selectedUnitId,
     required this.onConsult,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CustomerHomeController home;
   final CatalogProduct product;
   final int? selectedUnitId;
   final VoidCallback onConsult;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Chi tiết thuốc, thông tin sử dụng và thao tác mua.
   @override
   Widget build(BuildContext context) => Container(
     key: const ValueKey('detail-bottom-bar'),
@@ -284,7 +310,9 @@ class _DetailBottomBar extends StatelessWidget {
 }
 
 // Toàn bộ phần có thể cuộn: ảnh, tên, giá/đơn vị và dữ liệu đầy đủ từ Backend.
+/// Thành phần _ProductDetailContent dùng cho chi tiết thuốc, thông tin sử dụng và thao tác mua.
 class _ProductDetailContent extends StatelessWidget {
+  /// Khởi tạo _ProductDetailContent với các dữ liệu và phụ thuộc được truyền vào.
   const _ProductDetailContent({
     required this.product,
     required this.home,
@@ -292,11 +320,14 @@ class _ProductDetailContent extends StatelessWidget {
     required this.selectedUnitId,
     required this.onUnitChanged,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CatalogProduct product;
   final CustomerHomeController home;
   final VoidCallback onConsult;
   final int? selectedUnitId;
   final ValueChanged<int> onUnitChanged;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Chi tiết thuốc, thông tin sử dụng và thao tác mua.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: home,
@@ -408,9 +439,14 @@ class _ProductDetailContent extends StatelessWidget {
 }
 
 // Các thuộc tính của thuốc; dữ liệu thiếu được ghi rõ, không tự suy ra từ tên thuốc.
+/// Các thông tin sử dụng và đặc điểm của thuốc.
 class _ProductFacts extends StatelessWidget {
+  /// Khởi tạo _ProductFacts với các dữ liệu và phụ thuộc được truyền vào.
   const _ProductFacts({required this.product});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CatalogProduct product;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Các thông tin sử dụng và đặc điểm của thuốc.
   @override
   Widget build(BuildContext context) => Column(
     children: [
@@ -431,9 +467,14 @@ class _ProductFacts extends StatelessWidget {
 }
 
 // Một dòng nhãn/giá trị, chuyển xuống dòng trên màn nhỏ hoặc khi phóng lớn chữ.
+/// Một dòng nhãn và nội dung thông tin thuốc.
 class _FactRow extends StatelessWidget {
+  /// Khởi tạo _FactRow với các dữ liệu và phụ thuộc được truyền vào.
   const _FactRow({required this.label, required this.value});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String label, value;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Một dòng nhãn và nội dung thông tin thuốc.
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 8),
@@ -489,9 +530,14 @@ class _FactRow extends StatelessWidget {
 }
 
 // Nội dung dài luôn hiển thị và cuộn được, không giấu chống chỉ định sau nút mở rộng.
+/// Khung thông tin bổ sung về sản phẩm.
 class _InformationSection extends StatelessWidget {
+  /// Khởi tạo _InformationSection với các dữ liệu và phụ thuộc được truyền vào.
   const _InformationSection({required this.title, required this.content});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String title, content;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Khung thông tin bổ sung về sản phẩm.
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),

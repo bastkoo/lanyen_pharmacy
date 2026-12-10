@@ -1,3 +1,4 @@
+// employee_order_detail_screen.dart — Chi tiết đơn của nhân viên, xác nhận đổi trạng thái hoặc hủy đơn.
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -5,7 +6,10 @@ import '../../models/catalog.dart';
 import '../../models/checkout.dart';
 import '../../models/employee_order.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Chi tiết đơn của nhân viên, xác nhận đổi trạng thái hoặc hủy đơn; giữ nguyên các slot và chú thích màu hiện có.
 class EmployeeOrderDetailColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   EmployeeOrderDetailColors._();
   // Nền trang chi tiết.
   static const background = AppColors.background;
@@ -65,7 +69,9 @@ class EmployeeOrderDetailColors {
   static const readError = AppColors.error;
 }
 
+/// Thành phần EmployeeOrderDetailScreen dùng cho chi tiết đơn của nhân viên, xác nhận đổi trạng thái hoặc hủy đơn.
 class EmployeeOrderDetailScreen extends StatefulWidget {
+  /// Khởi tạo EmployeeOrderDetailScreen với các dữ liệu và phụ thuộc được truyền vào.
   const EmployeeOrderDetailScreen({
     super.key,
     required this.order,
@@ -77,18 +83,25 @@ class EmployeeOrderDetailScreen extends StatefulWidget {
     this.blocked = false,
     this.actionMessage,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final EmployeeOrderPreview order;
   final Future<void> Function()? onRefresh;
   final String? error, actionMessage;
   final bool busy, blocked;
   final Future<void> Function(EmployeeOrderPreview)? onUpdate, onCancel;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<EmployeeOrderDetailScreen> createState() =>
       _EmployeeOrderDetailScreenState();
 }
 
+/// Trạng thái và vòng đời của widget EmployeeOrderDetailScreen.
 class _EmployeeOrderDetailScreenState extends State<EmployeeOrderDetailScreen> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   bool confirming = false;
+
+  /// confirm: Mở xác nhận trước thao tác thay đổi đơn hàng.
   Future<void> confirm(
     EmployeeOrderPreview order, {
     required bool cancel,
@@ -96,6 +109,8 @@ class _EmployeeOrderDetailScreenState extends State<EmployeeOrderDetailScreen> {
     if (confirming || widget.busy || widget.blocked) return;
     confirming = true;
     var decided = false;
+
+    /// finish: Yêu cầu kết thúc hội thoại sau khi nhân viên xác nhận.
     void finish(BuildContext dialogContext, bool value) {
       if (decided) return;
       decided = true;
@@ -180,9 +195,16 @@ class _EmployeeOrderDetailScreenState extends State<EmployeeOrderDetailScreen> {
     }
   }
 
+  /// order: Lấy thông tin đơn đang được màn hình sử dụng.
   EmployeeOrderPreview get order => widget.order;
+
+  /// onRefresh: Cung cấp thao tác đọc lại dữ liệu chi tiết hiện tại.
   Future<void> Function()? get onRefresh => widget.onRefresh;
+
+  /// error: Lấy lỗi hiện tại để hiển thị trong vùng nội dung.
   String? get error => widget.error;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Chi tiết đơn của nhân viên, xác nhận đổi trạng thái hoặc hủy đơn.
   @override
   Widget build(BuildContext context) => Scaffold(
     key: const ValueKey('employee-order-detail'),
@@ -363,9 +385,14 @@ class _EmployeeOrderDetailScreenState extends State<EmployeeOrderDetailScreen> {
   );
 }
 
+/// Thành phần _PaymentOverview dùng cho chi tiết đơn của nhân viên, xác nhận đổi trạng thái hoặc hủy đơn.
 class _PaymentOverview extends StatelessWidget {
+  /// Khởi tạo _PaymentOverview với các dữ liệu và phụ thuộc được truyền vào.
   const _PaymentOverview({required this.order});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final EmployeeOrderPreview order;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Chi tiết đơn của nhân viên, xác nhận đổi trạng thái hoặc hủy đơn.
   @override
   Widget build(BuildContext context) {
     final paid = order.paymentStatus == 1;
@@ -490,7 +517,9 @@ class _PaymentOverview extends StatelessWidget {
   }
 }
 
+/// Các nút xử lý đơn theo trạng thái và quyền hiện tại.
 class _OrderActions extends StatelessWidget {
+  /// Khởi tạo _OrderActions với các dữ liệu và phụ thuộc được truyền vào.
   const _OrderActions({
     required this.order,
     required this.busy,
@@ -500,11 +529,14 @@ class _OrderActions extends StatelessWidget {
     this.onCancel,
     this.onUpdate,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final EmployeeOrderPreview order;
   final bool busy, blocked;
   final String? message;
   final Future<void> Function()? onReload;
   final VoidCallback? onCancel, onUpdate;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Các nút xử lý đơn theo trạng thái và quyền hiện tại.
   @override
   Widget build(BuildContext context) => Material(
     color: AppColors.resolve(
@@ -625,9 +657,14 @@ class _OrderActions extends StatelessWidget {
   );
 }
 
+/// Tóm tắt giá trị và trạng thái đơn.
 class _OrderSummary extends StatelessWidget {
+  /// Khởi tạo _OrderSummary với các dữ liệu và phụ thuộc được truyền vào.
   const _OrderSummary({required this.order});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final EmployeeOrderPreview order;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Tóm tắt giá trị và trạng thái đơn.
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -687,10 +724,15 @@ class _OrderSummary extends StatelessWidget {
   );
 }
 
+/// Khung một nhóm thông tin trong trang chi tiết đơn.
 class _DetailSection extends StatelessWidget {
+  /// Khởi tạo _DetailSection với các dữ liệu và phụ thuộc được truyền vào.
   const _DetailSection({required this.title, required this.child});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String title;
   final Widget child;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Khung một nhóm thông tin trong trang chi tiết đơn.
   @override
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.only(bottom: 12),
@@ -729,10 +771,15 @@ class _DetailSection extends StatelessWidget {
   );
 }
 
+/// Thành phần _InfoField dùng cho chi tiết đơn của nhân viên, xác nhận đổi trạng thái hoặc hủy đơn.
 class _InfoField extends StatelessWidget {
+  /// Khởi tạo _InfoField với các dữ liệu và phụ thuộc được truyền vào.
   const _InfoField({required this.label, required this.value});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String label;
   final String? value;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Chi tiết đơn của nhân viên, xác nhận đổi trạng thái hoặc hủy đơn.
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
@@ -766,16 +813,21 @@ class _InfoField extends StatelessWidget {
   );
 }
 
+/// Thành phần _AmountRow dùng cho chi tiết đơn của nhân viên, xác nhận đổi trạng thái hoặc hủy đơn.
 class _AmountRow extends StatelessWidget {
+  /// Khởi tạo _AmountRow với các dữ liệu và phụ thuộc được truyền vào.
   const _AmountRow({
     required this.label,
     required this.amount,
     this.discount = false,
     this.prominent = false,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String label;
   final BigInt? amount;
   final bool discount, prominent;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Chi tiết đơn của nhân viên, xác nhận đổi trạng thái hoặc hủy đơn.
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 6),
@@ -815,9 +867,14 @@ class _AmountRow extends StatelessWidget {
   );
 }
 
+/// Thông tin một thuốc trong đơn của nhân viên.
 class _OrderedProduct extends StatelessWidget {
+  /// Khởi tạo _OrderedProduct với các dữ liệu và phụ thuộc được truyền vào.
   const _OrderedProduct({required this.item});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final OrderLine item;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Thông tin một thuốc trong đơn của nhân viên.
   @override
   Widget build(BuildContext context) {
     final content = Column(
@@ -907,9 +964,14 @@ class _OrderedProduct extends StatelessWidget {
   }
 }
 
+/// Ảnh thuốc trong chi tiết đơn của nhân viên.
 class _OrderedProductImage extends StatelessWidget {
+  /// Khởi tạo _OrderedProductImage với các dữ liệu và phụ thuộc được truyền vào.
   const _OrderedProductImage({required this.item});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final OrderLine item;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Ảnh thuốc trong chi tiết đơn của nhân viên.
   @override
   Widget build(BuildContext context) {
     final uri = Uri.tryParse(item.image);

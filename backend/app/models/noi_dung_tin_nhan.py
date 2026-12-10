@@ -1,8 +1,10 @@
+"""Ánh xạ mô hình SQLAlchemy với dữ liệu cho nội dung tin nhắn."""
 
 from app.extensions import db
 
 
 class NoiDungTinNhan(db.Model):
+    """Mô hình dữ liệu nội dung tin nhắn; giữ ánh xạ cột và quan hệ theo schema hiện có."""
     __tablename__ = "NoiDungTinNhan"
     LoaiNguoiGui = db.Column(db.String(16), nullable=False)
     DaDoc = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())

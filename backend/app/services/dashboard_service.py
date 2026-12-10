@@ -1,3 +1,4 @@
+"""Thực hiện nghiệp vụ và phối hợp các thành phần liên quan cho thống kê tổng quan."""
 from datetime import datetime, time, timedelta
 
 from app.repositories import dashboard_repository as dashboard
@@ -8,6 +9,7 @@ from app.services.product_service import database_operation
 
 @database_operation
 def summary(days):
+    """Tổng hợp số đơn, khách hàng, thuốc và doanh thu của đơn hoàn thành đã thanh toán trong kỳ."""
     start, end, period = date_range(days)
     values = dict(dashboard.counts(start, end))
     amount = str(int(values.pop('revenue')))
@@ -17,12 +19,14 @@ def summary(days):
 
 @database_operation
 def recent_orders(days, limit):
+    """Lấy các đơn hàng gần đây theo giới hạn và bộ lọc dashboard."""
     start, end, period = date_range(days)
     return dict(items=RecentOrderSchema(many=True).dump(dashboard.recent_orders(start, end, limit)),
                 limit=limit, period=period, timestamp_basis='vietnam_wall_time')
 
 
 def date_range(days):
+    """Xác định khoảng ngày thống kê theo bộ lọc doanh thu được hỗ trợ."""
     today = current_date()
     first = today - timedelta(days=days - 1)
     start = datetime.combine(first, time.min)
@@ -33,6 +37,7 @@ def date_range(days):
 
 @database_operation
 def revenue(days):
+    """Tổng hợp doanh thu đơn hoàn thành đã thanh toán theo ngày, điền số 0 cho ngày không có doanh thu."""
     start, end, period = date_range(days)
     rows = dashboard.revenue_series(start, end)
     by_day = {row['day']: int(row['amount']) for row in rows}

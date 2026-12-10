@@ -1,3 +1,4 @@
+// manager_dashboard_screen.dart — Dashboard, biểu đồ doanh thu và danh sách cảnh báo kho, hạn dùng.
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -9,7 +10,10 @@ import '../../models/manager_dashboard.dart';
 import '../auth/auth_controller.dart';
 import 'manager_dashboard_controller.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Dashboard, biểu đồ doanh thu và danh sách cảnh báo kho, hạn dùng; giữ nguyên các slot và chú thích màu hiện có.
 class ManagerDashboardColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   ManagerDashboardColors._();
   // Nền chung các màn quản lý.
   static const background = AppColors.background;
@@ -49,8 +53,11 @@ class ManagerDashboardColors {
   static const imagePlaceholder = AppColors.textSecondary;
 }
 
+/// _c: Ánh xạ slot màu màn hình theo Theme hiện tại.
 Color _c(BuildContext context, Color value) =>
     AppColors.resolve(context, value);
+
+/// _padding: Tính khoảng đệm theo chiều rộng khả dụng của màn hình.
 EdgeInsets _padding(BuildContext context) => EdgeInsets.symmetric(
   horizontal: ((MediaQuery.sizeOf(context).width - 760) / 2).clamp(
     20.0,
@@ -59,9 +66,14 @@ EdgeInsets _padding(BuildContext context) => EdgeInsets.symmetric(
   vertical: 24,
 );
 
+/// Thành phần ManagerDashboardScreen dùng cho dashboard, biểu đồ doanh thu và danh sách cảnh báo kho, hạn dùng.
 class ManagerDashboardScreen extends StatelessWidget {
+  /// Khởi tạo ManagerDashboardScreen với các dữ liệu và phụ thuộc được truyền vào.
   const ManagerDashboardScreen({super.key, required this.controller});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final ManagerDashboardController controller;
+
+  /// open: Mở trang, sheet hoặc liên kết của đối tượng được chọn.
   void open(BuildContext context, bool expiring) =>
       Navigator.of(context).push<void>(
         MaterialPageRoute(
@@ -69,6 +81,8 @@ class ManagerDashboardScreen extends StatelessWidget {
               ManagerInventoryScreen(auth: controller.auth, expiring: expiring),
         ),
       );
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Dashboard, biểu đồ doanh thu và danh sách cảnh báo kho, hạn dùng.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
@@ -238,9 +252,14 @@ class ManagerDashboardScreen extends StatelessWidget {
   );
 }
 
+/// Các chỉ số tổng quan trên dashboard.
 class _OverviewStats extends StatelessWidget {
+  /// Khởi tạo _OverviewStats với các dữ liệu và phụ thuộc được truyền vào.
   const _OverviewStats({required this.controller});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final ManagerDashboardController controller;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Các chỉ số tổng quan trên dashboard.
   @override
   Widget build(BuildContext context) {
     if (controller.summaryError != null) {
@@ -265,6 +284,8 @@ class _OverviewStats extends StatelessWidget {
         'Trong danh mục nhà thuốc',
       ),
     ];
+
+    /// metric: Dựng một thẻ chỉ số trên dashboard.
     Widget metric(int index, {bool compact = false}) => _MetricCard(
       label: metrics[index].$1,
       icon: metrics[index].$2,
@@ -319,7 +340,9 @@ class _OverviewStats extends StatelessWidget {
   }
 }
 
+/// Một thẻ chỉ số như doanh thu, đơn hoặc khách hàng.
 class _MetricCard extends StatelessWidget {
+  /// Khởi tạo _MetricCard với các dữ liệu và phụ thuộc được truyền vào.
   const _MetricCard({
     required this.label,
     required this.icon,
@@ -327,9 +350,12 @@ class _MetricCard extends StatelessWidget {
     required this.caption,
     this.compact = false,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String label, value, caption;
   final IconData icon;
   final bool compact;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Một thẻ chỉ số như doanh thu, đơn hoặc khách hàng.
   @override
   Widget build(BuildContext context) {
     final number = Text(
@@ -400,10 +426,15 @@ class _MetricCard extends StatelessWidget {
   }
 }
 
+/// Biểu đồ và dữ liệu tổng doanh thu theo kỳ.
 class _RevenueView extends StatelessWidget {
+  /// Khởi tạo _RevenueView với các dữ liệu và phụ thuộc được truyền vào.
   const _RevenueView({required this.data, required this.auth});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final ManagerRevenue data;
   final AuthController auth;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Biểu đồ và dữ liệu tổng doanh thu theo kỳ.
   @override
   Widget build(BuildContext context) {
     final max = data.points.fold(
@@ -469,15 +500,20 @@ class _RevenueView extends StatelessWidget {
 }
 
 // Tiền giữ BigInt; chỉ chuyển tỷ lệ đã giới hạn sang double để vẽ tọa độ.
+/// Vẽ đường và vùng doanh thu trên canvas.
 class _RevenuePainter extends CustomPainter {
+  /// Khởi tạo _RevenuePainter với các dữ liệu và phụ thuộc được truyền vào.
   _RevenuePainter(
     this.points, {
     required this.line,
     required this.fill,
     required this.grid,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final List<RevenuePoint> points;
   final Color line, fill, grid;
+  // ==================== GIAO DIỆN ====================
+  /// paint: Vẽ dữ liệu biểu đồ lên canvas theo kích thước khả dụng.
   @override
   void paint(Canvas canvas, Size size) {
     const inset = 6.0;
@@ -524,6 +560,7 @@ class _RevenuePainter extends CustomPainter {
     );
   }
 
+  /// shouldRepaint: Kiểm tra dữ liệu vẽ thay đổi để quyết định vẽ lại.
   @override
   bool shouldRepaint(covariant _RevenuePainter old) =>
       old.points != points ||
@@ -532,19 +569,26 @@ class _RevenuePainter extends CustomPainter {
       old.grid != grid;
 }
 
+/// Thành phần ManagerInventoryScreen dùng cho dashboard, biểu đồ doanh thu và danh sách cảnh báo kho, hạn dùng.
 class ManagerInventoryScreen extends StatefulWidget {
+  /// Khởi tạo ManagerInventoryScreen với các dữ liệu và phụ thuộc được truyền vào.
   const ManagerInventoryScreen({
     super.key,
     required this.auth,
     required this.expiring,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController auth;
   final bool expiring;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<ManagerInventoryScreen> createState() => _ManagerInventoryScreenState();
 }
 
+/// Trạng thái và vòng đời của widget ManagerInventoryScreen.
 class _ManagerInventoryScreenState extends State<ManagerInventoryScreen> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late final api = ManagerApi(widget.auth.api);
   late final owner = widget.auth.user!.id;
   final List<ManagerStockItem> items = [];
@@ -552,11 +596,15 @@ class _ManagerInventoryScreenState extends State<ManagerInventoryScreen> {
   int page = 0, pages = 0, total = 0;
   String? error;
   DateTime? asOf;
+
+  /// active: Kiểm tra đối tượng còn hoạt động và thuộc đúng phiên, tài khoản hiện tại.
   bool get active =>
       mounted &&
       widget.auth.stage == AuthStage.authenticated &&
       widget.auth.user?.id == owner &&
       widget.auth.user?.role == AppRole.manager;
+  // ==================== VÒNG ĐỜI ====================
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
@@ -564,6 +612,7 @@ class _ManagerInventoryScreenState extends State<ManagerInventoryScreen> {
     load(reset: true);
   }
 
+  /// sessionChanged: Đồng bộ state và dữ liệu riêng tư khi phiên người dùng thay đổi.
   void sessionChanged() {
     if (!active) {
       items.clear();
@@ -571,12 +620,14 @@ class _ManagerInventoryScreenState extends State<ManagerInventoryScreen> {
     }
   }
 
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     widget.auth.removeListener(sessionChanged);
     super.dispose();
   }
 
+  /// load: Tải dữ liệu của chức năng, quản lý trạng thái chờ và bỏ kết quả không còn phù hợp.
   Future<void> load({bool reset = false}) async {
     if (!active || loading) return;
     setState(() {
@@ -611,6 +662,8 @@ class _ManagerInventoryScreenState extends State<ManagerInventoryScreen> {
     }
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Dashboard, biểu đồ doanh thu và danh sách cảnh báo kho, hạn dùng.
   @override
   Widget build(BuildContext context) {
     if (!active) return const SizedBox.shrink();
@@ -666,10 +719,15 @@ class _ManagerInventoryScreenState extends State<ManagerInventoryScreen> {
   }
 }
 
+/// Thông tin thuốc hoặc lô trong danh sách cảnh báo kho.
 class _StockRow extends StatelessWidget {
+  /// Khởi tạo _StockRow với các dữ liệu và phụ thuộc được truyền vào.
   const _StockRow({required this.item, this.asOf});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final ManagerStockItem item;
   final DateTime? asOf;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Thông tin thuốc hoặc lô trong danh sách cảnh báo kho.
   @override
   Widget build(BuildContext context) {
     final remaining = item.expiry != null && asOf != null
@@ -800,6 +858,7 @@ class _StockRow extends StatelessWidget {
   }
 }
 
+/// _showDailyRevenue: Mở sheet giới hạn chiều cao để xem doanh thu từng ngày.
 void _showDailyRevenue(
   BuildContext context,
   ManagerRevenue data,
@@ -903,9 +962,14 @@ void _showDailyRevenue(
   );
 }
 
+/// Khung nhóm nội dung theo thiết kế của màn hình.
 class _Panel extends StatelessWidget {
+  /// Khởi tạo _Panel với các dữ liệu và phụ thuộc được truyền vào.
   const _Panel({required this.child});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final Widget child;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Khung nhóm nội dung theo thiết kế của màn hình.
   @override
   Widget build(BuildContext context) => Material(
     color: _c(context, ManagerDashboardColors.surface),
@@ -918,10 +982,15 @@ class _Panel extends StatelessWidget {
   );
 }
 
+/// Tiêu đề của một nhóm nội dung.
 class _Heading extends StatelessWidget {
+  /// Khởi tạo _Heading với các dữ liệu và phụ thuộc được truyền vào.
   const _Heading(this.text, {this.small = false});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String text;
   final bool small;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Tiêu đề của một nhóm nội dung.
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
@@ -937,9 +1006,14 @@ class _Heading extends StatelessWidget {
   );
 }
 
+/// Dòng chú thích, mô tả phụ.
 class _Caption extends StatelessWidget {
+  /// Khởi tạo _Caption với các dữ liệu và phụ thuộc được truyền vào.
   const _Caption(this.text);
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String text;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Dòng chú thích, mô tả phụ.
   @override
   Widget build(BuildContext context) => Text(
     text,
@@ -951,9 +1025,14 @@ class _Caption extends StatelessWidget {
   );
 }
 
+/// Trạng thái đang tải dữ liệu.
 class _Loading extends StatelessWidget {
+  /// Khởi tạo _Loading với các dữ liệu và phụ thuộc được truyền vào.
   const _Loading(this.text);
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String text;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Trạng thái đang tải dữ liệu.
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 16),
@@ -970,10 +1049,15 @@ class _Loading extends StatelessWidget {
   );
 }
 
+/// Thông báo lỗi và thao tác thử lại.
 class _Error extends StatelessWidget {
+  /// Khởi tạo _Error với các dữ liệu và phụ thuộc được truyền vào.
   const _Error(this.text, {required this.onRetry});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String text;
   final VoidCallback onRetry;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Thông báo lỗi và thao tác thử lại.
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,

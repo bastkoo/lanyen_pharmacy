@@ -1,3 +1,4 @@
+// customer_products_screen.dart — Giao diện danh sách thuốc, tìm kiếm và bộ lọc.
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -7,7 +8,10 @@ import 'customer_home_controller.dart';
 import 'customer_products_controller.dart';
 import 'customer_product_widgets.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Giao diện danh sách thuốc, tìm kiếm và bộ lọc; giữ nguyên các slot và chú thích màu hiện có.
 class CustomerProductsColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   CustomerProductsColors._();
   // Nền toàn trang kết quả tìm kiếm/danh mục.
   static const background = AppColors.background;
@@ -52,7 +56,9 @@ class CustomerProductsColors {
 }
 
 // Trang riêng cho kết quả tìm kiếm/danh mục; tên trên Appbar luôn lấy từ bộ lọc hiện tại.
+/// Thành phần CustomerProductsScreen dùng cho giao diện danh sách thuốc, tìm kiếm và bộ lọc.
 class CustomerProductsScreen extends StatefulWidget {
+  /// Khởi tạo CustomerProductsScreen với các dữ liệu và phụ thuộc được truyền vào.
   const CustomerProductsScreen({
     super.key,
     required this.home,
@@ -64,21 +70,28 @@ class CustomerProductsScreen extends StatefulWidget {
     this.initialQuery = '',
     this.initialCategory,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CustomerHomeController home;
   final String initialQuery;
   final CatalogCategory? initialCategory;
   final ValueChanged<CatalogProduct> onProduct;
   final VoidCallback onConsult, onHome, onCart;
   final ValueChanged<CatalogProduct>? onProductConsult;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<CustomerProductsScreen> createState() => _CustomerProductsScreenState();
 }
 
 // Đồng bộ Appbar/badge và nội dung theo hai controller, không giữ tên danh mục ban đầu làm tiêu đề.
+/// Trạng thái và vòng đời của widget CustomerProductsScreen.
 class _CustomerProductsScreenState extends State<CustomerProductsScreen> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late final CustomerProductsController controller;
   late final TextEditingController search;
   late final Listenable updates;
+  // ==================== VÒNG ĐỜI ====================
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
@@ -93,6 +106,7 @@ class _CustomerProductsScreenState extends State<CustomerProductsScreen> {
     controller.initialize();
   }
 
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     search.dispose();
@@ -100,11 +114,14 @@ class _CustomerProductsScreenState extends State<CustomerProductsScreen> {
     super.dispose();
   }
 
+  /// submit: Kiểm tra điều kiện rồi gửi thao tác người dùng xác nhận.
   void submit(String value) {
     FocusScope.of(context).unfocus();
     controller.updateSearch(value);
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Giao diện danh sách thuốc, tìm kiếm và bộ lọc.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: updates,
@@ -228,10 +245,15 @@ class _CustomerProductsScreenState extends State<CustomerProductsScreen> {
 }
 
 // Ô tìm kiếm bo tròn, có xóa nhanh; gửi cùng từ khóa tới API Mobile tìm trên nhiều trường.
+/// Ô tìm kiếm thuốc và thao tác gửi từ khóa.
 class _ProductsSearch extends StatelessWidget {
+  /// Khởi tạo _ProductsSearch với các dữ liệu và phụ thuộc được truyền vào.
   const _ProductsSearch({required this.search, required this.onSearch});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final TextEditingController search;
   final ValueChanged<String> onSearch;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Ô tìm kiếm thuốc và thao tác gửi từ khóa.
   @override
   Widget build(BuildContext context) =>
       ValueListenableBuilder<TextEditingValue>(
@@ -354,10 +376,15 @@ class _ProductsSearch extends StatelessWidget {
 }
 
 // Huy hiệu luôn đếm các sản phẩm riêng biệt; dấu ! biểu thị giỏ chưa đọc được thay vì giả số 0.
+/// Thành phần _CartAction dùng cho giao diện danh sách thuốc, tìm kiếm và bộ lọc.
 class _CartAction extends StatelessWidget {
+  /// Khởi tạo _CartAction với các dữ liệu và phụ thuộc được truyền vào.
   const _CartAction({required this.home, required this.onPressed});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CustomerHomeController home;
   final VoidCallback onPressed;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Giao diện danh sách thuốc, tìm kiếm và bộ lọc.
   @override
   Widget build(BuildContext context) {
     final failed = home.cartError != null;
@@ -397,9 +424,14 @@ class _CartAction extends StatelessWidget {
 }
 
 // Khối bộ lọc có nhãn rõ ràng và nút xóa đồng thời hai điều kiện.
+/// Vùng chứa các lựa chọn lọc thuốc.
 class _FilterPanel extends StatelessWidget {
+  /// Khởi tạo _FilterPanel với các dữ liệu và phụ thuộc được truyền vào.
   const _FilterPanel({required this.controller});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CustomerProductsController controller;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Vùng chứa các lựa chọn lọc thuốc.
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
@@ -466,6 +498,7 @@ class _FilterPanel extends StatelessWidget {
 }
 
 // Kiểu ô danh mục/kê đơn; màu nằm trong bảng ở đầu chính trang này.
+/// _field: Dựng trường chọn bộ lọc với nhãn và giá trị hiện tại.
 InputDecoration _field(BuildContext context, String label) => InputDecoration(
   labelText: label,
   filled: true,
@@ -487,9 +520,14 @@ InputDecoration _field(BuildContext context, String label) => InputDecoration(
 );
 
 // Hai bộ lọc lấy danh mục từ API và phân loại kê đơn theo đúng ke_don=true/false.
+/// Các điều khiển lọc danh mục và thuốc kê đơn.
 class _ProductFilters extends StatelessWidget {
+  /// Khởi tạo _ProductFilters với các dữ liệu và phụ thuộc được truyền vào.
   const _ProductFilters({required this.controller});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CustomerProductsController controller;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Các điều khiển lọc danh mục và thuốc kê đơn.
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -584,7 +622,9 @@ class _ProductFilters extends StatelessWidget {
 }
 
 // Hai sản phẩm mỗi hàng; một cột khi phóng lớn chữ để giữ đủ giá và đơn vị.
+/// Danh sách thẻ thuốc theo dạng lưới thích ứng chiều rộng.
 class _ProductGrid extends StatelessWidget {
+  /// Khởi tạo _ProductGrid với các dữ liệu và phụ thuộc được truyền vào.
   const _ProductGrid({
     required this.home,
     required this.items,
@@ -592,11 +632,14 @@ class _ProductGrid extends StatelessWidget {
     required this.onConsult,
     this.onProductConsult,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CustomerHomeController home;
   final List<CatalogProduct> items;
   final ValueChanged<CatalogProduct> onProduct;
   final VoidCallback onConsult;
   final ValueChanged<CatalogProduct>? onProductConsult;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Danh sách thẻ thuốc theo dạng lưới thích ứng chiều rộng.
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {

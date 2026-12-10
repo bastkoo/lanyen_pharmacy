@@ -1,4 +1,6 @@
-"""Short-lived OTP state in Redis; all security counters are atomic."""
+"""Quản lý OTP và bằng chứng xác minh ngắn hạn bằng Redis với bộ đếm bảo mật nguyên tử.
+
+Short-lived OTP state in Redis; all security counters are atomic."""
 import hashlib
 import hmac
 import re
@@ -9,11 +11,14 @@ from redis import Redis, RedisError
 
 
 class AuthError(Exception):
+    """Lỗi nghiệp vụ mang mã lỗi và trạng thái HTTP để trả về an toàn."""
     def __init__(self, code, status):
+        """Khởi tạo lỗi với mã nghiệp vụ và trạng thái HTTP để tầng gọi xử lý."""
         self.code, self.status = code, status
 
 
 def normalize_phone(value):
+    """Chuẩn hóa số điện thoại Việt Nam và từ chối định dạng không hợp lệ."""
     phone = re.sub(r"[\s().-]", "", value.strip())
     if re.fullmatch(r"0[35789][0-9]{8}", phone):
         phone = "+84" + phone[1:]
@@ -23,20 +28,24 @@ def normalize_phone(value):
 
 
 def digest(value):
+    """Tạo giá trị băm để không lưu trực tiếp mã xác minh."""
     return hmac.new(current_app.config["SECRET_KEY"].encode(), value.encode(), hashlib.sha256).hexdigest()
 
 
 def store():
+    """Lấy kết nối lưu trữ Redis cho OTP và phiên xác minh."""
     return current_app.extensions["otp_redis"]
 
 
 def init_app(app):
+    """Khởi tạo các thành phần OTP theo cấu hình Flask."""
     app.extensions["otp_redis"] = Redis.from_url(
         app.config["REDIS_URL"], decode_responses=True,
         socket_connect_timeout=2, socket_timeout=2)
 
 
 def evaluate(script, keys, args):
+    """Thực thi thao tác Redis dùng cho kiểm tra OTP và giới hạn yêu cầu."""
     try:
         return store().eval(script, len(keys), *keys, *args)
     except RedisError:
@@ -51,6 +60,7 @@ return n <= tonumber(ARGV[1]) and 1 or 0
 
 
 def rate_limit(kind, identity, maximum, seconds=3600):
+    """Áp giới hạn tần suất yêu cầu OTP theo các khóa kiểm soát."""
     if not evaluate(LIMIT, ["lanyen:limit:" + kind + ":" + digest(identity)], [maximum, seconds]):
         raise AuthError("RATE_LIMITED", 429)
 
@@ -82,6 +92,7 @@ return value
 
 
 def request_otp(phone, ip):
+    """Tạo OTP trong chế độ phát triển được bật; áp giới hạn IP, số điện thoại, thời gian chờ và thời hạn mã."""
     config = current_app.config
     if config["APP_ENV"] != "development" or not config["OTP_DEV_ENABLED"]:
         raise AuthError("AUTH_UNAVAILABLE", 503)
@@ -98,6 +109,7 @@ def request_otp(phone, ip):
 
 
 def verify_otp(phone, code, ip, binding):
+    """Kiểm tra OTP nguyên tử trong Redis, giới hạn số lần thử và cấp bằng chứng xác minh dùng một lần."""
     rate_limit("verify-ip", ip, 60, 300)
     rate_limit("verify-phone", phone, 20, 300)
     proof = secrets.token_urlsafe(32)
@@ -110,6 +122,7 @@ def verify_otp(phone, code, ip, binding):
 
 
 def consume_proof(proof, binding):
+    """Tiêu thụ bằng chứng xác minh OTP một lần trước khi đăng nhập hoặc đăng ký."""
     value = evaluate(CONSUME, ["lanyen:proof:" + digest(proof)], [])
     if not value or not value.startswith(binding + ":"):
         raise AuthError("VERIFICATION_EXPIRED", 401)

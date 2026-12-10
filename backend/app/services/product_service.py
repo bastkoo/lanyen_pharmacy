@@ -1,3 +1,4 @@
+"""Thực hiện nghiệp vụ và phối hợp các thành phần liên quan cho thuốc."""
 from functools import wraps
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -12,14 +13,18 @@ from app.utils.image_validator import ImageError
 
 
 class ProductError(Exception):
+    """Lỗi nghiệp vụ mang mã lỗi và trạng thái HTTP để trả về an toàn."""
     def __init__(self, code, status):
+        """Khởi tạo lỗi với mã nghiệp vụ và trạng thái HTTP để tầng gọi xử lý."""
         self.code = code
         self.status = status
 
 
 def database_operation(view):
+    """Bọc thao tác dữ liệu để rollback và chuyển lỗi cơ sở dữ liệu an toàn."""
     @wraps(view)
     def wrapped(*args, **kwargs):
+        """Thực thi hàm được bọc trong các bước kiểm tra và xử lý lỗi của database_operation."""
         try:
             return view(*args, **kwargs)
         except ProductError:
@@ -41,6 +46,7 @@ def database_operation(view):
 
 
 def require_product(product_id, for_update=False):
+    """Tìm thuốc và báo lỗi khi mã thuốc không tồn tại."""
     product = products.find_by_id(product_id, for_update=for_update)
     if product is None:
         raise ProductError('PRODUCT_NOT_FOUND', 404)
@@ -48,12 +54,14 @@ def require_product(product_id, for_update=False):
 
 
 def require_category(category_id):
+    """Tìm danh mục thuốc và báo lỗi nếu không tồn tại."""
     if categories.find_by_id(category_id) is None:
         raise ProductError('CATEGORY_NOT_FOUND', 404)
 
 
 @database_operation
 def list_products(filters):
+    """Lấy danh sách thuốc theo bộ lọc hoặc phân trang được cung cấp."""
     items, total = products.list_products(**filters)
     page, per_page = filters['page'], filters['per_page']
     return {'items': ProductSchema(many=True).dump(items), 'page': page,
@@ -62,6 +70,7 @@ def list_products(filters):
 
 @database_operation
 def list_public_products(filters, *, extended_search=False):
+    """Lấy danh sách thuốc công khai cùng dữ liệu hiển thị."""
     if 'category_id' in filters:
         require_category(filters['category_id'])
     options = dict(filters, sort_by='TenThuoc')
@@ -74,6 +83,7 @@ def list_public_products(filters, *, extended_search=False):
 
 
 def serialize_public_products(items, unit_records=None, stock_totals=None):
+    """Đóng gói thuốc công khai cùng đơn vị bán và thông tin liên quan."""
     serialized = PublicProductSchema(many=True).dump(items)
     grouped = {item['MaThuoc']: [] for item in serialized}
     from app.services.inventory_service import usable_stock
@@ -90,6 +100,7 @@ def serialize_public_products(items, unit_records=None, stock_totals=None):
 
 @database_operation
 def get_public_product(product_id, promotion_id=None):
+    """Trả chi tiết thuốc được phép hiển thị công khai."""
     from app.repositories import chuong_trinh_khuyen_mai_repository as promotions
     from app.repositories import chi_tiet_khuyen_mai_repository as offers
     from app.services.inventory_service import current_date, usable_stock
@@ -124,11 +135,13 @@ def get_public_product(product_id, promotion_id=None):
 
 @database_operation
 def get_product(product_id):
+    """Kiểm tra bản ghi và trả chi tiết thuốc."""
     return ProductSchema().dump(require_product(product_id))
 
 
 @database_operation
 def create_product(data):
+    """Kiểm tra điều kiện nghiệp vụ, tạo và lưu thuốc."""
     require_category(data['MaLoaiThuoc'])
     validate_product_image_url(data['HinhAnh'])
     result = ProductSchema().dump(products.create(data))
@@ -138,6 +151,7 @@ def create_product(data):
 
 @database_operation
 def update_product(product_id, data):
+    """Kiểm tra bản ghi cùng dữ liệu thay đổi rồi lưu thuốc."""
     product = require_product(product_id, for_update=True)
     require_category(data['MaLoaiThuoc'])
     if data['HinhAnh'] != product.HinhAnh:
@@ -149,6 +163,7 @@ def update_product(product_id, data):
 
 @database_operation
 def delete_product(product_id):
+    """Kiểm tra điều kiện được phép trước khi xóa thuốc."""
     require_product(product_id, for_update=True)
     if products.has_references(product_id):
         raise ProductError('PRODUCT_IN_USE', 409)

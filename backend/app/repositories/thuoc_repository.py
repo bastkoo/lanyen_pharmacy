@@ -1,3 +1,4 @@
+"""Đóng gói truy vấn và thao tác lưu trữ cho thuốc."""
 from sqlalchemy import case, delete, func, or_, select
 
 from app.extensions import db
@@ -16,6 +17,7 @@ REFERENCE_MODELS = (ChiTietDonHang, ChiTietKhuyenMai, DonViGiaThuoc, GioThuoc, L
 
 
 def find_by_id(product_id, for_update=False):
+    """Tìm bản ghi theo mã, áp dụng khóa nếu tham số yêu cầu."""
     query = select(Thuoc).where(Thuoc.MaThuoc == product_id)
     if for_update:
         query = query.with_for_update()
@@ -23,7 +25,7 @@ def find_by_id(product_id, for_update=False):
 
 
 def search_ai_context(terms, today):
-    """Only recommend products with enough unexpired stock for a sales unit."""
+    """Tìm thuốc làm ngữ cảnh AI, chỉ chọn thuốc có lô còn hạn đủ tồn cho một đơn vị bán."""
     if not terms:
         return []
     names = [Thuoc.TenThuoc.icontains(term, autoescape=True) for term in terms]
@@ -42,6 +44,7 @@ def search_ai_context(terms, today):
 
 def list_products(search='', category_id=None, phan_loai=None, page=1, per_page=20,
                   sort_by='MaThuoc', sort_order='asc', ke_don=None, extended_search=False):
+    """Lấy danh sách thuốc theo bộ lọc hoặc phân trang được cung cấp."""
     query = select(Thuoc)
     if search:
         columns = [Thuoc.TenThuoc, Thuoc.MaDuoc, Thuoc.MaVach, Thuoc.SoDangKy]
@@ -70,6 +73,7 @@ def list_products(search='', category_id=None, phan_loai=None, page=1, per_page=
 
 
 def create(data):
+    """Tạo dữ liệu thuốc. Thao tác qua phiên SQLAlchemy hiện tại."""
     product = Thuoc(**data)
     db.session.add(product)
     db.session.flush()
@@ -77,6 +81,7 @@ def create(data):
 
 
 def update(product, data):
+    """Cập nhật dữ liệu thuốc. Thao tác qua phiên SQLAlchemy hiện tại."""
     for key, value in data.items():
         setattr(product, key, value)
     db.session.flush()
@@ -84,6 +89,7 @@ def update(product, data):
 
 
 def has_references(product_id):
+    """Kiểm tra bản ghi có được dữ liệu khác tham chiếu trước khi xóa."""
     return db.session.execute(select(or_(*(
         select(model.MaThuoc).where(model.MaThuoc == product_id).exists()
         for model in REFERENCE_MODELS)))).scalar_one()
@@ -91,12 +97,15 @@ def has_references(product_id):
 
 def remove(product_id):
     # Delete only the parent row; rely on existing FK restrictions, never cascade.
+    """Xóa bản ghi thuốc. Thao tác qua phiên SQLAlchemy hiện tại."""
     db.session.execute(delete(Thuoc).where(Thuoc.MaThuoc == product_id))
 
 
 def commit():
+    """Xác nhận các thay đổi đang chờ trong phiên cơ sở dữ liệu."""
     db.session.commit()
 
 
 def rollback():
+    """Hủy các thay đổi chưa xác nhận của phiên cơ sở dữ liệu."""
     db.session.rollback()

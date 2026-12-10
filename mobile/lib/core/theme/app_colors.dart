@@ -1,6 +1,9 @@
+// app_colors.dart — Bảng màu dùng chung và cách ánh xạ sang Theme sáng, tối.
 import 'package:flutter/material.dart';
 
 // BẢNG MÀU DÙNG CHUNG — Green 1.0 và màu chức năng đã có của Website.
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Bảng màu dùng chung và cách ánh xạ sang Theme sáng, tối; giữ nguyên các slot và chú thích màu hiện có.
 abstract final class AppColors {
   // Nền tối trung tính pha xanh, giữ nhận diện Lan Yến.
   static const darkBackground = Color(0xFF101A16);
@@ -28,6 +31,7 @@ abstract final class AppColors {
   static const darkErrorBackground = Color(0xFF43272C);
 
   // Appbar dùng bề mặt trung tính, chữ xanh nhận diện theo độ sáng hiện tại.
+  /// resolveHeader: Ánh xạ màu AppBar theo Theme hiện hành, giữ màu nhận diện đã định nghĩa.
   static Color resolveHeader(BuildContext context, Color color) {
     if (Theme.of(context).brightness != Brightness.dark) return color;
     if (color == appBarBackground) return darkSurface;
@@ -37,6 +41,7 @@ abstract final class AppColors {
 
   // Ánh xạ slot màu hiện có theo Theme, kể cả alpha của viền/overlay.
   // Không đổi ảnh sản phẩm, logo hay ảnh dược sĩ.
+  /// resolve: Ánh xạ slot màu sang Theme tối và giữ đúng alpha của màu gốc.
   static Color resolve(BuildContext context, Color color) {
     if (Theme.of(context).brightness != Brightness.dark) return color;
     final opaque = color.withValues(alpha: 1).toARGB32();

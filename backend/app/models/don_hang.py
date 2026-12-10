@@ -1,9 +1,11 @@
+"""Ánh xạ mô hình SQLAlchemy với dữ liệu cho đơn hàng."""
 
 from app.extensions import db
 from sqlalchemy.dialects.postgresql import JSONB
 
 
 class DonHang(db.Model):
+    """Mô hình dữ liệu đơn hàng; giữ ánh xạ cột và quan hệ theo schema hiện có."""
     __tablename__ = "DonHang"
 
     # Khóa chính

@@ -1,3 +1,4 @@
+"""Thực hiện nghiệp vụ và phối hợp các thành phần liên quan cho đơn hàng."""
 import re
 import secrets
 from datetime import datetime, timedelta, timezone
@@ -22,6 +23,7 @@ from app.services.points_service import redemption, earned_points
 
 
 def payment_config():
+    """Đọc và kiểm tra cấu hình thanh toán sử dụng trong nghiệp vụ đơn hàng."""
     config = current_app.config
     if not all(config.get(key) for key in ('SEPAY_BANK', 'SEPAY_ACCOUNT_NUMBER', 'SEPAY_WEBHOOK_API_KEY')):
         raise AuthError('PAYMENT_NOT_CONFIGURED', 503)
@@ -29,6 +31,7 @@ def payment_config():
 
 
 def serialize(order, legacy_payment=True):
+    """Chuyển dữ liệu nội bộ sang cấu trúc trả về cho phía gọi."""
     result = {key: str(getattr(order, key)) for key in
               ('MaDonHang', 'TongTien', 'TienGiamGia', 'TongThanhToan')}
     result.update({key: getattr(order, key) for key in
@@ -53,6 +56,9 @@ def serialize(order, legacy_payment=True):
 @operation
 def create(user, data, reorder_id=None, *, counter=None, entries=None, offer_id=None, mobile_request=None):
     # Serialize checkout with cart mutations and other orders for this account.
+    """Tạo đơn trong giao dịch có khóa: kiểm tra thuốc, giá, xu, khuyến mãi và trừ tồn; lưu phân bổ để hoàn trả.
+
+    Với Mobile, đối chiếu mã yêu cầu và nội dung đã lưu để không tạo đơn trùng."""
     if carts.lock_user(user.MaNguoiDung) is None:
         raise AuthError('UNAUTHENTICATED', 401)
     if mobile_request is not None:
@@ -178,6 +184,7 @@ def create(user, data, reorder_id=None, *, counter=None, entries=None, offer_id=
 
 @operation
 def cancel(user_id, order_id, *, expired_before=None, employee_id=None, allowed_states=(0, 1)):
+    """Kiểm tra chủ đơn và trạng thái, hoàn tồn kho, hạn mức khuyến mãi và xu theo phân bổ đã lưu rồi hủy đơn."""
     if not 0 < order_id <= 9223372036854775807:
         raise AuthError('ORDER_NOT_FOUND', 404)
     if carts.lock_user(user_id) is None:
@@ -221,6 +228,7 @@ def cancel(user_id, order_id, *, expired_before=None, employee_id=None, allowed_
 
 
 def valid_return_data(data):
+    """Kiểm tra cấu trúc dữ liệu hoàn trả đã lưu: phiên bản, xu, phân bổ lô và hạn mức khuyến mãi."""
     if (not isinstance(data, dict) or data.get('version') != 1
             or type(data.get('points')) is not int or not 0 <= data['points'] <= 2147483647):
         return False
@@ -250,6 +258,7 @@ def valid_return_data(data):
 
 @operation
 def read(user_id, order_id):
+    """Đọc dữ liệu đơn hàng."""
     if order_id > 9223372036854775807:
         raise AuthError('ORDER_NOT_FOUND', 404)
     order = orders.find(order_id)
@@ -260,6 +269,7 @@ def read(user_id, order_id):
 
 @operation
 def read_detail(user_id, order_id, *, include_barcode=False, mobile=False):
+    """Lấy chi tiết đơn hàng thuộc người dùng được phép truy cập."""
     if not 0 < order_id <= 9223372036854775807:
         raise AuthError('ORDER_NOT_FOUND', 404)
     order = orders.find(order_id)
@@ -289,6 +299,7 @@ def read_detail(user_id, order_id, *, include_barcode=False, mobile=False):
 
 
 def serialize_item(detail, product, unit, *, include_barcode=False):
+    """Chuyển một dòng thuốc trong đơn sang dữ liệu chi tiết hiển thị."""
     result = dict(
         MaChiTiet=str(detail.MaChiTiet), MaThuoc=detail.MaThuoc, MaDonGia=detail.MaDonGia,
         SoLuong=detail.SoLuong, DonGia=str(detail.DonGia), ThanhTien=str(detail.SoLuong * detail.DonGia),
@@ -302,6 +313,7 @@ def serialize_item(detail, product, unit, *, include_barcode=False):
 
 @operation
 def list_owned(user_id, status, page, per_page):
+    """Lấy các bản ghi thuộc người dùng theo điều kiện truy vấn."""
     items, total, processing_count, lines = orders.list_owned(user_id, ORDER_FILTERS[status], page, per_page)
     result = []
     for order in items:
@@ -323,6 +335,7 @@ def list_owned(user_id, status, page, per_page):
 
 
 def reorder_lines(user_id, order_id, lock=False, *, mobile=False):
+    """Chuẩn hóa các dòng thuốc được chọn khi mua lại đơn cũ."""
     if not 0 < order_id <= 9223372036854775807:
         raise AuthError('ORDER_NOT_FOUND', 404)
     order = orders.find(order_id, lock=True) if lock else orders.find(order_id)
@@ -338,6 +351,7 @@ def reorder_lines(user_id, order_id, lock=False, *, mobile=False):
 
 @operation
 def reorder_quote(user_id, order_id, selected_ids, lock=False, *, mobile=False):
+    """Tính trước giá trị đơn mua lại theo giá và tồn kho hiện tại."""
     lines = reorder_lines(user_id, order_id, lock=lock, **({'mobile': True} if mobile else {}))
     selected = set(selected_ids)
     if not selected or not selected.issubset({str(detail.MaChiTiet) for detail, _, _ in lines}):
@@ -370,6 +384,7 @@ def reorder_quote(user_id, order_id, selected_ids, lock=False, *, mobile=False):
 
 @operation
 def reorder_options(user_id, order_id, *, mobile=False):
+    """Lấy các dòng thuốc còn có thể chọn mua lại từ đơn cũ."""
     lines = reorder_lines(user_id, order_id, **({'mobile': True} if mobile else {}))
     stock = usable_stock(list({detail.MaThuoc for detail, _, _ in lines})) if lines else {}
     result = []
@@ -390,6 +405,7 @@ def reorder_options(user_id, order_id, *, mobile=False):
 def reorder(user_id, order_id, selected_ids, *, mobile=False):
     # One transaction for all selected lines, using saved quantities, never
     # accepting client prices/quantities or granting access to another owner.
+    """Thêm lại các thuốc của đơn cũ theo lựa chọn hợp lệ."""
     if carts.lock_user(user_id) is None:
         raise AuthError('UNAUTHENTICATED', 401)
     lines = reorder_lines(user_id, order_id, lock=True, **({'mobile': True} if mobile else {}))
@@ -429,6 +445,7 @@ def reorder(user_id, order_id, selected_ids, *, mobile=False):
 
 @operation
 def webhook(authorization, data):
+    """Tiếp nhận thông báo thanh toán và chuyển sang xử lý nghiệp vụ đơn hàng."""
     config = payment_config()
     expected = 'Apikey ' + config['SEPAY_WEBHOOK_API_KEY']
     if not secrets.compare_digest(expected.encode(), authorization.encode()):

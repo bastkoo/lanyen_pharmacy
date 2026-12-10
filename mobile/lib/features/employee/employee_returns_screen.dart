@@ -1,3 +1,4 @@
+// employee_returns_screen.dart — Danh sách đơn, chi tiết trả từng món hoặc trả toàn bộ và lịch sử.
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -9,7 +10,10 @@ import '../auth/auth_controller.dart';
 import 'employee_orders_controller.dart';
 import 'employee_returns_controller.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Danh sách đơn, chi tiết trả từng món hoặc trả toàn bộ và lịch sử; giữ nguyên các slot và chú thích màu hiện có.
 class EmployeeReturnsColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   EmployeeReturnsColors._();
   // Nền trang làm việc.
   static const background = AppColors.background;
@@ -99,10 +103,12 @@ class EmployeeReturnsColors {
   static const Color? orderTapOverlay = null;
 }
 
+/// _color: Ánh xạ slot màu màn hình theo Theme hiện tại.
 Color _color(BuildContext context, Color value) =>
     AppColors.resolve(context, value);
 
 // Giữ vùng đọc gọn trên tablet, vẫn đủ khoảng thở trên điện thoại.
+/// _pagePadding: Tính khoảng đệm trang theo chiều rộng màn hình.
 EdgeInsets _pagePadding(BuildContext context) {
   final horizontal = ((MediaQuery.sizeOf(context).width - 760) / 2).clamp(
     24.0,
@@ -112,16 +118,25 @@ EdgeInsets _pagePadding(BuildContext context) {
 }
 
 // Danh sách đổi trả có controller riêng để không làm đổi bộ lọc Xử lý đơn.
+/// Thành phần EmployeeReturnsScreen dùng cho danh sách đơn, chi tiết trả từng món hoặc trả toàn bộ và lịch sử.
 class EmployeeReturnsScreen extends StatefulWidget {
+  /// Khởi tạo EmployeeReturnsScreen với các dữ liệu và phụ thuộc được truyền vào.
   const EmployeeReturnsScreen({super.key, required this.auth});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController auth;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<EmployeeReturnsScreen> createState() => _EmployeeReturnsScreenState();
 }
 
+/// Trạng thái và vòng đời của widget EmployeeReturnsScreen.
 class _EmployeeReturnsScreenState extends State<EmployeeReturnsScreen> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late final EmployeeOrdersController controller;
   final query = TextEditingController();
+  // ==================== VÒNG ĐỜI ====================
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
@@ -129,6 +144,7 @@ class _EmployeeReturnsScreenState extends State<EmployeeReturnsScreen> {
     controller.load(reset: true);
   }
 
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     query.dispose();
@@ -136,6 +152,7 @@ class _EmployeeReturnsScreenState extends State<EmployeeReturnsScreen> {
     super.dispose();
   }
 
+  /// open: Mở trang, sheet hoặc liên kết của đối tượng được chọn.
   Future<void> open(EmployeeOrderPreview order) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -146,6 +163,8 @@ class _EmployeeReturnsScreenState extends State<EmployeeReturnsScreen> {
     if (mounted) controller.load(reset: true);
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Danh sách đơn, chi tiết trả từng món hoặc trả toàn bộ và lịch sử.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
@@ -265,10 +284,15 @@ class _EmployeeReturnsScreenState extends State<EmployeeReturnsScreen> {
 }
 
 // Hai trạng thái luôn chiếm hai nửa bằng nhau và giữ trên vùng cuộn.
+/// Hai bộ lọc đơn đã giao và đã đổi trả.
 class _ReturnFilters extends StatelessWidget {
+  /// Khởi tạo _ReturnFilters với các dữ liệu và phụ thuộc được truyền vào.
   const _ReturnFilters({required this.status, required this.onFilter});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String status;
   final ValueChanged<String> onFilter;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Hai bộ lọc đơn đã giao và đã đổi trả.
   @override
   Widget build(BuildContext context) => IntrinsicHeight(
     child: Row(
@@ -327,10 +351,15 @@ class _ReturnFilters extends StatelessWidget {
   );
 }
 
+/// Thẻ đơn trong danh sách tiếp nhận đổi trả.
 class _OrderTile extends StatelessWidget {
+  /// Khởi tạo _OrderTile với các dữ liệu và phụ thuộc được truyền vào.
   const _OrderTile({required this.order, required this.onOpen});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final EmployeeOrderPreview order;
   final VoidCallback onOpen;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Thẻ đơn trong danh sách tiếp nhận đổi trả.
   @override
   Widget build(BuildContext context) => _Surface(
     onTap: onOpen,
@@ -403,34 +432,45 @@ class _OrderTile extends StatelessWidget {
   );
 }
 
+/// Thành phần EmployeeReturnDetailScreen dùng cho danh sách đơn, chi tiết trả từng món hoặc trả toàn bộ và lịch sử.
 class EmployeeReturnDetailScreen extends StatefulWidget {
+  /// Khởi tạo EmployeeReturnDetailScreen với các dữ liệu và phụ thuộc được truyền vào.
   const EmployeeReturnDetailScreen({
     super.key,
     required this.auth,
     required this.id,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController auth;
   final String id;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<EmployeeReturnDetailScreen> createState() =>
       _EmployeeReturnDetailScreenState();
 }
 
+/// Trạng thái và vòng đời của widget EmployeeReturnDetailScreen.
 class _EmployeeReturnDetailScreenState
     extends State<EmployeeReturnDetailScreen> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late final EmployeeReturnController controller;
+  // ==================== VÒNG ĐỜI ====================
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
     controller = EmployeeReturnController(widget.auth, widget.id)..load();
   }
 
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     controller.dispose();
     super.dispose();
   }
 
+  /// choose: Mở lựa chọn ảnh hoặc dữ liệu tương ứng với chức năng hiện tại.
   Future<void> choose(EmployeeReturnLine line) async {
     final quantity = await showModalBottomSheet<int>(
       context: context,
@@ -441,6 +481,7 @@ class _EmployeeReturnDetailScreenState
     if (quantity != null && mounted) await controller.submit(line, quantity);
   }
 
+  /// returnAll: Mở bước xác nhận và xử lý trả toàn bộ số lượng còn được trả.
   Future<void> returnAll() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -512,6 +553,8 @@ class _EmployeeReturnDetailScreenState
     }
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Danh sách đơn, chi tiết trả từng món hoặc trả toàn bộ và lịch sử.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
@@ -623,9 +666,14 @@ class _EmployeeReturnDetailScreenState
 }
 
 // Tóm tắt đơn trong một khối: trạng thái, người mua và giá trị gốc.
+/// Tóm tắt đơn và thông tin liên quan đến đổi trả.
 class _ReturnSummary extends StatelessWidget {
+  /// Khởi tạo _ReturnSummary với các dữ liệu và phụ thuộc được truyền vào.
   const _ReturnSummary({required this.data});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final EmployeeReturnDetail data;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Tóm tắt đơn và thông tin liên quan đến đổi trả.
   @override
   Widget build(BuildContext context) => _Surface(
     child: Column(
@@ -677,16 +725,21 @@ class _ReturnSummary extends StatelessWidget {
   );
 }
 
+/// Dòng thuốc với số lượng mua, đã trả và còn được trả.
 class _ReturnLineTile extends StatelessWidget {
+  /// Khởi tạo _ReturnLineTile với các dữ liệu và phụ thuộc được truyền vào.
   const _ReturnLineTile({
     required this.line,
     required this.verified,
     required this.enabled,
     required this.onChoose,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final EmployeeReturnLine line;
   final bool verified, enabled;
   final VoidCallback onChoose;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Dòng thuốc với số lượng mua, đã trả và còn được trả.
   @override
   Widget build(BuildContext context) => _Surface(
     child: Column(
@@ -761,22 +814,33 @@ class _ReturnLineTile extends StatelessWidget {
 }
 
 // Bottom sheet cuộn được, giữ nhãn và thông tin tiền khi bàn phím/chữ lớn xuất hiện.
+/// Sheet chọn số lượng và xác nhận trả thuốc.
 class _ReturnQuantitySheet extends StatefulWidget {
+  /// Khởi tạo _ReturnQuantitySheet với các dữ liệu và phụ thuộc được truyền vào.
   const _ReturnQuantitySheet({required this.line});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final EmployeeReturnLine line;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<_ReturnQuantitySheet> createState() => _ReturnQuantitySheetState();
 }
 
+/// Trạng thái và vòng đời của widget ReturnQuantitySheet.
 class _ReturnQuantitySheetState extends State<_ReturnQuantitySheet> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final input = TextEditingController(text: '1');
   int? quantity = 1;
+  // ==================== VÒNG ĐỜI ====================
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     input.dispose();
     super.dispose();
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Danh sách đơn, chi tiết trả từng món hoặc trả toàn bộ và lịch sử.
   @override
   Widget build(BuildContext context) {
     final valid =
@@ -846,10 +910,15 @@ class _ReturnQuantitySheetState extends State<_ReturnQuantitySheet> {
   }
 }
 
+/// Một biên nhận trong lịch sử đổi trả.
 class _HistoryEntry extends StatelessWidget {
+  /// Khởi tạo _HistoryEntry với các dữ liệu và phụ thuộc được truyền vào.
   const _HistoryEntry({required this.receipt, required this.data});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final EmployeeReturnReceipt receipt;
   final EmployeeReturnDetail data;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Một biên nhận trong lịch sử đổi trả.
   @override
   Widget build(BuildContext context) {
     final matches = data.lines.where(
@@ -861,6 +930,8 @@ class _HistoryEntry extends StatelessWidget {
     final time = receipt.at!.isUtc
         ? receipt.at!.add(const Duration(hours: 7))
         : receipt.at!;
+
+    /// two: Định dạng số với hai chữ số, thêm 0 ở đầu khi cần.
     String two(int value) => value.toString().padLeft(2, '0');
     return Padding(
       padding: const EdgeInsets.only(top: 16),
@@ -926,10 +997,15 @@ class _HistoryEntry extends StatelessWidget {
 }
 
 // Ảnh có nguồn từ API; ảnh lỗi hoặc thiếu có trạng thái thay thế rõ ràng.
+/// Khung ảnh thuốc với trạng thái tải và ảnh lỗi.
 class _ProductImage extends StatelessWidget {
+  /// Khởi tạo _ProductImage với các dữ liệu và phụ thuộc được truyền vào.
   const _ProductImage({required this.item, this.size = 88});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final OrderLine item;
   final double size;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Khung ảnh thuốc với trạng thái tải và ảnh lỗi.
   @override
   Widget build(BuildContext context) {
     final uri = Uri.tryParse(item.image);
@@ -984,9 +1060,14 @@ class _ProductImage extends StatelessWidget {
   }
 }
 
+/// Tên thuốc và đơn vị bán của món đang xem.
 class _ProductIdentity extends StatelessWidget {
+  /// Khởi tạo _ProductIdentity với các dữ liệu và phụ thuộc được truyền vào.
   const _ProductIdentity({required this.item});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final OrderLine item;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Tên thuốc và đơn vị bán của món đang xem.
   @override
   Widget build(BuildContext context) {
     final description = Column(
@@ -1030,16 +1111,21 @@ class _ProductIdentity extends StatelessWidget {
   }
 }
 
+/// Ô thống kê số lượng mua, trả hoặc còn lại.
 class _QuantityStat extends StatelessWidget {
+  /// Khởi tạo _QuantityStat với các dữ liệu và phụ thuộc được truyền vào.
   const _QuantityStat({
     required this.label,
     required this.value,
     required this.background,
     required this.foreground,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String label;
   final int value;
   final Color background, foreground;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Ô thống kê số lượng mua, trả hoặc còn lại.
   @override
   Widget build(BuildContext context) => Container(
     constraints: const BoxConstraints(minWidth: 72),
@@ -1074,9 +1160,14 @@ class _QuantityStat extends StatelessWidget {
   );
 }
 
+/// Nhãn màu phân biệt trạng thái đơn hàng.
 class _OrderStatus extends StatelessWidget {
+  /// Khởi tạo _OrderStatus với các dữ liệu và phụ thuộc được truyền vào.
   const _OrderStatus({required this.order});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final EmployeeOrderPreview order;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Nhãn màu phân biệt trạng thái đơn hàng.
   @override
   Widget build(BuildContext context) {
     final returned = order.status == 5;
@@ -1122,15 +1213,20 @@ class _OrderStatus extends StatelessWidget {
   }
 }
 
+/// Thông tin phụ như khách hàng hoặc thời gian của đơn.
 class _Metadata extends StatelessWidget {
+  /// Khởi tạo _Metadata với các dữ liệu và phụ thuộc được truyền vào.
   const _Metadata({
     required this.icon,
     required this.text,
     this.prominent = false,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final IconData icon;
   final String text;
   final bool prominent;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Thông tin phụ như khách hàng hoặc thời gian của đơn.
   @override
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1164,14 +1260,19 @@ class _Metadata extends StatelessWidget {
   );
 }
 
+/// Biểu tượng trong thẻ đơn hoặc nhóm thông tin.
 class _TileIcon extends StatelessWidget {
+  /// Khởi tạo _TileIcon với các dữ liệu và phụ thuộc được truyền vào.
   const _TileIcon({
     required this.icon,
     required this.background,
     required this.foreground,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final IconData icon;
   final Color background, foreground;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Biểu tượng trong thẻ đơn hoặc nhóm thông tin.
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
@@ -1183,11 +1284,16 @@ class _TileIcon extends StatelessWidget {
   );
 }
 
+/// Bề mặt nhóm thông tin theo màu hiện có.
 class _Surface extends StatelessWidget {
+  /// Khởi tạo _Surface với các dữ liệu và phụ thuộc được truyền vào.
   const _Surface({required this.child, this.onTap, this.semanticLabel});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final Widget child;
   final VoidCallback? onTap;
   final String? semanticLabel;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Bề mặt nhóm thông tin theo màu hiện có.
   @override
   Widget build(BuildContext context) {
     final content = Padding(padding: const EdgeInsets.all(20), child: child);
@@ -1213,10 +1319,15 @@ class _Surface extends StatelessWidget {
   }
 }
 
+/// Tiêu đề của một nhóm nội dung.
 class _Heading extends StatelessWidget {
+  /// Khởi tạo _Heading với các dữ liệu và phụ thuộc được truyền vào.
   const _Heading(this.text, {this.small = false});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String text;
   final bool small;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Tiêu đề của một nhóm nội dung.
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
@@ -1232,9 +1343,14 @@ class _Heading extends StatelessWidget {
   );
 }
 
+/// Dòng chú thích, mô tả phụ.
 class _Caption extends StatelessWidget {
+  /// Khởi tạo _Caption với các dữ liệu và phụ thuộc được truyền vào.
   const _Caption(this.text);
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String text;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Dòng chú thích, mô tả phụ.
   @override
   Widget build(BuildContext context) => Text(
     text,
@@ -1246,10 +1362,15 @@ class _Caption extends StatelessWidget {
   );
 }
 
+/// Khung hướng dẫn thao tác cho nhân viên.
 class _Guide extends StatelessWidget {
+  /// Khởi tạo _Guide với các dữ liệu và phụ thuộc được truyền vào.
   const _Guide(this.text, {this.warning = false});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String text;
   final bool warning;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Khung hướng dẫn thao tác cho nhân viên.
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
@@ -1295,10 +1416,15 @@ class _Guide extends StatelessWidget {
   );
 }
 
+/// Thông báo kết quả, lỗi hoặc trạng thái cần đối soát.
 class _Feedback extends StatelessWidget {
+  /// Khởi tạo _Feedback với các dữ liệu và phụ thuộc được truyền vào.
   const _Feedback(this.text, {this.error = false});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String text;
   final bool error;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Thông báo kết quả, lỗi hoặc trạng thái cần đối soát.
   @override
   Widget build(BuildContext context) => Semantics(
     liveRegion: true,

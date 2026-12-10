@@ -1,9 +1,12 @@
+// employee_return.dart — Model món trả, số lượng được trả, tiền hoàn và lịch sử đổi trả.
 import 'checkout.dart';
 import 'customer_cart.dart';
 import 'employee_order.dart';
 
 // Số tiền và số lượng đều lấy từ snapshot được Backend kiểm tra.
+/// Model EmployeeReturnLine dùng cho model món trả, số lượng được trả, tiền hoàn và lịch sử đổi trả.
 class EmployeeReturnLine {
+  /// Đọc, kiểm tra dữ liệu đầu vào và khởi tạo EmployeeReturnLine theo cấu trúc model.
   EmployeeReturnLine.fromJson(
     Map<String, dynamic> data, {
     required bool canReturn,
@@ -20,9 +23,12 @@ class EmployeeReturnLine {
       throw const FormatException();
     }
   }
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final OrderLine product;
   final int returned, remaining;
   final BigInt? paid;
+
+  /// refund: Tính số tiền hoàn tương ứng với số lượng trả theo dữ liệu dòng đơn.
   BigInt refund(int quantity) {
     if (paid == null || quantity < 1 || quantity > remaining) {
       throw const FormatException();
@@ -33,6 +39,7 @@ class EmployeeReturnLine {
   }
 }
 
+/// _count: Kiểm tra số lượng không âm theo ràng buộc của model.
 int _count(dynamic value) {
   if (value is! int || value < 0 || value > 2147483647) {
     throw const FormatException();
@@ -40,7 +47,9 @@ int _count(dynamic value) {
   return value;
 }
 
+/// Model EmployeeReturnReceipt dùng cho model món trả, số lượng được trả, tiền hoàn và lịch sử đổi trả.
 class EmployeeReturnReceipt {
+  /// Đọc, kiểm tra dữ liệu đầu vào và khởi tạo EmployeeReturnReceipt theo cấu trúc model.
   EmployeeReturnReceipt.fromJson(Map<String, dynamic> data)
     : requestId = data['request_id'] is String ? data['request_id'] : '',
       lineId = data['MaChiTiet'] is String ? data['MaChiTiet'] : '',
@@ -55,13 +64,16 @@ class EmployeeReturnReceipt {
       throw const FormatException();
     }
   }
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String requestId, lineId;
   final int quantity, previous;
   final BigInt amount;
   final DateTime? at;
 }
 
+/// Model EmployeeReturnDetail dùng cho model món trả, số lượng được trả, tiền hoàn và lịch sử đổi trả.
 class EmployeeReturnDetail {
+  /// Đọc, kiểm tra dữ liệu đầu vào và khởi tạo EmployeeReturnDetail theo cấu trúc model.
   EmployeeReturnDetail.fromJson(Map<String, dynamic> data)
     : order = EmployeeOrderPreview.fromJson(data, detail: true),
       canReturn = data['CanReturn'] == true {
@@ -84,6 +96,7 @@ class EmployeeReturnDetail {
       ),
     );
   }
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final EmployeeOrderPreview order;
   final bool canReturn;
   late final List<EmployeeReturnLine> lines;

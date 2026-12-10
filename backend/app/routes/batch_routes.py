@@ -1,3 +1,4 @@
+"""Khai báo endpoint, kiểm tra yêu cầu và áp dụng cơ chế truy cập cho lô thuốc."""
 from flask import Blueprint, jsonify
 
 from app.controllers import batch_controller as controller
@@ -25,10 +26,12 @@ for path, view in (('/summary', controller.summary), ('/expiring', controller.ex
 
 
 def domain_error(error):
+    """Chuyển lỗi nghiệp vụ thành JSON với mã HTTP phù hợp."""
     return jsonify(code=error.code), error.status
 
 
 def no_store(response):
+    """Ngăn trình duyệt và proxy lưu cache phản hồi có dữ liệu thay đổi hoặc riêng tư."""
     response.headers['Cache-Control'] = 'no-store'
     response.headers['X-Content-Type-Options'] = 'nosniff'
     return response

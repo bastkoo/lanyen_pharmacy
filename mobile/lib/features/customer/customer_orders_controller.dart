@@ -1,3 +1,4 @@
+// customer_orders_controller.dart — Tải, lọc đơn hàng và quản lý lựa chọn mua lại.
 import 'package:flutter/foundation.dart';
 
 import '../../core/network/api.dart';
@@ -5,8 +6,11 @@ import '../../core/network/api_exception.dart';
 import '../../models/checkout.dart';
 
 // Phân trang theo bộ lọc của Backend; badge luôn là tổng đơn 0–1 của tài khoản.
+/// Controller quản lý dữ liệu, thao tác bất đồng bộ và thông báo trạng thái cho tải, lọc đơn hàng và quản lý lựa chọn mua lại.
 class CustomerOrdersController extends ChangeNotifier {
+  /// Khởi tạo CustomerOrdersController với các dữ liệu và phụ thuộc được truyền vào.
   CustomerOrdersController(this.api);
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CheckoutApi api;
   List<PlacedOrder> items = [];
   String status = 'all';
@@ -14,10 +18,13 @@ class CustomerOrdersController extends ChangeNotifier {
   int processing = 0, page = 1, _version = 0;
   bool loading = false, more = true, _disposed = false;
   final Set<String> cancelling = {}, uncertain = {};
+
+  /// _emit: Thông báo thay đổi cho giao diện nếu đối tượng chưa bị dispose.
   void _emit() {
     if (!_disposed) notifyListeners();
   }
 
+  /// filter: Đổi bộ lọc trạng thái và tải lại danh sách đơn.
   Future<void> filter(String value) async {
     if (status == value) return;
     status = value;
@@ -25,6 +32,7 @@ class CustomerOrdersController extends ChangeNotifier {
     await load(reset: true);
   }
 
+  /// load: Tải dữ liệu của chức năng, quản lý trạng thái chờ và bỏ kết quả không còn phù hợp.
   Future<void> load({bool reset = false}) async {
     if (_disposed || (loading && !reset)) return;
     final version = ++_version;
@@ -50,6 +58,7 @@ class CustomerOrdersController extends ChangeNotifier {
     }
   }
 
+  /// cancel: Hủy đơn hoặc tác vụ được chọn sau khi kiểm tra điều kiện.
   Future<void> cancel(PlacedOrder order) async {
     if (_disposed ||
         cancelling.contains(order.id) ||
@@ -91,11 +100,14 @@ class CustomerOrdersController extends ChangeNotifier {
     }
   }
 
+  /// _replace: Thay bản đơn vừa cập nhật vào danh sách đang hiển thị.
   void _replace(PlacedOrder value) {
     items = items.map((i) => i.id == value.id ? value : i).toList();
     _emit();
   }
 
+  // ==================== VÒNG ĐỜI ====================
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     _disposed = true;
@@ -105,8 +117,11 @@ class CustomerOrdersController extends ChangeNotifier {
 }
 
 // Mua lại chỉ nhận mã dòng đơn cũ; Backend kiểm tra lại giá, tồn kho và quyền mua.
+/// Controller quản lý dữ liệu, thao tác bất đồng bộ và thông báo trạng thái cho tải, lọc đơn hàng và quản lý lựa chọn mua lại.
 class CustomerReorderController extends ChangeNotifier {
+  /// Khởi tạo CustomerReorderController với các dữ liệu và phụ thuộc được truyền vào.
   CustomerReorderController(this.api, this.orderId);
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CheckoutApi api;
   final String orderId;
   List<OrderLine> items = [];
@@ -117,17 +132,26 @@ class CustomerReorderController extends ChangeNotifier {
       backendAdvice = false,
       _disposed = false;
   String? error;
+
+  /// needsAdvice: Kiểm tra lựa chọn có thuốc cần dược sĩ tư vấn.
   bool get needsAdvice =>
       backendAdvice ||
       items.any((i) => selected.contains(i.id) && i.needsAdvice);
+
+  /// canSubmit: Kiểm tra dữ liệu, phiên và trạng thái tác vụ đủ điều kiện gửi.
   bool get canSubmit =>
       !loading && !busy && !uncertain && selected.isNotEmpty && !needsAdvice;
+
+  /// selection: Tạo dữ liệu các dòng thuốc được chọn để mua lại.
   ReorderSelection get selection =>
       ReorderSelection(orderId, selected.toList()..sort());
+
+  /// _emit: Thông báo thay đổi cho giao diện nếu đối tượng chưa bị dispose.
   void _emit() {
     if (!_disposed) notifyListeners();
   }
 
+  /// load: Tải dữ liệu của chức năng, quản lý trạng thái chờ và bỏ kết quả không còn phù hợp.
   Future<void> load() async {
     if (loading || busy || uncertain) return;
     loading = true;
@@ -149,6 +173,7 @@ class CustomerReorderController extends ChangeNotifier {
     }
   }
 
+  /// toggle: Đổi trạng thái chọn của một dòng thuốc.
   void toggle(String id) {
     if (busy || loading || uncertain) return;
     if (!selected.add(id)) selected.remove(id);
@@ -157,6 +182,7 @@ class CustomerReorderController extends ChangeNotifier {
     _emit();
   }
 
+  /// submit: Kiểm tra điều kiện rồi gửi thao tác người dùng xác nhận.
   Future<ReorderSelection?> submit({required bool immediate}) async {
     if (!canSubmit) return null;
     busy = true;
@@ -193,6 +219,8 @@ class CustomerReorderController extends ChangeNotifier {
     }
   }
 
+  // ==================== VÒNG ĐỜI ====================
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     _disposed = true;
@@ -200,6 +228,7 @@ class CustomerReorderController extends ChangeNotifier {
   }
 }
 
+/// orderFailure: Chuyển lỗi thao tác đơn hàng thành thông báo tiếng Việt.
 String orderFailure(ApiException failure) => switch (failure.code) {
   'ORDER_NOT_FOUND' => 'Không tìm thấy đơn thuộc tài khoản của bạn.',
   'ORDER_NOT_CANCELLABLE' =>

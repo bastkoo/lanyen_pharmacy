@@ -1,3 +1,4 @@
+/** Cấu hình cho cấu hình công khai của Web. */
 const isLocalhost = ['localhost', '127.0.0.1'].includes(location.hostname);
 const apiOrigin = isLocalhost
     ? `http://${location.hostname}:5000`

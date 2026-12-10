@@ -1,3 +1,4 @@
+"""Điểm chạy Backend: tạo ứng dụng Flask, khởi động kiểm tra đơn quá hạn khi phù hợp và phục vụ HTTP local."""
 from app import create_app
 
 app = create_app()

@@ -1,3 +1,4 @@
+/** Điều phối dữ liệu và sự kiện cho màn hình quản lý thuốc. */
 import { notifyManager } from '../components/manager-state.js';
 import { getProducts, getProduct, createProduct, updateProduct, deleteProduct, uploadProductImage } from '../api/products.js';
 import { getCategories } from '../api/categories.js';
@@ -5,17 +6,23 @@ import { ApiError } from '../api/auth.js';
 import { setupLiveSearch } from '../utils/live-search.js';
 import { PRODUCT_GROUPS, PRODUCT_FIELDS, validateProduct, validateImageFile, validHttps, productErrorMessage } from '../utils/product-validation.js';
 
+/** node: Tạo phần tử DOM với nội dung và lớp CSS được chỉ định. */
 const node = (tag, text, className) => {
     const value = document.createElement(tag);
     if (text !== undefined) value.textContent = text;
     if (className) value.className = className;
     return value;
 };
+/** classifications: Tạo lựa chọn phân loại thuốc trên biểu mẫu. */
 const classifications = value => value ? 'Cần dược sĩ tư vấn' : 'Không cần tư vấn';
+/** prescriptionLabel: Chuyển cờ thuốc kê đơn thành nhãn hiển thị. */
 const prescriptionLabel = value => value === true ? 'Thuốc kê đơn' : value === false ? 'Thuốc không kê đơn' : 'Chưa xác định kê đơn';
 
+/** setupProducts: Khởi tạo bộ lọc, danh sách và vùng xem, tạo, sửa thông tin thuốc. */
 export function setupProducts({ root, onAccessError }) {
+    /** $: Tra phần tử DOM theo mã để các hàm trong module tái sử dụng. */
     const $ = id => document.getElementById(id);
+    /** field: Tra trường biểu mẫu theo mã của thuộc tính thuốc. */
     const field = name => $(`product-${name}`);
     const dialog = $('product-delete-dialog');
     let active = false, page = 1, perPage = 20, filters = { sort_by: 'MaThuoc', sort_order: 'desc' }, categories = new Map(), categoriesReady = false;
@@ -23,7 +30,7 @@ export function setupProducts({ root, onAccessError }) {
     let listController, detailController, categoryController, deleteController;
     let mode = 'list', currentId, currentProduct, busy = false, ready = false, deleteReady = false, deleting = false, deleteId, opener;
     let selectedFile, objectUrl;
-    const cancelSearch = setupLiveSearch({ input: $('products-search'), form: $('products-filters'), isActive: () => active && mode === 'list', filters: [$('products-category'), $('products-classification'), $('products-sort')] });
+    const cancelSearch = setupLiveSearch({ input: $('products-search'), form: $('products-filters'), /** isActive: Kiểm tra màn hình còn hoạt động trước khi tìm kiếm hoặc cập nhật. */ isActive: () => active && mode === 'list', filters: [$('products-category'), $('products-classification'), $('products-sort')] });
 
     // Static schema metadata generates labelled controls; API content is never interpreted as HTML.
     for (const group of PRODUCT_GROUPS) {
@@ -45,11 +52,11 @@ export function setupProducts({ root, onAccessError }) {
             input.required = type !== 'boolean' || name === 'KeDon';
             input.setAttribute('aria-describedby', `${input.id}-error`);
             const error = node('p', '', 'category-dialog__error'); error.id = `${input.id}-error`; error.setAttribute('role', 'status');
-            input.addEventListener('input', () => { error.textContent = ''; input.removeAttribute('aria-invalid'); });
+            input.addEventListener('input', /** Callback: Xử lý sự kiện «input» của phần tử. */ () => { error.textContent = ''; input.removeAttribute('aria-invalid'); });
             wrap.append(caption, input, error);
             if (type === 'category') {
                 const refresh = node('button', 'Làm mới danh mục', 'categories-action'); refresh.type = 'button';
-                refresh.addEventListener('click', async () => {
+                refresh.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ async () => {
                     refresh.disabled = true; error.textContent = 'Đang tải danh mục…';
                     await loadCategories(); refresh.disabled = busy;
                     if (!active) return;
@@ -63,21 +70,26 @@ export function setupProducts({ root, onAccessError }) {
         section.append(grid); $('product-field-groups').append(section);
     }
 
+    /** access: Chuyển lỗi xác thực, quyền truy cập về bộ xử lý của màn hình. */
     function access(error) {
         if (['UNAUTHENTICATED', 'FORBIDDEN', 'ACCOUNT_LOCKED'].includes(error.code)) { onAccessError(error); return true; }
         return false;
     }
+    /** feedback: Hiển thị phản hồi thành công hoặc lỗi của tác vụ. */
     function feedback(text) { if (text) notifyManager(text); $('products-feedback').textContent = ''; $('products-feedback').hidden = true; }
+    /** showFieldError: Hiển thị lỗi cạnh trường biểu mẫu tương ứng. */
     function showFieldError(name, text) {
         $(`product-${name}-error`).textContent = text;
         field(name).setAttribute('aria-invalid', 'true');
     }
+    /** clearErrors: Xóa lỗi các trường trước lần kiểm tra tiếp theo. */
     function clearErrors() {
         $('product-form-error').textContent = '';
-        for (const name of [...PRODUCT_FIELDS.map(item => item[0]), 'HinhAnh']) {
+        for (const name of [...PRODUCT_FIELDS.map(/** Callback: Chuyển từng phần tử thành dữ liệu dùng cho bước xử lý tiếp theo. */ item => item[0]), 'HinhAnh']) {
             $(`product-${name}-error`).textContent = ''; field(name).removeAttribute('aria-invalid');
         }
     }
+    /** setBusy: Khóa hoặc mở điều khiển khi đang xử lý tác vụ. */
     function setBusy(value) {
         busy = value;
         $('product-form').setAttribute('aria-busy', String(value));
@@ -89,21 +101,25 @@ export function setupProducts({ root, onAccessError }) {
         field('MaLoaiThuoc').disabled = value || !categoriesReady;
         $('product-save').textContent = value ? 'Đang xử lý…' : mode === 'create' ? 'Thêm thuốc' : 'Lưu thay đổi';
     }
+    /** revokePreview: Thu hồi URL ảnh xem trước để giải phóng tài nguyên trình duyệt. */
     function revokePreview() { if (objectUrl) URL.revokeObjectURL(objectUrl); objectUrl = undefined; }
+    /** showImage: Đổi ảnh thuốc hiển thị theo URL hoặc tệp vừa chọn. */
     function showImage(url, image = $('product-image-preview'), placeholder = $('product-image-placeholder')) {
         const safe = url && (url === objectUrl || validHttps(url));
         image.hidden = !safe; placeholder.hidden = !!safe;
         if (safe) image.src = url; else image.removeAttribute('src');
     }
-    $('product-image-preview').addEventListener('error', () => {
+    $('product-image-preview').addEventListener('error', /** Callback: Xử lý sự kiện «error» của phần tử. */ () => {
         $('product-image-preview').hidden = true; $('product-image-placeholder').hidden = false;
         $('product-image-placeholder').textContent = 'Không tải được ảnh từ URL';
     });
+    /** resetSelection: Xóa thuốc đang chọn và dữ liệu thao tác phụ thuộc. */
     function resetSelection() {
         revokePreview(); selectedFile = undefined; $('product-image-file').value = '';
         $('product-image-cancel').hidden = true; $('product-upload').disabled = true;
         $('product-image-placeholder').textContent = 'Chưa có ảnh thuốc'; showImage(field('HinhAnh').value);
     }
+    /** state: Cập nhật trạng thái tải, trống, lỗi hoặc sẵn sàng. */
     function state(type, title = '', description = '') {
         $('products-list').setAttribute('aria-busy', String(type === 'loading'));
         $('products-state').hidden = type === 'ready'; $('products-table-wrap').hidden = type !== 'ready';
@@ -111,7 +127,9 @@ export function setupProducts({ root, onAccessError }) {
         $('products-retry').hidden = type !== 'error';
         if (type !== 'ready') { $('products-prev').disabled = true; $('products-next').disabled = true; }
     }
+    /** categoryName: Tra tên danh mục từ mã danh mục của thuốc. */
     function categoryName(id) { return categories.get(id) || 'Chưa tải được tên danh mục'; }
+    /** fillCategories: Điền danh mục vào điều khiển chọn tương ứng. */
     function fillCategories() {
         for (const id of ['products-category', 'product-MaLoaiThuoc']) {
             const select = $(id), previous = select.value;
@@ -125,6 +143,7 @@ export function setupProducts({ root, onAccessError }) {
             select.value = selected;
         }
     }
+    /** loadCategories: Tải danh mục thuốc vào lựa chọn hoặc bộ lọc. */
     async function loadCategories() {
         categoryController?.abort(); categoryController = new AbortController(); const attempt = ++categoryVersion;
         categoriesReady = false; field('MaLoaiThuoc').disabled = true;
@@ -152,6 +171,7 @@ export function setupProducts({ root, onAccessError }) {
             }
         }
     }
+    /** loadList: Tải danh sách theo bộ lọc và trang hiện tại. */
     async function loadList() {
         if (!active) return;
         listController?.abort(); listController = new AbortController(); const attempt = ++listVersion;
@@ -160,7 +180,7 @@ export function setupProducts({ root, onAccessError }) {
         try {
             const data = await getProducts({ ...filters, page, per_page: perPage }, { signal: listController.signal });
             if (!active || attempt !== listVersion) return;
-            if (!Array.isArray(data.items) || !['page', 'pages', 'total', 'per_page'].every(key => Number.isSafeInteger(data[key]) && data[key] >= 0)) throw new ApiError('INVALID_RESPONSE');
+            if (!Array.isArray(data.items) || !['page', 'pages', 'total', 'per_page'].every(/** Callback: Kiểm tra mọi phần tử đáp ứng điều kiện. */ key => Number.isSafeInteger(data[key]) && data[key] >= 0)) throw new ApiError('INVALID_RESPONSE');
             if (page > Math.max(1, data.pages)) { page = Math.max(1, data.pages); return loadList(); }
             const body = $('products-body'); body.replaceChildren();
             for (const [index, product] of data.items.entries()) {
@@ -169,7 +189,7 @@ export function setupProducts({ root, onAccessError }) {
                 const identityWrap = node('div', undefined, 'product-row-identity');
                 const image = node('img'); image.alt = `Ảnh ${product.TenThuoc}`; image.loading = 'lazy'; image.referrerPolicy = 'no-referrer';
                 if (validHttps(product.HinhAnh)) image.src = product.HinhAnh;
-                image.addEventListener('error', () => { image.hidden = true; });
+                image.addEventListener('error', /** Callback: Xử lý sự kiện «error» của phần tử. */ () => { image.hidden = true; });
                 const text = node('div'); text.append(node('strong', product.TenThuoc));
                 identityWrap.append(image, text); identity.append(identityWrap);
                 const identifiers = node('td'); identifiers.append(node('span', product.MaDuoc), node('span', `Mã vạch: ${product.MaVach || 'Chưa có'}`, 'product-row-meta'), node('span', `SĐK: ${product.SoDangKy}`, 'product-row-meta'));
@@ -182,7 +202,7 @@ export function setupProducts({ root, onAccessError }) {
                 const classification = node('td'); classification.append(node('strong', prescriptionLabel(product.KeDon)), node('span', classifications(product.PhanLoai), 'product-row-meta'));
                 actions.append(actionWrap); row.append(node('td', String((page - 1) * perPage + index + 1)), identity, identifiers, node('td', categoryName(product.MaLoaiThuoc)), classification, actions); body.append(row);
             }
-            $('products-result-count').textContent = `${new Intl.NumberFormat('vi-VN').format(data.total)} thuốc${[filters.search, filters.category_id, filters.phan_loai].some(value => value !== undefined && value !== '') ? ' theo bộ lọc' : ' trong danh sách'}`;
+            $('products-result-count').textContent = `${new Intl.NumberFormat('vi-VN').format(data.total)} thuốc${[filters.search, filters.category_id, filters.phan_loai].some(/** Callback: Kiểm tra có phần tử đáp ứng điều kiện. */ value => value !== undefined && value !== '') ? ' theo bộ lọc' : ' trong danh sách'}`;
             $('products-page-status').textContent = data.total ? `Trang ${data.page} / ${data.pages}` : 'Chưa có kết quả';
             $('products-prev').disabled = data.page <= 1; $('products-next').disabled = data.page >= data.pages;
             state(data.items.length ? 'ready' : 'empty', 'Chưa có thuốc phù hợp', 'Thử điều chỉnh bộ lọc hoặc thêm hồ sơ thuốc mới.');
@@ -191,10 +211,12 @@ export function setupProducts({ root, onAccessError }) {
             if (!access(error)) state('error', 'Chưa tải được danh sách thuốc', productErrorMessage(error));
         }
     }
+    /** closeDelete: Đóng hộp thoại xác nhận xóa. */
     function closeDelete() {
         deleteVersion++; deleteController?.abort(); deleteReady = false; deleting = false;
         if (dialog.open) dialog.close(); document.body.classList.remove('category-modal-open');
     }
+    /** showList: Quay về danh sách và ẩn vùng chi tiết hiện tại. */
     function showList() {
         if (busy) return;
         detailVersion++; detailController?.abort(); mode = 'list'; ready = false; currentProduct = undefined;
@@ -202,12 +224,13 @@ export function setupProducts({ root, onAccessError }) {
         $('product-workspace').hidden = true; $('products-list').hidden = false; $('product-add').hidden = false;
         loadList(); $('products-list-title').focus();
     }
+    /** renderDetails: Dựng các trường chi tiết thuốc trong vùng làm việc. */
     function renderDetails(product) {
         const target = $('product-details'); target.replaceChildren();
         const intro = node('div', undefined, 'product-detail-intro'), image = node('img');
         image.alt = `Ảnh ${product.TenThuoc}`; image.referrerPolicy = 'no-referrer';
         if (validHttps(product.HinhAnh)) image.src = product.HinhAnh;
-        image.addEventListener('error', () => { image.hidden = true; });
+        image.addEventListener('error', /** Callback: Xử lý sự kiện «error» của phần tử. */ () => { image.hidden = true; });
         const text = node('div'); text.append(node('p', 'HỒ SƠ THUỐC', 'manager-eyebrow'), node('h3', product.TenThuoc), node('p', categoryName(product.MaLoaiThuoc), 'products-note'));
         intro.append(image, text); target.append(intro);
         const layout = node('div', undefined, 'product-details-layout');
@@ -221,6 +244,7 @@ export function setupProducts({ root, onAccessError }) {
         }
         target.append(layout);
     }
+    /** openWorkspace: Mở vùng xem, tạo hoặc sửa thuốc với dữ liệu tương ứng. */
     async function openWorkspace(nextMode, id) {
         if (!active || busy) return;
         cancelSearch();
@@ -255,6 +279,7 @@ export function setupProducts({ root, onAccessError }) {
             if (!access(error)) { $('product-detail-status').textContent = productErrorMessage(error); $('product-detail-retry').hidden = false; }
         }
     }
+    /** openDelete: Mở hộp thoại xác nhận xóa bản ghi được chọn. */
     async function openDelete(id, source) {
         if (!active || busy || deleting) return;
         const attempt = ++deleteVersion; deleteController?.abort(); deleteController = new AbortController();
@@ -275,7 +300,7 @@ export function setupProducts({ root, onAccessError }) {
         }
     }
 
-    $('product-form').addEventListener('submit', async event => {
+    $('product-form').addEventListener('submit', /** Callback: Xử lý sự kiện «submit» của phần tử. */ async event => {
         event.preventDefault(); if (!active || busy || !ready) return;
         clearErrors();
         const values = { HinhAnh: field('HinhAnh').value.trim() };
@@ -302,7 +327,7 @@ export function setupProducts({ root, onAccessError }) {
             }
         } finally { if (attempt === detailVersion) setBusy(false); }
     });
-    $('product-image-file').addEventListener('change', () => {
+    $('product-image-file').addEventListener('change', /** Callback: Xử lý sự kiện «change» của phần tử. */ () => {
         const file = $('product-image-file').files[0]; resetSelection();
         $('product-image-error').textContent = ''; $('product-upload-status').textContent = '';
         if (!file) return;
@@ -312,9 +337,9 @@ export function setupProducts({ root, onAccessError }) {
         $('product-upload').disabled = false; $('product-image-cancel').hidden = false;
         $('product-upload-status').textContent = `${file.name} — mới xem trước, chưa upload.`;
     });
-    $('product-image-cancel').addEventListener('click', () => { resetSelection(); $('product-upload-status').textContent = 'Đã bỏ ảnh mới chọn. URL ảnh trước đó được giữ nguyên.'; $('product-image-error').textContent = ''; });
-    field('HinhAnh').addEventListener('input', () => { if (!selectedFile) showImage(field('HinhAnh').value.trim()); field('HinhAnh').removeAttribute('aria-invalid'); $('product-HinhAnh-error').textContent = ''; });
-    $('product-upload').addEventListener('click', async () => {
+    $('product-image-cancel').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { resetSelection(); $('product-upload-status').textContent = 'Đã bỏ ảnh mới chọn. URL ảnh trước đó được giữ nguyên.'; $('product-image-error').textContent = ''; });
+    field('HinhAnh').addEventListener('input', /** Callback: Xử lý sự kiện «input» của phần tử. */ () => { if (!selectedFile) showImage(field('HinhAnh').value.trim()); field('HinhAnh').removeAttribute('aria-invalid'); $('product-HinhAnh-error').textContent = ''; });
+    $('product-upload').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ async () => {
         if (!active || busy || !selectedFile) return;
         const attempt = detailVersion; setBusy(true); $('product-image-error').textContent = ''; $('product-upload-status').textContent = 'Đang upload ảnh qua máy chủ…';
         try {
@@ -330,7 +355,7 @@ export function setupProducts({ root, onAccessError }) {
             if (!access(error)) { $('product-image-error').textContent = productErrorMessage(error); $('product-upload-status').textContent = 'Chưa xác nhận upload thành công. Thông tin thuốc và URL ảnh trước đó vẫn được giữ lại.'; }
         } finally { if (attempt === detailVersion) setBusy(false); }
     });
-    $('product-delete-confirm').addEventListener('click', async () => {
+    $('product-delete-confirm').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ async () => {
         if (!active || deleting || !deleteReady) return;
         const attempt = deleteVersion; deleting = true;
         for (const id of ['product-delete-confirm', 'product-delete-cancel', 'product-delete-close']) $(id).disabled = true;
@@ -353,37 +378,38 @@ export function setupProducts({ root, onAccessError }) {
             }
         }
     });
-    for (const id of ['product-delete-cancel', 'product-delete-close']) $(id).addEventListener('click', () => { if (!deleting) closeDelete(); });
-    dialog.addEventListener('cancel', event => { if (deleting) event.preventDefault(); });
-    dialog.addEventListener('close', () => {
+    for (const id of ['product-delete-cancel', 'product-delete-close']) $(id).addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { if (!deleting) closeDelete(); });
+    dialog.addEventListener('cancel', /** Callback: Xử lý sự kiện «cancel» của phần tử. */ event => { if (deleting) event.preventDefault(); });
+    dialog.addEventListener('close', /** Callback: Xử lý sự kiện «close» của phần tử. */ () => {
         if (dialog.open) return;
         deleteVersion++; deleteController?.abort(); deleting = false; deleteReady = false; document.body.classList.remove('category-modal-open');
         if (active && opener?.isConnected && opener.getClientRects().length) opener.focus();
         else if (active) $('products-list-title').focus();
     });
-    $('products-body').addEventListener('click', event => {
+    $('products-body').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ event => {
         const button = event.target.closest('[data-product-action]'); if (!button) return;
         const id = Number(button.dataset.productId), action = button.dataset.productAction;
         if (action === 'delete') openDelete(id, button); else openWorkspace(action, id);
     });
-    $('product-add').addEventListener('click', () => openWorkspace('create'));
-    $('product-detail-edit').addEventListener('click', () => openWorkspace('edit', currentId));
-    $('product-detail-retry').addEventListener('click', () => openWorkspace(mode, currentId));
+    $('product-add').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => openWorkspace('create'));
+    $('product-detail-edit').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => openWorkspace('edit', currentId));
+    $('product-detail-retry').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => openWorkspace(mode, currentId));
     for (const id of ['product-back', 'product-cancel']) $(id).addEventListener('click', showList);
-    $('products-filters').addEventListener('submit', event => {
+    $('products-filters').addEventListener('submit', /** Callback: Xử lý sự kiện «submit» của phần tử. */ event => {
         event.preventDefault(); const search = $('products-search').value.trim();
         if ([...search].length > 255 || search.includes('\0')) { $('products-filter-error').textContent = 'Từ khóa tối đa 255 ký tự, không chứa NUL.'; $('products-search').focus(); return; }
         $('products-filter-error').textContent = '';
         const [sort_by, sort_order] = $('products-sort').value.split(':');
         filters = { search, category_id: $('products-category').value, phan_loai: $('products-classification').value, sort_by, sort_order }; page = 1; loadList();
     });
-    $('products-reset').addEventListener('click', () => { cancelSearch(); $('products-filters').reset(); filters = { sort_by: 'MaThuoc', sort_order: 'desc' }; page = 1; $('products-filter-error').textContent = ''; loadList(); });
-    $('products-per-page').addEventListener('change', () => { perPage = Number($('products-per-page').value); page = 1; loadList(); });
-    $('products-prev').addEventListener('click', () => { if (page > 1) { page--; loadList(); } });
-    $('products-next').addEventListener('click', () => { page++; loadList(); });
+    $('products-reset').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { cancelSearch(); $('products-filters').reset(); filters = { sort_by: 'MaThuoc', sort_order: 'desc' }; page = 1; $('products-filter-error').textContent = ''; loadList(); });
+    $('products-per-page').addEventListener('change', /** Callback: Xử lý sự kiện «change» của phần tử. */ () => { perPage = Number($('products-per-page').value); page = 1; loadList(); });
+    $('products-prev').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { if (page > 1) { page--; loadList(); } });
+    $('products-next').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { page++; loadList(); });
     for (const id of ['products-retry', 'products-reload']) $(id).addEventListener('click', loadList);
-    $('products-categories-retry').addEventListener('click', async () => { await loadCategories(); if (active) loadList(); });
+    $('products-categories-retry').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ async () => { await loadCategories(); if (active) loadList(); });
 
+    /** deactivate: Dừng tải và cập nhật khi rời màn hình quản lý thuốc. */
     function deactivate() {
         cancelSearch();
         active = false; listVersion++; detailVersion++; categoryVersion++;
@@ -391,12 +417,14 @@ export function setupProducts({ root, onAccessError }) {
         resetSelection(); busy = false; ready = false;
     }
     return {
+        /** activate: Bật và tải dữ liệu cho màn hình quản lý thuốc. */
         async activate() {
             if (active) return; active = true; mode = 'list'; $('products-list').hidden = false; $('product-workspace').hidden = true;
             setBusy(false);
             await loadCategories(); if (active) loadList();
         },
         deactivate,
+        /** clear: Dọn dữ liệu tạm và tác vụ của màn hình quản lý thuốc. */
         clear() {
             deactivate(); currentProduct = undefined; categories = new Map(); categoriesReady = false; page = 1; perPage = 20;
             filters = { sort_by: 'MaThuoc', sort_order: 'desc' }; $('products-filters').reset(); $('products-per-page').value = '20';

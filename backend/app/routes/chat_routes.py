@@ -1,3 +1,4 @@
+"""Khai báo endpoint, kiểm tra yêu cầu và áp dụng cơ chế truy cập cho tư vấn với dược sĩ."""
 from flask import Blueprint, request, jsonify
 from werkzeug.exceptions import RequestEntityTooLarge
 
@@ -9,6 +10,7 @@ chat_bp = Blueprint('chat', __name__, url_prefix='/api/chat')
 
 
 def route(path, name, role, method='GET'):
+    """Đăng ký endpoint hội thoại với vai trò được phép và bảo vệ CSRF cho thao tác ghi."""
     handler = getattr(controller, name)
     if method != 'GET':
         handler = csrf_protect(handler)
@@ -37,6 +39,7 @@ route('/threads/<int:thread_id>/images', 'upload', 1, 'POST')
 
 @chat_bp.before_request
 def limit_body():
+    """Áp giới hạn kích thước nội dung yêu cầu trước khi xử lý."""
     request.max_content_length = MAX_IMAGE_BYTES + 64 * 1024 if request.path.endswith('/images') else 64 * 1024
     request.max_form_memory_size = 256 * 1024
     request.max_form_parts = 2
@@ -44,11 +47,13 @@ def limit_body():
 
 @chat_bp.errorhandler(RequestEntityTooLarge)
 def too_large(error):
+    """Trả lỗi HTTP 413 khi yêu cầu vượt giới hạn kích thước."""
     return jsonify(code='IMAGE_TOO_LARGE' if request.path.endswith('/images') else 'INVALID_REQUEST'), 413
 
 
 @chat_bp.after_request
 def no_store(response):
+    """Ngăn trình duyệt và proxy lưu cache phản hồi có dữ liệu thay đổi hoặc riêng tư."""
     response.headers['Cache-Control'] = 'no-store'
     response.headers['X-Content-Type-Options'] = 'nosniff'
     return response

@@ -1,8 +1,10 @@
+"""Ánh xạ mô hình SQLAlchemy với dữ liệu cho chi tiết thuốc khuyến mãi."""
 
 from app.extensions import db
 
 
 class ChiTietKhuyenMai(db.Model):
+    """Mô hình dữ liệu chi tiết thuốc khuyến mãi; giữ ánh xạ cột và quan hệ theo schema hiện có."""
     __tablename__ = "ChiTietKhuyenMai"
 
     # Khóa chính kép + khóa ngoại đến ChuongTrinhKhuyenMai

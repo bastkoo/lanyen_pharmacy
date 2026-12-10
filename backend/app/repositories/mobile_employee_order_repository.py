@@ -1,4 +1,6 @@
-"""Read-only Mobile queries; the Web employee ordering remains unchanged."""
+"""Truy vấn đơn hàng cho Mobile, dùng các điều kiện lọc của nghiệp vụ nhân viên hiện có.
+
+Read-only Mobile queries; the Web employee ordering remains unchanged."""
 from sqlalchemy import select, func, cast, String, or_
 
 from app.extensions import db
@@ -7,6 +9,7 @@ from app.models.nguoi_dung import NguoiDung
 
 
 def list_orders(states, page, per_page, search=''):
+    """Lấy danh sách đơn hàng theo bộ lọc và phạm vi truy cập."""
     query = select(DonHang, NguoiDung).join(
         NguoiDung, NguoiDung.MaNguoiDung == DonHang.MaNguoiMua).where(
         DonHang.TrangThaiDonHang.in_(states))

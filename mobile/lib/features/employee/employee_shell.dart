@@ -1,3 +1,4 @@
+// employee_shell.dart — Khung điều hướng nhân viên và các trang công việc.
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_roles.dart';
@@ -16,7 +17,10 @@ import 'employee_returns_screen.dart';
 import 'employee_counter_screen.dart';
 import 'employee_counter_controller.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Khung điều hướng nhân viên và các trang công việc; giữ nguyên các slot và chú thích màu hiện có.
 class EmployeeShellColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   EmployeeShellColors._();
   // Nền các màn làm việc của nhân viên.
   static const background = AppColors.background;
@@ -66,6 +70,7 @@ class EmployeeShellColors {
   static const readProgress = AppColors.primary;
 }
 
+/// Các giá trị trạng thái hoặc lựa chọn dùng cho khung điều hướng nhân viên và các trang công việc.
 enum _EmployeeDestination {
   messages('Nhắn tin', Icons.forum_outlined, Icons.forum),
   orders('Xử lý đơn', Icons.receipt_long_outlined, Icons.receipt_long),
@@ -73,24 +78,35 @@ enum _EmployeeDestination {
   returns('Đổi trả', Icons.assignment_return_outlined, Icons.assignment_return),
   account('Tài khoản', Icons.person_outline, Icons.person);
 
+  /// Khởi tạo _EmployeeDestination với các dữ liệu và phụ thuộc được truyền vào.
   const _EmployeeDestination(this.label, this.icon, this.selectedIcon);
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String label;
   final IconData icon, selectedIcon;
 }
 
 // Dữ liệu thật qua JWT; homeData chỉ được inject cho kiểm thử/ảnh dựng cô lập.
+/// Thành phần EmployeeShell dùng cho khung điều hướng nhân viên và các trang công việc.
 class EmployeeShell extends StatefulWidget {
+  /// Khởi tạo EmployeeShell với các dữ liệu và phụ thuộc được truyền vào.
   const EmployeeShell({super.key, required this.controller, this.homeData});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController controller;
   final EmployeeHomeData? homeData;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<EmployeeShell> createState() => _EmployeeShellState();
 }
 
+/// Trạng thái và vòng đời của widget EmployeeShell.
 class _EmployeeShellState extends State<EmployeeShell> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late final EmployeeOrdersController? ordersController;
   late final ChatInboxController? inbox;
   late final EmployeeCounterController? counter;
+  // ==================== VÒNG ĐỜI ====================
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
@@ -106,6 +122,7 @@ class _EmployeeShellState extends State<EmployeeShell> {
         : null;
   }
 
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     counter?.dispose();
@@ -114,6 +131,7 @@ class _EmployeeShellState extends State<EmployeeShell> {
     super.dispose();
   }
 
+  /// data: Lấy dữ liệu hiện tại dùng cho trang nhân viên.
   EmployeeHomeData get data =>
       widget.homeData ??
       EmployeeHomeData(
@@ -122,11 +140,14 @@ class _EmployeeShellState extends State<EmployeeShell> {
         orders: ordersController!.homeOrders,
       );
   _EmployeeDestination? destination;
+
+  /// home: Quay lại trang chủ hoặc dựng nội dung trang chủ theo lớp sử dụng.
   void home() {
     setState(() => destination = null);
     ordersController?.loadHome();
   }
 
+  /// select: Cập nhật mục hoặc thuốc được chọn để thao tác.
   void select(_EmployeeDestination value) {
     if (destination == null && value == _EmployeeDestination.orders) {
       ordersController?.search = '';
@@ -141,6 +162,7 @@ class _EmployeeShellState extends State<EmployeeShell> {
     }
   }
 
+  /// openOrder: Mở trang chi tiết đơn nhân viên đang chọn.
   void openOrder(EmployeeOrderPreview order) {
     final user = widget.controller.user;
     if (widget.controller.stage != AuthStage.authenticated ||
@@ -161,6 +183,8 @@ class _EmployeeShellState extends State<EmployeeShell> {
     );
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Khung điều hướng nhân viên và các trang công việc.
   @override
   Widget build(BuildContext context) => ordersController == null
       ? buildShell(context)
@@ -168,6 +192,8 @@ class _EmployeeShellState extends State<EmployeeShell> {
           listenable: Listenable.merge([ordersController!, inbox!]),
           builder: (context, _) => buildShell(context),
         );
+
+  /// buildShell: Dựng khung nội dung và điều hướng theo chức năng nhân viên đang chọn.
   Widget buildShell(BuildContext context) {
     final user = widget.controller.user;
     if (widget.controller.stage != AuthStage.authenticated ||
@@ -289,7 +315,9 @@ class _EmployeeShellState extends State<EmployeeShell> {
 }
 
 // Đóng chi tiết và ẩn dữ liệu khách ngay khi phiên hoặc vai trò thay đổi.
+/// Thành phần _EmployeeOrderRoute dùng cho khung điều hướng nhân viên và các trang công việc.
 class _EmployeeOrderRoute extends StatelessWidget {
+  /// Khởi tạo _EmployeeOrderRoute với các dữ liệu và phụ thuộc được truyền vào.
   const _EmployeeOrderRoute({
     required this.controller,
     required this.owner,
@@ -298,12 +326,15 @@ class _EmployeeOrderRoute extends StatelessWidget {
     this.onAccessDenied,
     this.actions,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController controller;
   final int owner;
   final EmployeeOrderPreview order;
   final EmployeeOrdersApi? api;
   final ValueChanged<ApiException>? onAccessDenied;
   final EmployeeOrdersController? actions;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Khung điều hướng nhân viên và các trang công việc.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
@@ -330,34 +361,46 @@ class _EmployeeOrderRoute extends StatelessWidget {
   );
 }
 
+/// Thành phần _EmployeeLiveOrderDetail dùng cho khung điều hướng nhân viên và các trang công việc.
 class _EmployeeLiveOrderDetail extends StatefulWidget {
+  /// Khởi tạo _EmployeeLiveOrderDetail với các dữ liệu và phụ thuộc được truyền vào.
   const _EmployeeLiveOrderDetail({
     required this.api,
     required this.id,
     this.onAccessDenied,
     this.actions,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final EmployeeOrdersApi api;
   final String id;
   final ValueChanged<ApiException>? onAccessDenied;
   final EmployeeOrdersController? actions;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<_EmployeeLiveOrderDetail> createState() =>
       _EmployeeLiveOrderDetailState();
 }
 
+/// Trạng thái và vòng đời của widget EmployeeLiveOrderDetail.
 class _EmployeeLiveOrderDetailState extends State<_EmployeeLiveOrderDetail> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   EmployeeOrderPreview? order;
   String? error;
   bool loading = false;
   Future<void>? pending;
+  // ==================== VÒNG ĐỜI ====================
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
     load();
   }
 
+  /// load: Tải dữ liệu của chức năng, quản lý trạng thái chờ và bỏ kết quả không còn phù hợp.
   Future<void> load() => pending ??= fetch().whenComplete(() => pending = null);
+
+  /// fetch: Tải chi tiết mới nhất của đơn được chọn.
   Future<void> fetch() async {
     setState(() {
       error = null;
@@ -389,9 +432,12 @@ class _EmployeeLiveOrderDetailState extends State<_EmployeeLiveOrderDetail> {
     }
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Khung điều hướng nhân viên và các trang công việc.
   @override
   Widget build(BuildContext context) {
     if (order != null) {
+      /// detail: Tải hoặc mở chi tiết đối tượng đang được chọn.
       Widget detail() => EmployeeOrderDetailScreen(
         order: order!,
         onRefresh: load,
@@ -457,7 +503,9 @@ class _EmployeeLiveOrderDetailState extends State<_EmployeeLiveOrderDetail> {
   }
 }
 
+/// Thành phần _EmployeeWorkspace dùng cho khung điều hướng nhân viên và các trang công việc.
 class _EmployeeWorkspace extends StatelessWidget {
+  /// Khởi tạo _EmployeeWorkspace với các dữ liệu và phụ thuộc được truyền vào.
   const _EmployeeWorkspace({
     super.key,
     required this.icon,
@@ -465,9 +513,12 @@ class _EmployeeWorkspace extends StatelessWidget {
     required this.description,
     this.preparing = false,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final IconData icon;
   final String title, description;
   final bool preparing;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Khung điều hướng nhân viên và các trang công việc.
   @override
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.all(24),
@@ -571,15 +622,20 @@ class _EmployeeWorkspace extends StatelessWidget {
   );
 }
 
+/// Thành phần _EmployeeNavigation dùng cho khung điều hướng nhân viên và các trang công việc.
 class _EmployeeNavigation extends StatelessWidget {
+  /// Khởi tạo _EmployeeNavigation với các dữ liệu và phụ thuộc được truyền vào.
   const _EmployeeNavigation({
     required this.selected,
     required this.data,
     required this.onSelect,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final _EmployeeDestination? selected;
   final EmployeeHomeData data;
   final ValueChanged<_EmployeeDestination> onSelect;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Khung điều hướng nhân viên và các trang công việc.
   @override
   Widget build(BuildContext context) => Material(
     color: AppColors.resolve(context, EmployeeShellColors.navigationBackground),
@@ -631,17 +687,22 @@ class _EmployeeNavigation extends StatelessWidget {
   );
 }
 
+/// Thành phần _EmployeeNavigationItem dùng cho khung điều hướng nhân viên và các trang công việc.
 class _EmployeeNavigationItem extends StatelessWidget {
+  /// Khởi tạo _EmployeeNavigationItem với các dữ liệu và phụ thuộc được truyền vào.
   const _EmployeeNavigationItem({
     required this.destination,
     required this.selected,
     required this.onTap,
     this.count,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final _EmployeeDestination destination;
   final bool selected;
   final VoidCallback onTap;
   final int? count;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Khung điều hướng nhân viên và các trang công việc.
   @override
   Widget build(BuildContext context) {
     final create = destination == _EmployeeDestination.createOrder;

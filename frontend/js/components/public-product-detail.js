@@ -1,7 +1,9 @@
+/** Thành phần dùng lại cho hộp thoại chi tiết thuốc. */
 import { getPublicProduct } from '../api/public-catalog.js';
 import { purchaseControls } from './cart.js';
 import { validHttps } from '../utils/product-validation.js';
 
+/** node: Tạo phần tử DOM với nội dung và lớp CSS được chỉ định. */
 const node = (tag, text, className) => {
     const element = document.createElement(tag);
     if (text !== undefined) element.textContent = text;
@@ -10,6 +12,7 @@ const node = (tag, text, className) => {
 };
 let dialog, title, content, status, retry, controller, version = 0, opener, selection;
 
+/** buildDialog: Tạo cấu trúc hộp thoại chi tiết thuốc. */
 function buildDialog() {
     dialog = node('dialog', undefined, 'product-detail-dialog'); dialog.id = 'product-detail-dialog';
     dialog.setAttribute('aria-labelledby', 'product-detail-title');
@@ -19,11 +22,12 @@ function buildDialog() {
     retry = node('button', 'Thử tải chi tiết lại', 'quiet-link'); retry.type = 'button'; retry.hidden = true;
     content = node('div', undefined, 'product-detail-content');
     dialog.append(close, title, status, retry, content); document.body.append(dialog);
-    close.addEventListener('click', () => dialog.close()); retry.addEventListener('click', load);
-    dialog.addEventListener('close', () => { if (dialog.open) return; version++; controller?.abort(); if (opener?.isConnected) opener.focus(); });
-    window.addEventListener('pagehide', () => { version++; controller?.abort(); if (dialog.open) dialog.close(); });
+    close.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => dialog.close()); retry.addEventListener('click', load);
+    dialog.addEventListener('close', /** Callback: Xử lý sự kiện «close» của phần tử. */ () => { if (dialog.open) return; version++; controller?.abort(); if (opener?.isConnected) opener.focus(); });
+    window.addEventListener('pagehide', /** Callback: Xử lý sự kiện «pagehide» của phần tử. */ () => { version++; controller?.abort(); if (dialog.open) dialog.close(); });
 }
 
+/** render: Dựng nội dung theo dữ liệu hiện tại của hộp thoại chi tiết thuốc. */
 function render(product) {
     const overview = node('div', undefined, 'product-detail-overview');
     const visual = node('div', undefined, 'product-detail-image');
@@ -31,7 +35,7 @@ function render(product) {
     if (validHttps(product.HinhAnh)) {
         const image = node('img'); image.src = product.HinhAnh; image.alt = product.TenThuoc;
         image.width = 360; image.height = 260; image.referrerPolicy = 'no-referrer';
-        fallback.hidden = true; image.addEventListener('error', () => { image.hidden = true; fallback.hidden = false; }); visual.append(image);
+        fallback.hidden = true; image.addEventListener('error', /** Callback: Xử lý sự kiện «error» của phần tử. */ () => { image.hidden = true; fallback.hidden = false; }); visual.append(image);
     }
     const buying = node('div', undefined, 'product-detail-buying');
     buying.append(node('h3', 'Đơn vị và giá bán'), purchaseControls(product, { scope: 'detail-' }));
@@ -52,6 +56,7 @@ function render(product) {
     }
 }
 
+/** load: Tải dữ liệu và cập nhật trạng thái cho hộp thoại chi tiết thuốc. */
 async function load() {
     controller?.abort(); controller = new AbortController(); const attempt = ++version;
     content.replaceChildren(); retry.hidden = true; status.textContent = 'Đang tải thông tin thuốc…';
@@ -70,6 +75,7 @@ async function load() {
     } finally { if (attempt === version) dialog.setAttribute('aria-busy', 'false'); }
 }
 
+/** openProductDetail: Mở hộp thoại và tải thuốc theo mã được chọn. */
 export function openProductDetail(productId, promotionId, trigger) {
     if (!dialog) buildDialog();
     opener = trigger; selection = { productId, promotionId }; title.textContent = 'Chi tiết thuốc';

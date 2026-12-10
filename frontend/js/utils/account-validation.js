@@ -1,7 +1,10 @@
+/** Hàm hỗ trợ cho kiểm tra dữ liệu tài khoản. */
 import { normalizePhone } from './auth-validation.js';
 import { validHttps } from './product-validation.js';
 export const ACCOUNT_FIELDS = [['HoTen', 'Họ tên', 'text'], ['SDT', 'Số điện thoại', 'tel'], ['VaiTro', 'Vai trò', 'select'], ['Email', 'Email', 'email'], ['AnhDaiDien', 'URL ảnh đại diện', 'url']];
+/** accountRole: Đổi mã vai trò thành tên hiển thị tài khoản. */
 export const accountRole = role => role === 2 ? 'Quản lý' : 'Nhân viên';
+/** validateAccount: Kiểm tra dữ liệu tài khoản và trả lỗi theo trường. */
 export function validateAccount(values) {
     const data = {}, errors = {};
     const name = typeof values.HoTen === 'string' ? values.HoTen.trim() : '';
@@ -19,6 +22,7 @@ export function validateAccount(values) {
     }
     return { data, errors };
 }
+/** accountError: Chuyển lỗi tài khoản thành thông báo tiếng Việt. */
 export function accountError(error) {
     return ({ ACCOUNT_PHONE_EXISTS: 'Số điện thoại đã thuộc một tài khoản trong hệ thống. Không tự chuyển hoặc nâng quyền tài khoản đó.',
         ACCOUNT_NOT_FOUND: 'Tài khoản không tồn tại hoặc không thuộc nhóm nhân viên/quản lý.',

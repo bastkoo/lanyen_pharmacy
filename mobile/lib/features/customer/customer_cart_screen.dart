@@ -1,3 +1,4 @@
+// customer_cart_screen.dart — Giỏ thuốc, đổi đơn vị, sửa số lượng và tổng tiền.
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
@@ -8,7 +9,10 @@ import 'customer_components.dart';
 import 'customer_home_controller.dart';
 import 'customer_cart_controller.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Giỏ thuốc, đổi đơn vị, sửa số lượng và tổng tiền; giữ nguyên các slot và chú thích màu hiện có.
 class CustomerCartColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   CustomerCartColors._();
   // Nền toàn trang giỏ hàng.
   static const page = AppColors.background;
@@ -127,7 +131,9 @@ class CustomerCartColors {
 }
 
 // Trang giỏ giữ lựa chọn và báo giá, dùng chung dữ liệu lưu giỏ với shell.
+/// Thành phần CustomerCartScreen dùng cho giỏ thuốc, đổi đơn vị, sửa số lượng và tổng tiền.
 class CustomerCartScreen extends StatefulWidget {
+  /// Khởi tạo CustomerCartScreen với các dữ liệu và phụ thuộc được truyền vào.
   const CustomerCartScreen({
     super.key,
     required this.home,
@@ -135,34 +141,45 @@ class CustomerCartScreen extends StatefulWidget {
     required this.onCheckout,
     this.onBack,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CustomerHomeController home;
   final VoidCallback onContinue;
   final ValueChanged<List<int>> onCheckout;
   final VoidCallback? onBack;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<CustomerCartScreen> createState() => _CustomerCartScreenState();
 }
 
+/// Trạng thái và vòng đời của widget CustomerCartScreen.
 class _CustomerCartScreenState extends State<CustomerCartScreen> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late final CustomerCartController controller;
   bool confirmingRemoval = false;
+
+  /// empty: Dựng trạng thái giỏ trống và thao tác tiếp tục xem thuốc.
   bool get empty =>
       !widget.home.cartLoading &&
       widget.home.cartError == null &&
       widget.home.cart != null &&
       widget.home.cart!.items.isEmpty;
+  // ==================== VÒNG ĐỜI ====================
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
     controller = CustomerCartController(widget.home);
   }
 
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     controller.dispose();
     super.dispose();
   }
 
+  /// edit: Mở trình chỉnh sửa dòng giỏ hoặc địa chỉ đang chọn.
   Future<void> edit(CartLine line, int quantity, {int? unitId}) async {
     if (quantity == 0) {
       if (confirmingRemoval || controller.busy) return;
@@ -196,6 +213,8 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
     }
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Giỏ thuốc, đổi đơn vị, sửa số lượng và tổng tiền.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
@@ -314,9 +333,14 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
 }
 
 // Giỏ trống chỉ hiện lời nhắc và đường dẫn tiếp tục mua sắm ở giữa màn hình.
+/// Trạng thái giỏ trống và điều hướng tiếp tục xem thuốc.
 class _EmptyCart extends StatelessWidget {
+  /// Khởi tạo _EmptyCart với các dữ liệu và phụ thuộc được truyền vào.
   const _EmptyCart({required this.onContinue});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final VoidCallback onContinue;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Trạng thái giỏ trống và điều hướng tiếp tục xem thuốc.
   @override
   Widget build(BuildContext context) => Center(
     key: const ValueKey('cart-empty'),
@@ -356,9 +380,14 @@ class _EmptyCart extends StatelessWidget {
 }
 
 // Hộp xác nhận cùng kiểu bo góc với thông báo đăng nhập, chỉ xóa sau khi xác nhận.
+/// Hộp thoại xác nhận xóa thuốc khỏi giỏ.
 class _ConfirmCartRemoval extends StatelessWidget {
+  /// Khởi tạo _ConfirmCartRemoval với các dữ liệu và phụ thuộc được truyền vào.
   const _ConfirmCartRemoval({required this.name});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String name;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Hộp thoại xác nhận xóa thuốc khỏi giỏ.
   @override
   Widget build(BuildContext context) => Dialog(
     key: const ValueKey('cart-delete-dialog'),
@@ -482,10 +511,15 @@ class _ConfirmCartRemoval extends StatelessWidget {
 }
 
 // Chọn tất cả và tiếp tục mua sắm tự xuống hàng trên màn nhỏ.
+/// Điều khiển chọn các dòng giỏ cần thanh toán.
 class _CartSelection extends StatelessWidget {
+  /// Khởi tạo _CartSelection với các dữ liệu và phụ thuộc được truyền vào.
   const _CartSelection({required this.controller, required this.onContinue});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CustomerCartController controller;
   final VoidCallback onContinue;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Điều khiển chọn các dòng giỏ cần thanh toán.
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 8),
@@ -529,15 +563,20 @@ class _CartSelection extends StatelessWidget {
 }
 
 // Ô chọn tròn giữ hành vi bàn phím của Checkbox, dấu tích nhỏ 11px ở chính giữa.
+/// Ô đánh dấu dòng thuốc được chọn.
 class _CartCheck extends StatelessWidget {
+  /// Khởi tạo _CartCheck với các dữ liệu và phụ thuộc được truyền vào.
   const _CartCheck({
     required this.value,
     required this.onChanged,
     this.semanticLabel,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final bool value;
   final ValueChanged<bool?>? onChanged;
   final String? semanticLabel;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Ô đánh dấu dòng thuốc được chọn.
   @override
   Widget build(BuildContext context) => SizedBox(
     width: 40,
@@ -575,7 +614,9 @@ class _CartCheck extends StatelessWidget {
 }
 
 // Vuốt phải sang trái chỉ mở nút xóa đỏ, phải bấm nút mới thực sự xóa.
+/// Dòng giỏ hỗ trợ vuốt để mở thao tác xóa.
 class _SwipeCartLine extends StatefulWidget {
+  /// Khởi tạo _SwipeCartLine với các dữ liệu và phụ thuộc được truyền vào.
   const _SwipeCartLine({
     super.key,
     required this.unitId,
@@ -583,16 +624,23 @@ class _SwipeCartLine extends StatefulWidget {
     required this.onDelete,
     required this.disabled,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final int unitId;
   final Widget child;
   final VoidCallback onDelete;
   final bool disabled;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<_SwipeCartLine> createState() => _SwipeCartLineState();
 }
 
+/// Trạng thái và vòng đời của widget SwipeCartLine.
 class _SwipeCartLineState extends State<_SwipeCartLine> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   double reveal = 0;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Giỏ thuốc, đổi đơn vị, sửa số lượng và tổng tiền.
   @override
   Widget build(BuildContext context) => Semantics(
     customSemanticsActions: widget.disabled
@@ -657,7 +705,9 @@ class _SwipeCartLineState extends State<_SwipeCartLine> {
 }
 
 // Thẻ sản phẩm gồm ảnh, giá, số lượng, đơn vị và chương trình ưu đãi.
+/// Thẻ thuốc trong giỏ với thông tin giá và thao tác chỉnh sửa.
 class _CartProductCard extends StatelessWidget {
+  /// Khởi tạo _CartProductCard với các dữ liệu và phụ thuộc được truyền vào.
   const _CartProductCard({
     required this.line,
     required this.selected,
@@ -666,10 +716,13 @@ class _CartProductCard extends StatelessWidget {
     required this.onQuantity,
     required this.onUnit,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CartLine line;
   final bool selected, busy;
   final VoidCallback onToggle;
   final ValueChanged<int> onQuantity, onUnit;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Thẻ thuốc trong giỏ với thông tin giá và thao tác chỉnh sửa.
   @override
   Widget build(BuildContext context) => Container(
     color: AppColors.resolve(context, CustomerCartColors.card),
@@ -893,9 +946,14 @@ class _CartProductCard extends StatelessWidget {
 }
 
 // Ảnh thuốc có icon dự phòng và chỉ dùng ảnh HTTPS.
+/// Ảnh thuốc trong giỏ hoặc danh sách đã chọn.
 class _CartImage extends StatelessWidget {
+  /// Khởi tạo _CartImage với các dữ liệu và phụ thuộc được truyền vào.
   const _CartImage({required this.line});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CartLine line;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Ảnh thuốc trong giỏ hoặc danh sách đã chọn.
   @override
   Widget build(BuildContext context) {
     final placeholder = Icon(
@@ -925,15 +983,20 @@ class _CartImage extends StatelessWidget {
 }
 
 // Giảm từ một về không sẽ xóa sản phẩm khỏi giỏ.
+/// Điều khiển tăng giảm số lượng thuốc.
 class _QuantityControl extends StatelessWidget {
+  /// Khởi tạo _QuantityControl với các dữ liệu và phụ thuộc được truyền vào.
   const _QuantityControl({
     required this.line,
     required this.busy,
     required this.onChanged,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CartLine line;
   final bool busy;
   final ValueChanged<int> onChanged;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Điều khiển tăng giảm số lượng thuốc.
   @override
   Widget build(BuildContext context) => Container(
     key: ValueKey('cart-quantity-control-${line.unitId}'),
@@ -1037,15 +1100,20 @@ class _QuantityControl extends StatelessWidget {
 }
 
 // Đơn vị bán chỉ lấy từ Backend, không tự suy ra hệ số quy đổi.
+/// Điều khiển chọn đơn vị bán cho dòng giỏ.
 class _UnitSelector extends StatelessWidget {
+  /// Khởi tạo _UnitSelector với các dữ liệu và phụ thuộc được truyền vào.
   const _UnitSelector({
     required this.line,
     required this.busy,
     required this.onSelected,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CartLine line;
   final bool busy;
   final ValueChanged<int> onSelected;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Điều khiển chọn đơn vị bán cho dòng giỏ.
   @override
   Widget build(BuildContext context) {
     final units = {
@@ -1101,9 +1169,14 @@ class _UnitSelector extends StatelessWidget {
 }
 
 // Hai mức giá luôn cùng một hàng; giá gốc nhỏ hơn và gạch ngang.
+/// Các dòng tiền hàng và ưu đãi của giỏ.
 class _CartTotal extends StatelessWidget {
+  /// Khởi tạo _CartTotal với các dữ liệu và phụ thuộc được truyền vào.
   const _CartTotal({required this.controller});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CustomerCartController controller;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Các dòng tiền hàng và ưu đãi của giỏ.
   @override
   Widget build(BuildContext context) {
     final summary = controller.summary;
@@ -1184,10 +1257,15 @@ class _CartTotal extends StatelessWidget {
 }
 
 // Thanh cố định: thành tiền, tiết kiệm, xu sẽ nhận và Mua hàng; không đổi xu.
+/// Tóm tắt tổng tiền và thao tác thanh toán của giỏ.
 class _CartSummary extends StatelessWidget {
+  /// Khởi tạo _CartSummary với các dữ liệu và phụ thuộc được truyền vào.
   const _CartSummary({required this.controller, required this.onCheckout});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CustomerCartController controller;
   final VoidCallback onCheckout;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Tóm tắt tổng tiền và thao tác thanh toán của giỏ.
   @override
   Widget build(BuildContext context) {
     final summary = controller.summary;
@@ -1298,8 +1376,12 @@ class _CartSummary extends StatelessWidget {
 }
 
 // Đồng xu Website: nền vàng, hai viền nâu và ký hiệu ₫ ở giữa.
+/// Biểu tượng xu theo thiết kế đang dùng của ứng dụng.
 class _RewardCoin extends StatelessWidget {
+  /// Khởi tạo _RewardCoin với các dữ liệu và phụ thuộc được truyền vào.
   const _RewardCoin();
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Biểu tượng xu theo thiết kế đang dùng của ứng dụng.
   @override
   Widget build(BuildContext context) => Semantics(
     label: 'Xu',

@@ -1,3 +1,4 @@
+"""Đóng gói truy vấn và thao tác lưu trữ cho tồn kho và hạn sử dụng."""
 from sqlalchemy import case, func, select
 
 from app.extensions import db
@@ -6,6 +7,7 @@ from app.models.thuoc import Thuoc
 
 
 def usable_totals(product_ids, today):
+    """Truy vấn tổng tồn của các lô thuốc còn đủ điều kiện sử dụng."""
     if not product_ids:
         return {}
     rows = db.session.execute(select(LoThuoc.MaThuoc, func.sum(LoThuoc.SoLuongTon)).where(
@@ -15,6 +17,7 @@ def usable_totals(product_ids, today):
 
 
 def product_images(product_ids):
+    """Lấy hình ảnh theo danh sách mã thuốc."""
     if not product_ids:
         return {}
     return dict(db.session.execute(select(Thuoc.MaThuoc, Thuoc.HinhAnh)
@@ -22,6 +25,7 @@ def product_images(product_ids):
 
 
 def promotion_facts(product_ids, today):
+    """Tổng hợp tồn kho và hạn dùng của thuốc cho màn hình khuyến mãi."""
     if not product_ids:
         return {}
     valid = (LoThuoc.HanSuDung >= today) & (LoThuoc.SoLuongTon > 0)
@@ -36,6 +40,7 @@ def promotion_facts(product_ids, today):
 
 
 def lock_usable_batches_fifo(product_ids, today):
+    """Khóa các lô còn sử dụng được theo thứ tự xuất kho FIFO."""
     if not product_ids:
         return []
     # MaLo is the existing insertion sequence; NgaySanXuat is not an entry date.
@@ -47,6 +52,7 @@ def lock_usable_batches_fifo(product_ids, today):
 
 
 def paginate(query, page, per_page, mappings=True):
+    """Áp dụng phân trang cho truy vấn tồn kho theo điều kiện nhận được."""
     total = db.session.execute(select(func.count()).select_from(query.order_by(None).subquery())).scalar_one()
     result = db.session.execute(query.offset((page - 1) * per_page).limit(per_page))
     items = result.mappings().all() if mappings else result.scalars().all()
@@ -55,6 +61,7 @@ def paginate(query, page, per_page, mappings=True):
 
 def summary(page, per_page, low_stock=False):
     # Aggregate before joining: prices/units must never multiply inventory rows.
+    """Tổng hợp dữ liệu tóm tắt phục vụ màn hình tương ứng."""
     totals = select(LoThuoc.MaThuoc, func.sum(LoThuoc.SoLuongTon).label('total')) \
         .group_by(LoThuoc.MaThuoc).subquery()
     total = func.coalesce(totals.c.total, 0)
@@ -68,6 +75,7 @@ def summary(page, per_page, low_stock=False):
 
 
 def expiring(today, until, status, page, per_page):
+    """Lấy các lô thuốc sắp hết hạn theo điều kiện truy vấn."""
     query = select(*LoThuoc.__table__.columns, Thuoc.TenThuoc, Thuoc.MaVach) \
         .join(Thuoc, Thuoc.MaThuoc == LoThuoc.MaThuoc).where(LoThuoc.SoLuongTon > 0)
     if status == 'expired':

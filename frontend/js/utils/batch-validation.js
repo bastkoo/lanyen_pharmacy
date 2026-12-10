@@ -1,7 +1,9 @@
+/** Hàm hỗ trợ cho kiểm tra lô thuốc và hạn dùng. */
 export const BATCH_FIELDS = [
     ['SoLoSanXuat', 'Số lô sản xuất', 'text'], ['NgaySanXuat', 'Ngày sản xuất', 'date'],
     ['HanSuDung', 'Hạn sử dụng', 'date'], ['SoLuongNhap', 'Số lượng nhập', 'text'], ['GiaNhap', 'Giá nhập (VND)', 'text']
 ];
+/** dateValue: Đọc và kiểm tra giá trị ngày hợp lệ. */
 export function dateValue(value) {
     if (typeof value !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) return null;
     const [year, month, day] = value.split('-').map(Number);
@@ -9,18 +11,23 @@ export function dateValue(value) {
     const date = new Date(0); date.setUTCHours(0, 0, 0, 0); date.setUTCFullYear(year, month - 1, day);
     return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? date.getTime() : null;
 }
+/** formatBatchDate: Định dạng ngày của lô để hiển thị. */
 export function formatBatchDate(value) { return dateValue(value) === null ? 'Không rõ ngày' : value.split('-').reverse().join('/'); }
+/** vietnamToday: Lấy ngày hiện tại theo múi giờ Việt Nam. */
 export function vietnamToday() {
     const parts = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
-    const value = type => parts.find(part => part.type === type).value;
+    /** value: Lấy phần ngày, tháng hoặc năm trong kết quả định dạng ngày. */
+    const value = type => parts.find(/** Callback: Tìm phần tử đầu tiên khớp điều kiện. */ part => part.type === type).value;
     return `${value('year')}-${value('month')}-${value('day')}`;
 }
+/** expiryText: Tạo nhãn hạn sử dụng cho lô thuốc. */
 export function expiryText(expiry, asOf) {
     const end = dateValue(expiry), start = dateValue(asOf);
     if (end === null || start === null) return 'Không rõ hạn sử dụng';
     const days = (end - start) / 86400000;
     return days < 0 ? `Đã hết hạn ${-days} ngày` : days === 0 ? 'Hết hạn hôm nay' : `Còn ${days} ngày`;
 }
+/** validateBatch: Kiểm tra thông tin nhập lô, số lượng và mốc ngày. */
 export function validateBatch(values, create = true) {
     const data = {}, errors = {};
     data.SoLoSanXuat = typeof values.SoLoSanXuat === 'string' ? values.SoLoSanXuat.trim() : '';
@@ -37,6 +44,7 @@ export function validateBatch(values, create = true) {
     }
     return { data, errors };
 }
+/** stockError: Chuyển lỗi kho hoặc lô thành thông báo. */
 export function stockError(error) {
     return ({
         BATCH_NOT_FOUND: 'Lô không còn tồn tại hoặc không thuộc thuốc này. Đóng hộp thoại và làm mới.',

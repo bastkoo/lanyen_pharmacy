@@ -1,3 +1,4 @@
+/** Thành phần dùng lại cho khách hàng nhắn tin với dược sĩ. */
 import { readChat, writeChat } from "../api/chat.js";
 import { createAiChat } from "./ai-chat.js";
 import {
@@ -9,6 +10,7 @@ import {
   createChatComposer,
 } from "./chat.js";
 
+/** setupCustomerChat: Khởi tạo hội thoại khách hàng, chế độ AI hoặc dược sĩ và lịch tải tin. */
 export function setupCustomerChat() {
   if (document.getElementById("customer-chat-button")) return;
   const style = node("link");
@@ -70,12 +72,14 @@ export function setupCustomerChat() {
     productBusy = false,
     aiMode = false;
   const items = new Map(),
-    owner = () => String(user?.MaNguoiDung || ""),
-    allowed = () => user?.VaiTro === 0 && !disposed;
+    owner = /** owner: Lấy mã người dùng làm chủ dữ liệu đang thao tác. */ () => String(user?.MaNguoiDung || ""),
+    allowed = /** allowed: Kiểm tra đúng phiên và màn hình trước khi tiếp tục cập nhật. */ () => user?.VaiTro === 0 && !disposed;
   const composer = createChatComposer({
     getOwner: owner,
+    /** getContext: Cung cấp ngữ cảnh tài khoản và hội thoại cho thành phần tin nhắn. */
     getContext: () =>
       allowed() ? { messages: "/messages", images: "/images" } : null,
+    /** onSent: Đồng bộ giao diện sau khi gửi tin nhắn thành công. */
     onSent: () => load(),
     onError: failure,
   });
@@ -84,9 +88,10 @@ export function setupCustomerChat() {
   const aiButton = node('button', 'Chat với AI'), pharmacistButton = node('button', 'Chat với dược sĩ');
   for (const button of [aiButton, pharmacistButton]) button.type = 'button';
   modes.append(aiButton, pharmacistButton);
-  const ai = createAiChat({ getOwner: owner, onConsult: product => { selectMode(false); open(product); }, onError: failure });
-  aiButton.addEventListener('click', () => selectMode(true));
-  pharmacistButton.addEventListener('click', () => selectMode(false));
+  const ai = createAiChat({ getOwner: owner, /** onConsult: Chuyển yêu cầu tư vấn sang luồng hội thoại phù hợp. */ onConsult: product => { selectMode(false); open(product); }, onError: failure });
+  aiButton.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => selectMode(true));
+  pharmacistButton.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => selectMode(false));
+  /** selectMode: Chuyển chế độ tư vấn và nội dung hiển thị tương ứng. */
   function selectMode(value) {
     aiMode = value;
     ai.element.hidden = !value;
@@ -101,14 +106,17 @@ export function setupCustomerChat() {
   aiButton.setAttribute('aria-pressed', 'false'); pharmacistButton.setAttribute('aria-pressed', 'true');
   panel.append(header, modes, state, retry, older, messages, composer.element, ai.element);
   document.body.append(trigger, panel);
+  /** failure: Hiển thị lỗi hoặc chuyển về bộ xử lý phiên. */
   function failure(error) {
     state.textContent = chatError(error);
     if (sessionFailed(error)) receive(null);
   }
+  /** schedule: Đặt lịch tải hoặc xử lý tiếp theo cho thành phần. */
   function schedule() {
     clearTimeout(timer);
     if (allowed()) timer = setTimeout(refresh, 5000);
   }
+  /** refresh: Tải mới và đồng bộ khách hàng nhắn tin với dược sĩ. */
   async function refresh() {
     if (!allowed() || document.hidden) {
       schedule();
@@ -140,6 +148,7 @@ export function setupCustomerChat() {
       if (attempt === generation) schedule();
     }
   }
+  /** load: Tải dữ liệu và cập nhật trạng thái cho khách hàng nhắn tin với dược sĩ. */
   async function load(before) {
     if (!allowed() || panel.hidden || aiMode || loading) return;
     loading = true;
@@ -155,6 +164,7 @@ export function setupCustomerChat() {
         height = messages.scrollHeight,
         top = messages.scrollTop;
       const lastKnown = [...items.keys()].reduce(
+        /** Callback: Gộp các phần tử thành giá trị tổng hợp. */
         (last, id) => (BigInt(id) > BigInt(last) ? id : last),
         "0",
       );
@@ -170,11 +180,11 @@ export function setupCustomerChat() {
         items.clear();
       for (const item of data.items) items.set(item.id, item);
       if (before || items.size <= 50) older.hidden = !data.has_more;
-      const sorted = [...items.values()].sort((a, b) =>
+      const sorted = [...items.values()].sort(/** Callback: So sánh hai phần tử để sắp xếp danh sách. */ (a, b) =>
         BigInt(a.id) < BigInt(b.id) ? -1 : 1,
       );
       messages.replaceChildren(
-        ...sorted.map((item) =>
+        ...sorted.map(/** Callback: Chuyển từng phần tử thành dữ liệu dùng cho bước xử lý tiếp theo. */ (item) =>
           renderChatMessage(item, {
             customer: true,
             getOwner: owner,
@@ -193,7 +203,7 @@ export function setupCustomerChat() {
       retry.hidden = true;
       if (
         sorted.length &&
-        data.items.some((item) => item.role === 1 && !item.read) &&
+        data.items.some(/** Callback: Kiểm tra có phần tử đáp ứng điều kiện. */ (item) => item.role === 1 && !item.read) &&
         !document.hidden &&
         document.hasFocus() &&
         !panel.hidden
@@ -213,6 +223,7 @@ export function setupCustomerChat() {
       if (attempt === generation) loading = false;
     }
   }
+  /** sendProduct: Gửi thẻ thuốc đang chọn vào hội thoại được phép. */
   async function sendProduct() {
     if (!productRequest || productBusy || !allowed()) return;
     productBusy = true;
@@ -233,6 +244,7 @@ export function setupCustomerChat() {
       if (attempt === generation) productBusy = false;
     }
   }
+  /** open: Mở vùng nội dung hoặc hộp thoại với dữ liệu cần thiết. */
   function open(product) {
     if (product) selectMode(false);
     panel.hidden = false;
@@ -255,6 +267,7 @@ export function setupCustomerChat() {
     }
     close.focus();
   }
+  /** receive: Tiếp nhận sự kiện thay đổi dữ liệu hoặc phiên để đồng bộ trang. */
   function receive(next) {
     if (
       String(next?.MaNguoiDung || "") !== owner() ||
@@ -288,36 +301,36 @@ export function setupCustomerChat() {
       trigger.setAttribute("aria-expanded", "false");
     }
   }
-  trigger.addEventListener("click", () =>
+  trigger.addEventListener("click", /** Callback: Xử lý sự kiện «click» của phần tử. */ () =>
     panel.hidden ? open() : close.click(),
   );
-  close.addEventListener("click", () => {
+  close.addEventListener("click", /** Callback: Xử lý sự kiện «click» của phần tử. */ () => {
     panel.hidden = true;
     trigger.setAttribute("aria-expanded", "false");
     trigger.focus();
   });
-  panel.addEventListener("keydown", (event) => {
+  panel.addEventListener("keydown", /** Callback: Xử lý sự kiện «keydown» của phần tử. */ (event) => {
     if (event.key === "Escape") {
       event.preventDefault();
       close.click();
     }
   });
-  retry.addEventListener("click", () =>
+  retry.addEventListener("click", /** Callback: Xử lý sự kiện «click» của phần tử. */ () =>
     productRequest ? sendProduct() : load(),
   );
-  older.addEventListener("click", () =>
-    load([...items.keys()].sort((a, b) => (BigInt(a) < BigInt(b) ? -1 : 1))[0]),
+  older.addEventListener("click", /** Callback: Xử lý sự kiện «click» của phần tử. */ () =>
+    load([...items.keys()].sort(/** Callback: So sánh hai phần tử để sắp xếp danh sách. */ (a, b) => (BigInt(a) < BigInt(b) ? -1 : 1))[0]),
   );
-  window.addEventListener("chat-product", (event) => open(event.detail));
-  window.addEventListener("auth-changed", (event) =>
+  window.addEventListener("chat-product", /** Callback: Xử lý sự kiện «chat-product» của phần tử. */ (event) => open(event.detail));
+  window.addEventListener("auth-changed", /** Callback: Xử lý sự kiện «auth-changed» của phần tử. */ (event) =>
     receive(event.detail?.user || null),
   );
   window.addEventListener("focus", refresh);
-  window.addEventListener("pagehide", () => {
+  window.addEventListener("pagehide", /** Callback: Xử lý sự kiện «pagehide» của phần tử. */ () => {
     disposed = true;
     receive(null);
   });
-  window.addEventListener("pageshow", (event) => {
+  window.addEventListener("pageshow", /** Callback: Xử lý sự kiện «pageshow» của phần tử. */ (event) => {
     if (event.persisted) disposed = false;
   });
 }

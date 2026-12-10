@@ -1,3 +1,4 @@
+"""Khai báo endpoint, kiểm tra yêu cầu và áp dụng cơ chế truy cập cho thuốc."""
 from flask import Blueprint, jsonify
 
 from app.controllers import product_controller as controller
@@ -20,11 +21,13 @@ for path, method, view in (
 
 @product_bp.errorhandler(ProductError)
 def product_error(error):
+    """Chuyển lỗi thuốc hoặc lô thuốc thành phản hồi JSON."""
     return jsonify(code=error.code), error.status
 
 
 @product_bp.after_request
 def no_store(response):
+    """Ngăn trình duyệt và proxy lưu cache phản hồi có dữ liệu thay đổi hoặc riêng tư."""
     response.headers['Cache-Control'] = 'no-store'
     response.headers['X-Content-Type-Options'] = 'nosniff'
     return response

@@ -1,3 +1,4 @@
+"""Khai báo endpoint, kiểm tra yêu cầu và áp dụng cơ chế truy cập cho đơn hàng."""
 from flask import Blueprint
 
 from app.controllers import order_controller
@@ -22,6 +23,7 @@ order_bp.add_url_rule('/payments/sepay/webhook', view_func=order_controller.webh
 
 @order_bp.after_request
 def no_store(response):
+    """Ngăn trình duyệt và proxy lưu cache phản hồi có dữ liệu thay đổi hoặc riêng tư."""
     response.headers['Cache-Control'] = 'no-store'
     response.headers['X-Content-Type-Options'] = 'nosniff'
     return response

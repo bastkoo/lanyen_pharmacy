@@ -1,3 +1,4 @@
+// app.dart — Ứng dụng gốc, khôi phục phiên và áp dụng Theme, cỡ chữ theo tùy chọn.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -12,18 +13,27 @@ import '../features/auth/auth_controller.dart';
 import 'app_router.dart';
 
 // Một nguồn state xác thực; khôi phục JWT khi mở và kiểm tra lại khi quay về app.
+/// Thành phần PharmacyApp dùng cho ứng dụng gốc, khôi phục phiên và áp dụng Theme, cỡ chữ theo tùy chọn.
 class PharmacyApp extends StatefulWidget {
+  /// Khởi tạo PharmacyApp với các dữ liệu và phụ thuộc được truyền vào.
   const PharmacyApp({super.key, this.controller, this.preferences});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController? controller;
   final AppPreferences? preferences;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<PharmacyApp> createState() => _PharmacyAppState();
 }
 
+/// Trạng thái và vòng đời của widget PharmacyApp.
 class _PharmacyAppState extends State<PharmacyApp> with WidgetsBindingObserver {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late final AuthController _auth;
   late final AppPreferences _preferences =
       widget.preferences ?? AppPreferences();
+  // ==================== VÒNG ĐỜI ====================
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
@@ -41,6 +51,7 @@ class _PharmacyAppState extends State<PharmacyApp> with WidgetsBindingObserver {
     unawaited(_auth.restoreSession());
   }
 
+  /// didChangeAppLifecycleState: Xử lý đổi vòng đời ứng dụng để dừng hoặc làm mới dữ liệu phù hợp.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed &&
@@ -50,6 +61,7 @@ class _PharmacyAppState extends State<PharmacyApp> with WidgetsBindingObserver {
     }
   }
 
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -61,6 +73,8 @@ class _PharmacyAppState extends State<PharmacyApp> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Ứng dụng gốc, khôi phục phiên và áp dụng Theme, cỡ chữ theo tùy chọn.
   @override
   Widget build(BuildContext context) => AppPreferencesScope(
     preferences: _preferences,

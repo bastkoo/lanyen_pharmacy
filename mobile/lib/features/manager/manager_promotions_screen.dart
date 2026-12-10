@@ -1,3 +1,4 @@
+// manager_promotions_screen.dart — Danh sách chương trình, cấu hình thuốc giảm giá và các biểu mẫu dạng sheet.
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -6,7 +7,10 @@ import '../../models/manager_dashboard.dart';
 import '../auth/auth_controller.dart';
 import 'manager_promotions_controller.dart';
 
+// ==================== BẢNG MÀU GIAO DIỆN ====================
+/// Bảng màu của Danh sách chương trình, cấu hình thuốc giảm giá và các biểu mẫu dạng sheet; giữ nguyên các slot và chú thích màu hiện có.
 class PromotionColors {
+  /// Constructor nội bộ; không tạo đối tượng từ bên ngoài lớp.
   PromotionColors._();
   // Nền các trang chương trình khuyến mãi.
   static const background = AppColors.background;
@@ -44,6 +48,7 @@ class PromotionColors {
   static const headerText = AppColors.appBarForeground;
 }
 
+/// _c: Ánh xạ slot màu màn hình theo Theme hiện tại.
 Color _c(BuildContext context, Color value) =>
     AppColors.resolve(context, value);
 const _round = ButtonStyle(
@@ -51,6 +56,8 @@ const _round = ButtonStyle(
     RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(24))),
   ),
 );
+
+/// _padding: Tính khoảng đệm theo chiều rộng khả dụng của màn hình.
 EdgeInsets _padding(BuildContext context) => EdgeInsets.symmetric(
   horizontal: ((MediaQuery.sizeOf(context).width - 760) / 2).clamp(
     20.0,
@@ -59,28 +66,39 @@ EdgeInsets _padding(BuildContext context) => EdgeInsets.symmetric(
   vertical: 24,
 );
 
+/// Thành phần ManagerPromotionsScreen dùng cho danh sách chương trình, cấu hình thuốc giảm giá và các biểu mẫu dạng sheet.
 class ManagerPromotionsScreen extends StatefulWidget {
+  /// Khởi tạo ManagerPromotionsScreen với các dữ liệu và phụ thuộc được truyền vào.
   const ManagerPromotionsScreen({super.key, required this.auth});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController auth;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<ManagerPromotionsScreen> createState() =>
       _ManagerPromotionsScreenState();
 }
 
+/// Trạng thái và vòng đời của widget ManagerPromotionsScreen.
 class _ManagerPromotionsScreenState extends State<ManagerPromotionsScreen> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late final controller = ManagerPromotionsController(widget.auth);
+  // ==================== VÒNG ĐỜI ====================
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
     controller.list(reset: true);
   }
 
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     controller.dispose();
     super.dispose();
   }
 
+  /// open: Mở trang, sheet hoặc liên kết của đối tượng được chọn.
   Future<void> open(ManagerPromotion program) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -91,6 +109,7 @@ class _ManagerPromotionsScreenState extends State<ManagerPromotionsScreen> {
     if (mounted) controller.list(reset: true);
   }
 
+  /// create: Tạo đơn hoặc chương trình theo dữ liệu đã được xác nhận.
   Future<void> create() async {
     final program = await _programForm(context, controller);
     if (!mounted) return;
@@ -98,6 +117,8 @@ class _ManagerPromotionsScreenState extends State<ManagerPromotionsScreen> {
     if (program != null && mounted) await open(program);
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Danh sách chương trình, cấu hình thuốc giảm giá và các biểu mẫu dạng sheet.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
@@ -200,33 +221,43 @@ class _ManagerPromotionsScreenState extends State<ManagerPromotionsScreen> {
   );
 }
 
+/// Thành phần ManagerPromotionDetailScreen dùng cho danh sách chương trình, cấu hình thuốc giảm giá và các biểu mẫu dạng sheet.
 class ManagerPromotionDetailScreen extends StatefulWidget {
+  /// Khởi tạo ManagerPromotionDetailScreen với các dữ liệu và phụ thuộc được truyền vào.
   const ManagerPromotionDetailScreen({
     super.key,
     required this.auth,
     required this.id,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController auth;
   final int id;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<ManagerPromotionDetailScreen> createState() =>
       _ManagerPromotionDetailScreenState();
 }
 
+/// Trạng thái và vòng đời của widget ManagerPromotionDetailScreen.
 class _ManagerPromotionDetailScreenState
     extends State<ManagerPromotionDetailScreen> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late final controller = ManagerPromotionsController(
     widget.auth,
     id: widget.id,
   );
   final search = TextEditingController();
   bool selected = false;
+  // ==================== VÒNG ĐỜI ====================
+  /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
     controller.load();
   }
 
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     search.dispose();
@@ -234,6 +265,7 @@ class _ManagerPromotionDetailScreenState
     super.dispose();
   }
 
+  /// configure: Mở sheet nhập cấu hình ưu đãi cho thuốc được chọn.
   Future<void> configure(PromotionProduct item) async {
     final target = await controller.configuration(item);
     if (!mounted || target == null) return;
@@ -252,6 +284,8 @@ class _ManagerPromotionDetailScreenState
     );
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Danh sách chương trình, cấu hình thuốc giảm giá và các biểu mẫu dạng sheet.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
@@ -474,6 +508,7 @@ class _ManagerPromotionDetailScreenState
   );
 }
 
+/// _programForm: Mở biểu mẫu tạo hoặc chỉnh sửa chương trình khuyến mãi.
 Future<ManagerPromotion?> _programForm(
   BuildContext context,
   ManagerPromotionsController controller, {
@@ -490,15 +525,22 @@ Future<ManagerPromotion?> _programForm(
   );
 }
 
+/// Biểu mẫu nhập tên và thời gian chương trình khuyến mãi.
 class _ProgramForm extends StatefulWidget {
+  /// Khởi tạo _ProgramForm với các dữ liệu và phụ thuộc được truyền vào.
   const _ProgramForm({required this.controller, this.existing});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final ManagerPromotionsController controller;
   final ManagerPromotion? existing;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<_ProgramForm> createState() => _ProgramFormState();
 }
 
+/// Trạng thái và vòng đời của widget ProgramForm.
 class _ProgramFormState extends State<_ProgramForm> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late final name = TextEditingController(text: widget.existing?.name ?? '');
   late DateTime start =
       widget.existing?.start ??
@@ -507,12 +549,15 @@ class _ProgramFormState extends State<_ProgramForm> {
   final form = GlobalKey<FormState>();
   String? error;
   bool uncertain = false;
+  // ==================== VÒNG ĐỜI ====================
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     name.dispose();
     super.dispose();
   }
 
+  /// pick: Chọn giá trị ngày hoặc mục cấu hình của biểu mẫu hiện tại.
   Future<void> pick(bool first) async {
     final value = await showDatePicker(
       context: context,
@@ -531,6 +576,7 @@ class _ProgramFormState extends State<_ProgramForm> {
     }
   }
 
+  /// save: Kiểm tra dữ liệu và lưu thay đổi, đồng thời quản lý trạng thái chờ và lỗi.
   Future<void> save() async {
     if (!form.currentState!.validate()) return;
     if (promotionIso(end).compareTo(promotionIso(start)) < 0) {
@@ -550,6 +596,8 @@ class _ProgramFormState extends State<_ProgramForm> {
     }
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Danh sách chương trình, cấu hình thuốc giảm giá và các biểu mẫu dạng sheet.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.controller,
@@ -619,20 +667,27 @@ class _ProgramFormState extends State<_ProgramForm> {
   );
 }
 
+/// Biểu mẫu nhập loại giảm, mức giảm và số lượng khuyến mãi của thuốc.
 class _ProductForm extends StatefulWidget {
+  /// Khởi tạo _ProductForm với các dữ liệu và phụ thuộc được truyền vào.
   const _ProductForm({
     required this.controller,
     required this.product,
     required this.updating,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final ManagerPromotionsController controller;
   final PromotionProduct product;
   final bool updating;
+
+  /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
   State<_ProductForm> createState() => _ProductFormState();
 }
 
+/// Trạng thái và vòng đời của widget ProductForm.
 class _ProductFormState extends State<_ProductForm> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late bool percent = widget.product.percent ?? false;
   late final discount = TextEditingController(
     text: widget.product.discount?.replaceFirst(RegExp(r'\.00$'), '') ?? '',
@@ -642,6 +697,8 @@ class _ProductFormState extends State<_ProductForm> {
   );
   final form = GlobalKey<FormState>();
   bool uncertain = false;
+  // ==================== VÒNG ĐỜI ====================
+  /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
     discount.dispose();
@@ -649,6 +706,7 @@ class _ProductFormState extends State<_ProductForm> {
     super.dispose();
   }
 
+  /// save: Kiểm tra dữ liệu và lưu thay đổi, đồng thời quản lý trạng thái chờ và lỗi.
   Future<void> save() async {
     if (!form.currentState!.validate()) return;
     final ok = await widget.controller.saveItem(widget.product, {
@@ -664,6 +722,8 @@ class _ProductFormState extends State<_ProductForm> {
     }
   }
 
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Danh sách chương trình, cấu hình thuốc giảm giá và các biểu mẫu dạng sheet.
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.controller,
@@ -786,9 +846,14 @@ class _ProductFormState extends State<_ProductForm> {
   );
 }
 
+/// Hình ảnh và thông tin thuốc khi cấu hình ưu đãi.
 class _DrugInfo extends StatelessWidget {
+  /// Khởi tạo _DrugInfo với các dữ liệu và phụ thuộc được truyền vào.
   const _DrugInfo({required this.product});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final PromotionProduct product;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Hình ảnh và thông tin thuốc khi cấu hình ưu đãi.
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -871,9 +936,14 @@ class _DrugInfo extends StatelessWidget {
   );
 }
 
+/// Nhãn phân biệt trạng thái chương trình.
 class _Status extends StatelessWidget {
+  /// Khởi tạo _Status với các dữ liệu và phụ thuộc được truyền vào.
   const _Status({required this.program});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final ManagerPromotion program;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Nhãn phân biệt trạng thái chương trình.
   @override
   Widget build(BuildContext context) {
     final foreground = switch (program.status) {
@@ -921,9 +991,14 @@ class _Status extends StatelessWidget {
   }
 }
 
+/// Khoảng thời gian bắt đầu và kết thúc chương trình.
 class _Dates extends StatelessWidget {
+  /// Khởi tạo _Dates với các dữ liệu và phụ thuộc được truyền vào.
   const _Dates({required this.program});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final ManagerPromotion program;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Khoảng thời gian bắt đầu và kết thúc chương trình.
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -935,10 +1010,15 @@ class _Dates extends StatelessWidget {
   );
 }
 
+/// Bề mặt thẻ thông tin và thao tác liên quan.
 class _Card extends StatelessWidget {
+  /// Khởi tạo _Card với các dữ liệu và phụ thuộc được truyền vào.
   const _Card({required this.child, this.onTap});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final Widget child;
   final VoidCallback? onTap;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Bề mặt thẻ thông tin và thao tác liên quan.
   @override
   Widget build(BuildContext context) => Material(
     color: _c(context, PromotionColors.surface),
@@ -954,10 +1034,15 @@ class _Card extends StatelessWidget {
   );
 }
 
+/// Tiêu đề dùng trong các thẻ và biểu mẫu.
 class _Title extends StatelessWidget {
+  /// Khởi tạo _Title với các dữ liệu và phụ thuộc được truyền vào.
   const _Title(this.text, {this.small = false});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String text;
   final bool small;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Tiêu đề dùng trong các thẻ và biểu mẫu.
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
@@ -973,9 +1058,14 @@ class _Title extends StatelessWidget {
   );
 }
 
+/// Chú thích hỗ trợ người dùng trong luồng thao tác.
 class _Note extends StatelessWidget {
+  /// Khởi tạo _Note với các dữ liệu và phụ thuộc được truyền vào.
   const _Note(this.text);
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String text;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Chú thích hỗ trợ người dùng trong luồng thao tác.
   @override
   Widget build(BuildContext context) => Text(
     text,
@@ -987,9 +1077,14 @@ class _Note extends StatelessWidget {
   );
 }
 
+/// Thông báo lỗi và thao tác thử lại.
 class _Error extends StatelessWidget {
+  /// Khởi tạo _Error với các dữ liệu và phụ thuộc được truyền vào.
   const _Error(this.text);
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String text;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Thông báo lỗi và thao tác thử lại.
   @override
   Widget build(BuildContext context) => Semantics(
     liveRegion: true,
@@ -1003,15 +1098,20 @@ class _Error extends StatelessWidget {
   );
 }
 
+/// Trạng thái tải, trống hoặc lỗi của yêu cầu dữ liệu.
 class _RequestState extends StatelessWidget {
+  /// Khởi tạo _RequestState với các dữ liệu và phụ thuộc được truyền vào.
   const _RequestState({
     required this.controller,
     required this.name,
     this.onRetry,
   });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final ManagerPromotionsController controller;
   final String name;
   final VoidCallback? onRetry;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Trạng thái tải, trống hoặc lỗi của yêu cầu dữ liệu.
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1029,9 +1129,14 @@ class _RequestState extends StatelessWidget {
   );
 }
 
+/// Khung sheet có giới hạn kích thước và hỗ trợ cuộn.
 class _Sheet extends StatelessWidget {
+  /// Khởi tạo _Sheet với các dữ liệu và phụ thuộc được truyền vào.
   const _Sheet({required this.child});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final Widget child;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Khung sheet có giới hạn kích thước và hỗ trợ cuộn.
   @override
   Widget build(BuildContext context) => ConstrainedBox(
     constraints: BoxConstraints(
@@ -1049,10 +1154,15 @@ class _Sheet extends StatelessWidget {
   );
 }
 
+/// Tiêu đề cùng thao tác đóng của sheet.
 class _SheetTitle extends StatelessWidget {
+  /// Khởi tạo _SheetTitle với các dữ liệu và phụ thuộc được truyền vào.
   const _SheetTitle({required this.title, required this.busy});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final String title;
   final bool busy;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng giao diện Tiêu đề cùng thao tác đóng của sheet.
   @override
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,

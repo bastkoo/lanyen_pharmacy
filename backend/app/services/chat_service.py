@@ -1,3 +1,4 @@
+"""Thực hiện nghiệp vụ và phối hợp các thành phần liên quan cho tư vấn với dược sĩ."""
 import json
 from datetime import timedelta, timezone
 
@@ -15,6 +16,7 @@ CHAT_FOLDER = 'lan-yen-pharmacy/chat'
 
 
 def access(actor, thread_id, lock=False, writing=False):
+    """Kiểm tra quyền truy cập hội thoại trước khi đọc hoặc thao tác."""
     if not 0 < thread_id <= 9223372036854775807:
         raise AuthError('CHAT_NOT_FOUND', 404)
     thread = chats.thread(thread_id, lock=lock)
@@ -31,11 +33,13 @@ def access(actor, thread_id, lock=False, writing=False):
 
 
 def summary(thread):
+    """Tổng hợp dữ liệu tóm tắt phục vụ màn hình tương ứng."""
     return dict(id=str(thread.MaTinNhan), status=thread.TrangThai,
                 assigned=str(thread.MaNhanVien) if thread.MaNhanVien is not None else None)
 
 
 def serialize(message, role):
+    """Chuyển dữ liệu nội bộ sang cấu trúc trả về cho phía gọi."""
     payload = decode(message.NoiDung)
     payload.pop('request_id', None)
     return dict(id=str(message.MaNoiDung), thread_id=str(message.MaTinNhan),
@@ -45,6 +49,7 @@ def serialize(message, role):
 
 @operation
 def history(actor, thread_id=None, before=None):
+    """Lấy lịch sử tin nhắn trong phạm vi người dùng hoặc hội thoại được phép."""
     thread = access(actor, thread_id, lock=True) if actor.VaiTro == 1 else None
     rows = chats.messages(user_id=actor.MaNguoiDung if actor.VaiTro == 0 else None,
                           thread_id=thread_id, before=before)
@@ -54,11 +59,13 @@ def history(actor, thread_id=None, before=None):
 
 @operation
 def unread(actor):
+    """Lấy thông tin tin nhắn chưa đọc trong phạm vi được phép."""
     return dict(count=chats.unread(actor.MaNguoiDung))
 
 
 @operation
 def queue(actor, search, page):
+    """Lấy danh sách hội thoại đang chờ hoặc do dược sĩ phụ trách."""
     rows, total = chats.queue(actor.MaNguoiDung, search.strip(), page)
     return dict(items=[dict(summary(thread), customer={'HoTen': customer.HoTen, 'SDT': customer.SDT})
                        for thread, customer in rows], total=total, page=page, per_page=20)
@@ -66,11 +73,13 @@ def queue(actor, search, page):
 
 @operation
 def pending_count():
+    """Đếm các mục đang chờ nhân viên tiếp nhận hoặc xử lý."""
     return dict(count=chats.pending_count())
 
 
 @operation
 def claim(actor, thread_id, finish=False):
+    """Khóa hội thoại để tiếp nhận hoặc kết thúc theo người phụ trách và trạng thái hiện tại."""
     thread = access(actor, thread_id, lock=True)
     if finish:
         if thread.TrangThai != 1 or thread.MaNhanVien != actor.MaNguoiDung:
@@ -86,6 +95,7 @@ def claim(actor, thread_id, finish=False):
 
 
 def product_cards(items, priced=False):
+    """Dựng thẻ thuốc gửi kèm tin nhắn tư vấn."""
     details = carts.catalog_details([(line['MaThuoc'], line['MaDonGia'], 1) for line in items])
     result = []
     for line in items:
@@ -110,6 +120,7 @@ def product_cards(items, priced=False):
 
 
 def validate_stock(items):
+    """Kiểm tra tồn kho khả dụng của thuốc được đưa vào nội dung tư vấn."""
     required = {}
     for item in sorted(items, key=lambda line: line['MaDonGia']):
         unit = require_unit(item['MaThuoc'], item['MaDonGia'])
@@ -122,6 +133,7 @@ def validate_stock(items):
 
 
 def offer_items(actor, message_id):
+    """Đọc các dòng thuốc trong đề xuất tư vấn đã lưu."""
     offer = next((message for message in chats.customer_payloads(actor.MaNguoiDung)
                   if message.MaNoiDung == message_id), None)
     if offer is None or decode(offer.NoiDung)['kind'] != 'offer' or not chats.is_staff_message(offer):
@@ -131,6 +143,7 @@ def offer_items(actor, message_id):
 
 @operation
 def quote_offer(actor, message_id, lock_promotions=False):
+    """Tính giá và kiểm tra các dòng thuốc trong đề xuất tư vấn."""
     items = offer_items(actor, message_id)
     quote = get_cart(entries=[(item['MaThuoc'], item['MaDonGia'], item.get('SoLuong', 1)) for item in items],
                      lock_promotions=lock_promotions)
@@ -142,6 +155,7 @@ def quote_offer(actor, message_id, lock_promotions=False):
 
 @operation
 def send(actor, values, thread_id=None):
+    """Kiểm tra và lưu tin nhắn trong hội thoại được phép truy cập."""
     values = dict(values, request_id=str(values['request_id']))
     if (actor.VaiTro == 0 and values['kind'] == 'offer') or (actor.VaiTro == 1 and values['kind'] == 'product'):
         raise AuthError('FORBIDDEN', 403)
@@ -181,6 +195,7 @@ def send(actor, values, thread_id=None):
 
 @operation
 def read(actor, last_id, thread_id=None):
+    """Kiểm tra phạm vi hội thoại rồi đánh dấu tin nhắn đến đã đọc tới mã được chỉ định."""
     last_id = int(last_id)
     if last_id > 9223372036854775807:
         raise AuthError('INVALID_REQUEST', 400)
@@ -193,6 +208,7 @@ def read(actor, last_id, thread_id=None):
 
 @operation
 def upload(actor, file, thread_id=None):
+    """Tiếp nhận tệp ảnh và chuyển sang quy trình kiểm tra, tải lên."""
     if actor.VaiTro == 1:
         access(actor, thread_id, writing=True)
     return upload_image(file, CHAT_FOLDER)
@@ -202,6 +218,7 @@ def upload(actor, file, thread_id=None):
 def purchase(actor, message_id):
     # Read only the owner's server-issued offers. The completed thread remains
     # usable, but another customer's message never grants purchase access.
+    """Xử lý yêu cầu mua thuốc từ nội dung tư vấn."""
     offer = next((message for message in chats.customer_payloads(actor.MaNguoiDung)
                   if message.MaNoiDung == message_id), None)
     if offer is None or decode(offer.NoiDung)['kind'] != 'offer' or not chats.is_staff_message(offer):

@@ -1,3 +1,4 @@
+/** Điều phối dữ liệu và sự kiện cho chi tiết đơn của khách hàng. */
 import { getSession } from '../api/auth.js';
 import { getOrderDetail, initializePayment } from '../api/orders.js';
 import { money } from '../components/cart.js';
@@ -6,17 +7,20 @@ import { validHttps } from '../utils/product-validation.js';
 import { setupOrderCancellation } from '../components/order-cancel.js';
 import { rewardCoin } from '../components/reward-coin.js';
 
+/** $: Tra phần tử DOM theo mã để các hàm trong module tái sử dụng. */
 const $ = id => document.getElementById(id);
+/** node: Tạo phần tử DOM với nội dung và lớp CSS được chỉ định. */
 const node = (tag, text, className) => { const element = document.createElement(tag); if (text !== undefined) element.textContent = text; if (className) element.className = className; return element; };
 const id = new URLSearchParams(location.search).get('order');
 const validId = /^[1-9][0-9]{0,18}$/.test(id || '') && BigInt(id) <= 9223372036854775807n;
 const steps = ['Đặt hàng', 'Đang xử lý đơn', 'Đang giao', 'Đã giao'];
 const statusNames = [...steps, 'Đã hủy', 'Đã trả'];
 let order = null, user = null, version = 0, disposed = false, timer, opening = false, snapshot = '';
-const cancellation = setupOrderCancellation({ getUser: () => user, onCancelled: async () => {
+const cancellation = setupOrderCancellation({ /** getUser: Cung cấp người dùng đang đăng nhập cho thành phần con. */ getUser: () => user, /** onCancelled: Đồng bộ dữ liệu sau khi hủy đơn thành công. */ onCancelled: async () => {
     await refresh(); $('order-load-state').textContent = 'Đã hủy đơn và hoàn xu, kho, hạn mức khuyến mãi.'; $('main').focus({ preventScroll: true });
-}, onClosed: () => { clearTimeout(timer); if (!disposed && order && [0, 1, 2].includes(order.TrangThaiDonHang)) timer = setTimeout(refresh, 5000); } });
+}, /** onClosed: Dọn trạng thái hoặc tải lại dữ liệu khi hộp thoại đóng. */ onClosed: () => { clearTimeout(timer); if (!disposed && order && [0, 1, 2].includes(order.TrangThaiDonHang)) timer = setTimeout(refresh, 5000); } });
 
+/** dateText: Định dạng thời gian trên thẻ hoặc tin nhắn. */
 function dateText(value) {
     const parsed = new Date(/(?:Z|[+-]\d\d:\d\d)$/i.test(value || '') ? value : `${value}+07:00`);
     return Number.isNaN(parsed.getTime()) ? 'Chưa có thời gian đặt' : new Intl.DateTimeFormat('vi-VN', {
@@ -24,6 +28,7 @@ function dateText(value) {
     }).format(parsed);
 }
 
+/** clearPrivate: Xóa dữ liệu riêng tư khỏi giao diện khi tài khoản thay đổi. */
 function clearPrivate() {
     $('order-earned-points').hidden = true; $('order-earned-points').replaceChildren();
     cancellation.clear();
@@ -36,6 +41,7 @@ function clearPrivate() {
     document.getElementById('sepay-checkout-form')?.remove();
 }
 
+/** receiptInfo: Trích thông tin nhận hàng và liên hệ từ dữ liệu đơn. */
 function receiptInfo(note) {
     const lines = (note || '').split('\n');
     const known = lines[0]?.startsWith('Người nhận: ') && /^(Giao tận nơi: |Nhận tại nhà thuốc: )/.test(lines[1] || '');
@@ -46,13 +52,14 @@ function receiptInfo(note) {
         type: lines[1].startsWith('Nhận tại nhà thuốc:') ? 'Nhận tại nhà thuốc' : 'Giao hàng tận nơi', note: lines.slice(2).join('\n') };
 }
 
+/** renderProgress: Hiển thị tiến trình theo trạng thái đơn. */
 function renderProgress(value) {
     const current = value.TrangThaiDonHang;
     $('order-progress').dataset.status = String(current);
     const standard = Number.isInteger(current) && current >= 0 && current <= 3;
     $('order-progress').hidden = !standard;
     $('order-progress').replaceChildren();
-    if (standard) steps.forEach((label, index) => {
+    if (standard) steps.forEach(/** Callback: Thực hiện thao tác trên từng phần tử. */ (label, index) => {
         const completed = index < current || (current === 3 && index === 3);
         const approaching = current > 0 && current < 3 && index === current - 1;
         const item = node('li', undefined, `order-step${completed ? ' is-complete' : ''}${index === current ? ' is-current' : ''}${approaching ? ' is-approaching' : ''}`);
@@ -72,6 +79,7 @@ function renderProgress(value) {
     $('order-progress-note').textContent = notes[current] || 'Chưa xác định trạng thái đơn hàng.';
 }
 
+/** renderProducts: Dựng thuốc cùng ảnh và giá của lựa chọn thanh toán. */
 function renderProducts(items) {
     $('order-products').replaceChildren();
     $('order-products-empty').hidden = items.length > 0;
@@ -82,7 +90,7 @@ function renderProducts(items) {
         const visual = node('div', 'Chưa có ảnh', 'order-product-image');
         if (validHttps(item.HinhAnh)) {
             const img = node('img'); img.src = item.HinhAnh; img.alt = ''; img.width = 58; img.height = 68; img.referrerPolicy = 'no-referrer';
-            img.addEventListener('error', () => visual.replaceChildren(document.createTextNode('Chưa có ảnh')), { once: true }); visual.replaceChildren(img);
+            img.addEventListener('error', /** Callback: Xử lý sự kiện «error» của phần tử. */ () => visual.replaceChildren(document.createTextNode('Chưa có ảnh')), { once: true }); visual.replaceChildren(img);
         }
         const description = node('div'); description.append(node('h3', item.TenThuoc), node('p', `Đơn giá ${money(item.DonGia)} · × ${item.SoLuong} ${item.DonViTinh}`));
         row.append(visual, description, node('span', money(item.ThanhTien), 'order-product-price'));
@@ -90,6 +98,7 @@ function renderProducts(items) {
     }
 }
 
+/** render: Dựng nội dung theo dữ liệu hiện tại của chi tiết đơn của khách hàng. */
 function render(value) {
     $('order-cancel').hidden = ![0, 1].includes(value.TrangThaiDonHang);
     const receipt = receiptInfo(value.GhiChu);
@@ -124,6 +133,7 @@ function render(value) {
     $('order-detail-layout').hidden = false;
 }
 
+/** refresh: Tải mới và đồng bộ chi tiết đơn của khách hàng. */
 async function refresh() {
     if (opening || cancellation.isOpen()) return;
     clearTimeout(timer);
@@ -153,7 +163,7 @@ async function refresh() {
     }
 }
 
-$('order-open-payment').addEventListener('click', async () => {
+$('order-open-payment').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ async () => {
     if (!order || !user || opening) return;
     opening = true; $('order-open-payment').disabled = true;
     clearTimeout(timer);
@@ -171,18 +181,18 @@ $('order-open-payment').addEventListener('click', async () => {
         if (!disposed && order && [0, 1, 2].includes(order.TrangThaiDonHang)) timer = setTimeout(refresh, 5000);
     }
 });
-$('order-copy').addEventListener('click', async () => {
+$('order-copy').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ async () => {
     if (!order) return;
     try { await navigator.clipboard.writeText(String(order.MaDonHang)); $('order-copy-state').textContent = 'Đã sao chép mã đơn.'; }
     catch { $('order-copy-state').textContent = 'Bạn có thể chọn mã đơn phía trên để sao chép.'; }
 });
-$('order-cancel').addEventListener('click', event => { if (order && !opening) cancellation.open(order, event.currentTarget); });
+$('order-cancel').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ event => { if (order && !opening) cancellation.open(order, event.currentTarget); });
 $('order-retry').addEventListener('click', refresh);
-$('order-login').addEventListener('click', () => $('login-button').click());
-window.addEventListener('auth-changed', event => {
+$('order-login').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => $('login-button').click());
+window.addEventListener('auth-changed', /** Callback: Xử lý sự kiện «auth-changed» của phần tử. */ event => {
     if (disposed || (user && String(event.detail?.user?.MaNguoiDung) === String(user.MaNguoiDung))) return;
     opening = false; version++; clearPrivate(); refresh();
 });
-window.addEventListener('pagehide', () => { disposed = true; version++; clearTimeout(timer); });
-window.addEventListener('pageshow', event => { if (event.persisted) { disposed = false; refresh(); } });
+window.addEventListener('pagehide', /** Callback: Xử lý sự kiện «pagehide» của phần tử. */ () => { disposed = true; version++; clearTimeout(timer); });
+window.addEventListener('pageshow', /** Callback: Xử lý sự kiện «pageshow» của phần tử. */ event => { if (event.persisted) { disposed = false; refresh(); } });
 refresh();

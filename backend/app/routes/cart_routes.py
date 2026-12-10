@@ -1,3 +1,4 @@
+"""Khai báo endpoint, kiểm tra yêu cầu và áp dụng cơ chế truy cập cho giỏ thuốc."""
 from flask import Blueprint
 
 from app.controllers import cart_controller
@@ -13,6 +14,7 @@ cart_bp.add_url_rule('/quote', view_func=csrf_protect(cart_controller.quote), me
 
 @cart_bp.after_request
 def no_store(response):
+    """Ngăn trình duyệt và proxy lưu cache phản hồi có dữ liệu thay đổi hoặc riêng tư."""
     response.headers['Cache-Control'] = 'no-store'
     response.headers['X-Content-Type-Options'] = 'nosniff'
     return response
