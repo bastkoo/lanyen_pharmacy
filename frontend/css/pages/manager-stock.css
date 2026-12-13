@@ -35,6 +35,9 @@
 .stock-table caption { text-align: left; color: var(--manager-muted); font-size: var(--manager-small); padding: var(--manager-space-4); }
 .stock-table .stock-number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .stock-table .stock-date { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.stock-table .stock-image-cell { width: 76px; }
+.stock-product-image { display: grid; place-items: center; width: 56px; height: 56px; padding: 4px; border: 1px solid var(--manager-border); border-radius: 8px; background: var(--manager-bg); color: var(--manager-muted); font-size: .6875rem; line-height: 1.5; text-align: center; overflow: hidden; }
+.stock-product-image img { width: 100%; height: 100%; object-fit: contain; }
 .stock-local-filter { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(160px, 2fr); align-items: center; gap: var(--manager-space-3); padding: var(--manager-space-4) var(--manager-space-6); }
 .stock-local-filter label, .stock-local-filter p { font-size: var(--manager-small); color: var(--manager-muted); }
 .stock-local-filter p { grid-column: 1 / -1; margin: 0; }
