@@ -3,11 +3,12 @@ import { notifyManager } from '../components/manager-state.js';
 import { getProducts, getProduct } from '../api/products.js';
 import { getCategories } from '../api/categories.js';
 import { getBatches, getBatch, createBatch, updateBatch, deleteBatch } from '../api/batches.js';
+import { getUnits } from '../api/units.js';
 import { ApiError } from '../api/auth.js';
 import { setupLiveSearch } from '../utils/live-search.js';
 import { validHttps } from '../utils/product-validation.js';
 import { formatUnitPrice } from '../utils/unit-validation.js';
-import { BATCH_FIELDS, validateBatch, formatBatchDate, expiryText, vietnamToday, dateValue, stockError } from '../utils/batch-validation.js';
+import { BATCH_FIELDS, validateBatch, formatBatchDate, expiryText, vietnamToday, dateValue, stockError, validBatchUnits, findSmallestUnit, findBoxUnit, computeBatchImportQuantity } from '../utils/batch-validation.js';
 import { stockNode as n, setupStockTable } from '../components/stock-table.js';
 
 /** setupBatches: Khởi tạo tìm thuốc, tải danh sách lô và biểu mẫu thao tác với lô. */
@@ -32,8 +33,9 @@ export function setupBatches({ root, onAccessError }) {
     }
     let active = false, productId, product, pendingId, search = '', page = 1;
     let categoryVersion = 0, categoryController;
-    let pickerVersion = 0, selectionVersion = 0, listVersion = 0, dialogVersion = 0;
-    let pickerController, selectionController, listController, dialogController;
+    let pickerVersion = 0, selectionVersion = 0, listVersion = 0, dialogVersion = 0, unitVersion = 0;
+    let pickerController, selectionController, listController, dialogController, unitController;
+    let productUnits = [], unitsReady = false, unitsTask;
     let busy = false, ready = false, mode, batchId, opener;
     const cancelSearch = setupLiveSearch({ input: $('batch-search'), form: $('batch-product-search'), /** isActive: Kiểm tra màn hình còn hoạt động trước khi tìm kiếm hoặc cập nhật. */ isActive: () => active });
     /** count: Định dạng số lượng trong màn hình lô thuốc. */
@@ -65,13 +67,152 @@ export function setupBatches({ root, onAccessError }) {
     row.search = /** Callback: Thực hiện bước xử lý được truyền cho thành phần hiện tại. */ batch => batch.SoLoSanXuat;
     const table = setupStockTable({ root: $('batch-table'), id: 'batches', title: 'Các lô của thuốc đang chọn', description: 'Trạng thái hạn theo ngày Việt Nam trên thiết bị. Backend hiện không cho phép xóa lô.', columns: [['Số lô sản xuất'], ['Ngày sản xuất'], ['Hạn sử dụng'], ['SL nhập', true], ['SL tồn', true], ['Giá nhập (VND)', true], ['Trạng thái hạn'], ['Thao tác']], filterLabel: 'Lọc số lô trong trang này', onLoad: loadList, renderRow: row });
     table.clear('Chọn một thuốc để tải danh sách lô.');
+    let quantityRowWrap;
     for (const [name, label, type] of BATCH_FIELDS) {
         const wrap = n('div'), caption = n('label', `${label} *`), input = n('input', undefined, 'categories-input'), error = n('p', '', 'category-dialog__error');
         input.id = `batch-${name}`; input.name = name; input.type = type; input.required = true;
         if (['GiaNhap', 'SoLuongNhap'].includes(name)) input.inputMode = 'numeric';
-        caption.htmlFor = input.id; error.id = `${input.id}-error`; error.setAttribute('role', 'status'); input.setAttribute('aria-describedby', error.id);
-        input.addEventListener('input', /** Callback: Xử lý sự kiện «input» của phần tử. */ () => { error.textContent = ''; input.removeAttribute('aria-invalid'); });
-        wrap.append(caption, input, error); $('batch-fields').append(wrap);
+        caption.htmlFor = input.id; if (name === 'SoLuongNhap') caption.id = 'batch-SoLuongNhap-label';
+        error.id = `${input.id}-error`; error.setAttribute('role', 'status'); input.setAttribute('aria-describedby', error.id);
+        input.addEventListener('input', /** Callback: Xử lý sự kiện «input» của phần tử. */ () => { error.textContent = ''; input.removeAttribute('aria-invalid'); if (name === 'SoLuongNhap') syncUnitUI(); });
+        wrap.append(caption, input, error);
+        if (name === 'SoLuongNhap') {
+            const group = n('div', undefined, 'batch-quantity-group'), rowWrap = n('div', undefined, 'batch-quantity-row');
+            rowWrap.id = 'batch-quantity-row'; quantityRowWrap = rowWrap;
+            const unitCol = n('div', undefined, 'batch-unit-column'); unitCol.id = 'batch-unit-column';
+            const unitWrap = n('div'), unitLabel = n('label', 'Đơn vị tính nhập *'), unitSelect = n('select', undefined, 'categories-input');
+            unitSelect.id = 'batch-unit-select'; unitLabel.htmlFor = unitSelect.id;
+            unitWrap.append(unitLabel, unitSelect);
+            const cartonWrap = n('div', undefined, 'batch-carton-wrap'); cartonWrap.id = 'batch-carton-wrap'; cartonWrap.hidden = true;
+            const cartonLabel = n('label', 'Số hộp trong 1 thùng *'); cartonLabel.id = 'batch-boxes-per-carton-label';
+            const cartonInput = n('input', undefined, 'categories-input'); cartonInput.id = 'batch-boxes-per-carton'; cartonInput.type = 'text'; cartonInput.inputMode = 'numeric';
+            const cartonError = n('p', '', 'category-dialog__error'); cartonError.id = 'batch-boxes-per-carton-error'; cartonError.setAttribute('role', 'status');
+            cartonLabel.htmlFor = cartonInput.id; cartonInput.setAttribute('aria-describedby', cartonError.id);
+            cartonInput.addEventListener('input', () => { cartonError.textContent = ''; cartonInput.removeAttribute('aria-invalid'); syncUnitUI(); });
+            unitSelect.addEventListener('change', () => { cartonError.textContent = ''; cartonInput.removeAttribute('aria-invalid'); $('batch-SoLuongNhap-error').textContent = ''; $('batch-SoLuongNhap').removeAttribute('aria-invalid'); syncUnitUI(); });
+            cartonWrap.append(cartonLabel, cartonInput, cartonError);
+            unitCol.append(unitWrap, cartonWrap);
+            rowWrap.append(unitCol, wrap);
+            const note = n('div', undefined, 'batch-unit-note'); note.id = 'batch-unit-note'; note.setAttribute('role', 'status'); note.hidden = true;
+            group.append(rowWrap, note);
+            $('batch-fields').append(group);
+        } else if (name === 'GiaNhap' && quantityRowWrap) {
+            quantityRowWrap.append(wrap);
+        } else {
+            $('batch-fields').append(wrap);
+        }
+    }
+    /** selectedUnitMeta: Lấy thông tin đơn vị tính đang chọn cùng hệ số quy đổi. */
+    function selectedUnitMeta() {
+        const smallest = findSmallestUnit(productUnits);
+        const boxUnit = findBoxUnit(productUnits);
+        const value = $('batch-unit-select').value;
+        if (value === 'carton') {
+            return { mode: 'carton', smallest, boxUnit, unit: null, unitFactor: 1, boxFactor: boxUnit ? boxUnit.SoLuongQuyDoi : 1 };
+        }
+        const unitId = value.startsWith('unit:') ? Number(value.slice(5)) : NaN;
+        const unit = productUnits.find(item => item.MaDonGia === unitId) || smallest || null;
+        return { mode: 'unit', smallest, boxUnit, unit, unitFactor: unit ? unit.SoLuongQuyDoi : 1, boxFactor: boxUnit ? boxUnit.SoLuongQuyDoi : 1 };
+    }
+    /** populateUnitSelect: Nạp danh sách đơn vị tính hiện hành và tùy chọn Thùng vào ô chọn. */
+    function populateUnitSelect(resetToDefault = false) {
+        const select = $('batch-unit-select');
+        const previous = resetToDefault ? '' : select.value;
+        select.replaceChildren();
+        const smallest = findSmallestUnit(productUnits);
+        const boxUnit = findBoxUnit(productUnits);
+        const smallestName = smallest ? smallest.DonViTinh : 'đơn vị nhỏ nhất';
+        const cartonOption = n('option', boxUnit ? `Thùng (quy đổi theo ${boxUnit.DonViTinh})` : 'Thùng (quy đổi theo hộp)');
+        cartonOption.value = 'carton';
+        select.append(cartonOption);
+        if (productUnits.length) {
+            for (const unit of productUnits) {
+                const option = n('option', unit.SoLuongQuyDoi === 1 ? `${unit.DonViTinh} (đơn vị nhỏ nhất)` : `${unit.DonViTinh} (1 ${unit.DonViTinh} = ${count(unit.SoLuongQuyDoi)} ${smallestName})`);
+                option.value = `unit:${unit.MaDonGia}`;
+                select.append(option);
+            }
+        } else {
+            const option = n('option', 'Đơn vị nhỏ nhất');
+            option.value = 'unit:base';
+            select.append(option);
+        }
+        if (previous && [...select.options].some(option => option.value === previous)) select.value = previous;
+        else select.value = 'carton';
+        syncUnitUI();
+    }
+    /** syncUnitUI: Đồng bộ ô nhập số hộp/thùng, nhãn số lượng và hiển thị kết quả quy đổi. */
+    function syncUnitUI() {
+        const creating = mode === 'create';
+        $('batch-unit-column').hidden = !creating;
+        $('batch-unit-note').hidden = !creating;
+        $('batch-quantity-row').classList.toggle('batch-quantity-row--edit', !creating);
+        if (!creating) {
+            $('batch-carton-wrap').hidden = true;
+            $('batch-boxes-per-carton').required = false;
+            $('batch-SoLuongNhap-label').textContent = 'Số lượng nhập *';
+            return;
+        }
+        const meta = selectedUnitMeta();
+        const isCarton = meta.mode === 'carton';
+        const smallestName = meta.smallest ? meta.smallest.DonViTinh : 'đơn vị nhỏ nhất';
+        const boxName = meta.boxUnit ? meta.boxUnit.DonViTinh : 'hộp';
+        $('batch-carton-wrap').hidden = !isCarton;
+        $('batch-boxes-per-carton').required = isCarton;
+        $('batch-boxes-per-carton-label').textContent = `Số ${boxName.toLocaleLowerCase('vi') === 'hộp' ? 'hộp' : boxName} trong 1 thùng *`;
+        $('batch-SoLuongNhap-label').textContent = isCarton ? 'Số thùng nhập *' : meta.unit ? `Số lượng nhập (${meta.unit.DonViTinh}) *` : 'Số lượng nhập *';
+        const note = $('batch-unit-note'); note.replaceChildren();
+        const header = n('div');
+        header.append(document.createTextNode('Lưu ý đơn vị tính nhỏ nhất: '), n('strong', meta.smallest ? meta.smallest.DonViTinh : 'Chưa cấu hình'));
+        note.append(header);
+        const qtyRaw = $('batch-SoLuongNhap').value.trim();
+        const boxesRaw = $('batch-boxes-per-carton').value.trim();
+        if (isCarton) {
+            if (!qtyRaw && !boxesRaw) {
+                note.append(n('span', `Nhập số ${boxName.toLocaleLowerCase('vi') === 'hộp' ? 'hộp' : boxName} trong 1 thùng và số thùng để tự quy đổi ra ${smallestName}.`));
+            } else {
+                const calc = computeBatchImportQuantity({ mode: 'carton', quantityRaw: qtyRaw, boxesPerCartonRaw: boxesRaw, boxFactor: meta.boxFactor });
+                if (calc.total !== null) {
+                    const formula = meta.boxFactor > 1
+                        ? `${count(calc.quantity)} thùng × ${count(calc.boxesPerCarton)} ${boxName} = ${count(calc.boxes)} ${boxName} × ${count(meta.boxFactor)} = ${count(calc.total)} ${smallestName}`
+                        : `${count(calc.quantity)} thùng × ${count(calc.boxesPerCarton)} ${boxName} = ${count(calc.total)} ${smallestName}`;
+                    note.append(n('span', `Quy đổi nhập kho: ${formula}`));
+                } else {
+                    note.append(n('span', calc.errors.SoLuongNhap || calc.errors.boxesPerCarton || 'Nhập số nguyên dương để tính quy đổi.'));
+                }
+            }
+        } else if (!qtyRaw) {
+            note.append(n('span', meta.unitFactor > 1 ? `1 ${meta.unit.DonViTinh} = ${count(meta.unitFactor)} ${smallestName}. Nhập số lượng để tự quy đổi.` : `Số lượng nhập sẽ được ghi nhận trực tiếp theo ${smallestName}.`));
+        } else {
+            const calc = computeBatchImportQuantity({ mode: 'unit', quantityRaw: qtyRaw, unitFactor: meta.unitFactor });
+            if (calc.total !== null) {
+                const formula = meta.unitFactor > 1
+                    ? `${count(calc.quantity)} ${meta.unit.DonViTinh} × ${count(meta.unitFactor)} = ${count(calc.total)} ${smallestName}`
+                    : `${count(calc.total)} ${smallestName}`;
+                note.append(n('span', `Quy đổi nhập kho: ${formula}`));
+            } else {
+                note.append(n('span', calc.errors.SoLuongNhap || 'Nhập số nguyên dương để tính quy đổi.'));
+            }
+        }
+    }
+    /** loadUnits: Tải đơn vị tính hiện hành của thuốc đang chọn để quy đổi số lượng nhập lô. */
+    async function loadUnits(id) {
+        unitController?.abort(); unitController = new AbortController(); const attempt = ++unitVersion;
+        productUnits = []; unitsReady = false;
+        try {
+            const found = []; let index = 1, pages = 1;
+            do {
+                const data = await getUnits(id, { page: index, per_page: 100 }, { signal: unitController.signal });
+                if (!active || attempt !== unitVersion || id !== productId) return;
+                if (data.code !== 'UNITS_LISTED' || !Array.isArray(data.items) || !Number.isSafeInteger(data.pages) || data.pages < 0) throw new ApiError('INVALID_RESPONSE');
+                found.push(...data.items);
+                pages = data.pages; index++;
+            } while (index <= pages);
+            productUnits = validBatchUnits(found); unitsReady = true;
+            if (dialog.open && mode === 'create' && productId === id) populateUnitSelect();
+        } catch (error) {
+            if (!active || attempt !== unitVersion || error.code === 'REQUEST_ABORTED') return;
+            access(error);
+        }
     }
     const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
     let categories = [], categoriesTask, streams = [], streamIndex = 0, pickerLoading = false;
@@ -160,9 +301,9 @@ export function setupBatches({ root, onAccessError }) {
     /** selectProduct: Chọn thuốc và tải dữ liệu phụ thuộc của thuốc đó. */
     async function selectProduct(id) {
         if (!active || busy || !Number.isInteger(id) || id <= 0) return;
-        closeDialog(); listVersion++; listController?.abort(); selectionController?.abort();
+        closeDialog(); listVersion++; listController?.abort(); selectionController?.abort(); unitVersion++; unitController?.abort();
         selectionController = new AbortController(); const attempt = ++selectionVersion;
-        productId = id; pendingId = id; product = undefined; page = 1; feedback(); table.loading();
+        productId = id; pendingId = id; product = undefined; productUnits = []; unitsReady = false; unitsTask = undefined; page = 1; feedback(); table.loading();
         $('batch-product-identity').replaceChildren(); $('batch-product-identity').hidden = true; $('batch-add').disabled = true;
         try {
             const data = await getProduct(id, { signal: selectionController.signal });
@@ -176,6 +317,7 @@ export function setupBatches({ root, onAccessError }) {
             if (!$('batch-picker-panel').hidden) $('batch-search').focus({ preventScroll: true });
             setPickerOpen(false);
             for (const button of $('batch-product-results').querySelectorAll('button[data-id]')) button.setAttribute('aria-pressed', String(Number(button.dataset.id) === id));
+            unitsTask = loadUnits(id);
             loadList(1);
         } catch (error) {
             if (!active || attempt !== selectionVersion || error.code === 'REQUEST_ABORTED') return;
@@ -203,12 +345,13 @@ export function setupBatches({ root, onAccessError }) {
     /** clearErrors: Xóa lỗi các trường trước lần kiểm tra tiếp theo. */
     function clearErrors() {
         $('batch-dialog-error').textContent = '';
+        $('batch-boxes-per-carton-error').textContent = ''; $('batch-boxes-per-carton').removeAttribute('aria-invalid');
         for (const [name] of BATCH_FIELDS) { $(`batch-${name}-error`).textContent = ''; $(`batch-${name}`).removeAttribute('aria-invalid'); }
     }
     /** setBusy: Khóa hoặc mở điều khiển khi đang xử lý tác vụ. */
     function setBusy(value) {
         busy = value; dialog.setAttribute('aria-busy', String(value));
-        for (const control of dialog.querySelectorAll('input,button')) control.disabled = value;
+        for (const control of dialog.querySelectorAll('input,select,button')) control.disabled = value;
         $('batch-SoLuongNhap').disabled = value || mode !== 'create';
         $('batch-save').disabled = value || !ready; $('batch-delete-confirm').disabled = value || !ready;
         $('batch-save').textContent = value ? 'Đang lưu…' : mode === 'create' ? 'Thêm lô thuốc' : 'Lưu thay đổi';
@@ -226,6 +369,7 @@ export function setupBatches({ root, onAccessError }) {
         $('batch-dialog-status').textContent = ready ? '' : 'Đang lấy dữ liệu hiện tại…';
         $('batch-form').hidden = !ready; $('batch-detail-panel').hidden = true; $('batch-delete-panel').hidden = action !== 'delete';
         $('batch-detail-panel').replaceChildren(); $('batch-delete-name').textContent = '';
+        if (ready) { $('batch-boxes-per-carton').value = ''; populateUnitSelect(true); if (!unitsReady && !unitsTask) unitsTask = loadUnits(selectedId); } else syncUnitUI();
         setBusy(false); dialog.showModal(); document.body.classList.add('category-modal-open');
         if (ready) { $('batch-SoLoSanXuat').focus(); return; }
         try {
@@ -253,10 +397,21 @@ export function setupBatches({ root, onAccessError }) {
     async function save(remove = false) {
         if (!active || !ready || busy || !product) return;
         clearErrors(); const create = mode === 'create';
-        const { data, errors } = validateBatch(Object.fromEntries(BATCH_FIELDS.map(/** Callback: Chuyển từng phần tử thành dữ liệu dùng cho bước xử lý tiếp theo. */ ([name]) => [name, $(`batch-${name}`).value])), create);
-        if (!remove && Object.keys(errors).length) {
+        const rawValues = Object.fromEntries(BATCH_FIELDS.map(/** Callback: Chuyển từng phần tử thành dữ liệu dùng cho bước xử lý tiếp theo. */ ([name]) => [name, $(`batch-${name}`).value]));
+        let calc;
+        if (!remove && create) {
+            const meta = selectedUnitMeta();
+            calc = computeBatchImportQuantity({ mode: meta.mode, quantityRaw: rawValues.SoLuongNhap, boxesPerCartonRaw: $('batch-boxes-per-carton').value, unitFactor: meta.unitFactor, boxFactor: meta.boxFactor });
+            rawValues.SoLuongNhap = calc.total !== null ? String(calc.total) : '';
+        }
+        const { data, errors } = validateBatch(rawValues, create);
+        if (calc?.errors.SoLuongNhap) errors.SoLuongNhap = calc.errors.SoLuongNhap;
+        const cartonError = calc?.errors.boxesPerCarton || '';
+        if (!remove && (cartonError || Object.keys(errors).length)) {
+            if (cartonError) { $('batch-boxes-per-carton-error').textContent = cartonError; $('batch-boxes-per-carton').setAttribute('aria-invalid', 'true'); }
             for (const [name, message] of Object.entries(errors)) { $(`batch-${name}-error`).textContent = message; $(`batch-${name}`).setAttribute('aria-invalid', 'true'); }
-            $(`batch-${Object.keys(errors)[0]}`).focus(); return;
+            const firstField = Object.keys(errors)[0];
+            (firstField && firstField !== 'SoLuongNhap' && firstField !== 'GiaNhap' ? $(`batch-${firstField}`) : cartonError ? $('batch-boxes-per-carton') : $(`batch-${firstField}`)).focus(); return;
         }
         const attempt = dialogVersion, id = productId, selectedBatch = batchId; setBusy(true);
         try {
@@ -316,7 +471,7 @@ export function setupBatches({ root, onAccessError }) {
     $('batch-picker-panel').addEventListener('scroll', maybeLoadMore, { passive: true });
     $('batch-products-retry').addEventListener('click', () => loadProducts(false));
     /** deactivate: Dừng tải và cập nhật khi rời màn hình quản lý lô thuốc. */
-    function deactivate() { cancelSearch(); active = false; setPickerOpen(false); categoryVersion++; categoryController?.abort(); pickerVersion++; selectionVersion++; listVersion++; pickerController?.abort(); selectionController?.abort(); listController?.abort(); closeDialog(); }
+    function deactivate() { cancelSearch(); active = false; setPickerOpen(false); categoryVersion++; categoryController?.abort(); pickerVersion++; selectionVersion++; listVersion++; unitVersion++; pickerController?.abort(); selectionController?.abort(); listController?.abort(); unitController?.abort(); closeDialog(); }
     return {
         /** activate: Bật và tải dữ liệu cho màn hình quản lý lô thuốc. */
         activate() { if (active) return; active = true; categoriesTask = loadCategories(); loadProducts(); if (pendingId) selectProduct(pendingId); },
@@ -325,7 +480,7 @@ export function setupBatches({ root, onAccessError }) {
         deactivate,
         /** clear: Dọn dữ liệu tạm và tác vụ của màn hình quản lý lô thuốc. */
         clear() {
-            deactivate(); productId = product = pendingId = undefined; page = 1; search = ''; categories = []; streams = []; seenProducts = new Set(); pickerLoading = false;
+            deactivate(); productId = product = pendingId = undefined; productUnits = []; unitsReady = false; unitsTask = undefined; page = 1; search = ''; categories = []; streams = []; seenProducts = new Set(); pickerLoading = false;
             $('batch-search').placeholder = 'Tên thuốc, danh mục, mã vạch, mã dược…';
             $('batch-categories-status').textContent = ''; $('batch-categories-retry').hidden = true;
             $('batch-product-search').reset(); $('batch-product-results').replaceChildren(); $('batch-add').disabled = true;

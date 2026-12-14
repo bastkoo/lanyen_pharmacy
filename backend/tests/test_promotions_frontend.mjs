@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validatePromotion, validatePromotionItem, promotionStatus, formatPromotionDiscount } from '../../frontend/js/utils/promotion-validation.js';
+import { validatePromotion, validatePromotionItem, promotionStatus, formatPromotionDiscount, summarizePromotionStock, formatNearExpiryText } from '../../frontend/js/utils/promotion-validation.js';
 globalThis.location = { protocol: 'http:', hostname: 'localhost' };
 const api = await import('../../frontend/js/api/promotions.js');
 
@@ -41,4 +41,29 @@ test('ten promotion APIs preserve exact composite paths and shared session/CSRF'
     for (const call of calls) assert.equal(call.options.credentials, 'include');
     for (const call of manager.filter(call => call.options.method !== 'GET')) assert.equal(call.options.headers['X-CSRF-Token'], 'promotions-csrf');
     assert.deepEqual(JSON.parse(manager[8].options.body), { LoaiGiamGia: true, GiaTriGiam: 15, SoLuong: 20 });
+});
+test('promotion stock summary aggregates usable stock and prioritizes batches expiring within 5 months (150 days)', () => {
+    const asOf = '2026-12-15';
+    const batches = [
+        { MaThuoc: 1, TenThuoc: 'Thuốc xa hạn', MaVach: '001', SoLuongTon: 80, HanSuDung: '2027-10-01' },
+        { MaThuoc: 2, TenThuoc: 'Thuốc cận hạn 45 ngày', MaVach: '002', SoLuongTon: 30, HanSuDung: '2027-01-29' },
+        { MaThuoc: 2, TenThuoc: 'Thuốc cận hạn 45 ngày', MaVach: '002', SoLuongTon: 120, HanSuDung: '2028-01-01' },
+        { MaThuoc: 3, TenThuoc: 'Thuốc 2 lô cận hạn', MaVach: '003', SoLuongTon: 10, HanSuDung: '2027-01-04' },
+        { MaThuoc: 3, TenThuoc: 'Thuốc 2 lô cận hạn', MaVach: '003', SoLuongTon: 25, HanSuDung: '2027-03-15' },
+        { MaThuoc: 4, TenThuoc: 'Thuốc hết hạn hôm nay', MaVach: '004', SoLuongTon: 5, HanSuDung: '2026-12-15' },
+        { MaThuoc: 5, TenThuoc: 'Thuốc đã hết hạn', MaVach: '005', SoLuongTon: 99, HanSuDung: '2026-12-14' }
+    ];
+    const { map, priorityIds } = summarizePromotionStock(batches, asOf, 150);
+    assert.deepEqual(priorityIds, [4, 3, 2]);
+    assert.equal(map.get(1).usableStock, 80);
+    assert.equal(map.get(1).expiringTotal, 0);
+    assert.equal(formatNearExpiryText(map.get(1)), '');
+    assert.equal(map.get(2).usableStock, 150);
+    assert.equal(map.get(2).expiringTotal, 30);
+    assert.equal(formatNearExpiryText(map.get(2)), 'Có 30 sản phẩm còn 45 ngày hết hạn');
+    assert.equal(map.get(3).usableStock, 35);
+    assert.equal(map.get(3).expiringTotal, 35);
+    assert.equal(formatNearExpiryText(map.get(3)), 'Có 10 sản phẩm còn 20 ngày hết hạn (tổng 35 sắp hết hạn trong 5 tháng)');
+    assert.equal(formatNearExpiryText(map.get(4)), 'Có 5 sản phẩm hết hạn hôm nay');
+    assert.equal(map.has(5), false);
 });

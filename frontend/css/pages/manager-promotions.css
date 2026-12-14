@@ -31,6 +31,11 @@
 .promotion-picker-info strong { display: block; font-size: var(--manager-label); font-weight: 500; }
 .promotion-picker-info span { display: block; margin-top: 4px; font-size: var(--manager-small); color: var(--manager-muted); }
 .promotion-picker-info .promotion-picker-assigned { color: var(--manager-warning); }
+.promotion-picker-info .promotion-picker-stock { color: var(--manager-text); }
+.promotion-picker-info .promotion-picker-expiring, .promotion-item-identity .promotion-picker-expiring, #promotion-selected-product .promotion-picker-expiring { color: var(--manager-warning); font-weight: 500; }
+.promotion-product-results button.promotion-picker-item--expiring { border-left: 3px solid var(--primary-color); }
+#promotion-selected-product span { display: block; margin-top: 4px; }
+#promotion-selected-product span:first-child { margin-top: 0; }
 .promotion-item-identity { display: flex; gap: var(--manager-space-3); align-items: start; }
 .promotion-item-identity img { width: 48px; height: 56px; object-fit: contain; flex-shrink: 0; }
 .promotion-item-identity span { display: block; font-size: var(--manager-small); color: var(--manager-muted); }
