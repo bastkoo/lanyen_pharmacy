@@ -23,6 +23,7 @@ class ManagerPromotionsController extends ChangeNotifier {
   ManagerPromotion? program;
   final List<ManagerPromotion> programs = [];
   final List<PromotionProduct> products = [], chosen = [];
+  final Map<int, String> barcodes = {};
   int programPage = 0,
       programPages = 0,
       productPage = 0,
@@ -60,6 +61,7 @@ class ManagerPromotionsController extends ChangeNotifier {
     programs.clear();
     products.clear();
     chosen.clear();
+    barcodes.clear();
     errors.clear();
     loading.clear();
     emit();
@@ -130,7 +132,20 @@ class ManagerPromotionsController extends ChangeNotifier {
         );
         if (!valid()) return;
         if (reset) products.clear();
+        for (final item in value.items) {
+          if (item.barcode.isNotEmpty) barcodes[item.id] = item.barcode;
+        }
         products.addAll(value.items);
+        // Ưu tiên hiển thị các thuốc còn hạn trong khoảng 5 tháng lên đầu theo số ngày còn lại tăng dần.
+        products.sort((a, b) {
+          if (a.isNearExpiry != b.isNearExpiry) {
+            return a.isNearExpiry ? -1 : 1;
+          }
+          if (a.isNearExpiry && b.isNearExpiry) {
+            return (a.daysUntilExpiry ?? 0).compareTo(b.daysUntilExpiry ?? 0);
+          }
+          return 0;
+        });
         productPage = value.page;
         productPages = value.pages;
         productTotal = value.total;

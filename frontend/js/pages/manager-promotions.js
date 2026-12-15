@@ -8,7 +8,7 @@ import { getExpiry } from '../api/inventory.js';
 import { ApiError } from '../api/auth.js';
 import { validHttps } from '../utils/product-validation.js';
 import { formatBatchDate, vietnamToday } from '../utils/batch-validation.js';
-import { PROMOTION_STATUSES, PROMOTION_NEAR_EXPIRY_DAYS, promotionStatus, validatePromotion, validatePromotionItem, formatPromotionDiscount, promotionError, summarizePromotionStock, formatNearExpiryText } from '../utils/promotion-validation.js';
+import { PROMOTION_STATUSES, PROMOTION_NEAR_EXPIRY_DAYS, promotionStatus, sortPromotions, validatePromotion, validatePromotionItem, formatPromotionDiscount, promotionError, summarizePromotionStock, formatNearExpiryText } from '../utils/promotion-validation.js';
 import { stockNode as n, setupStockTable } from '../components/stock-table.js';
 
 /** setupPromotions: Khởi tạo danh sách chương trình, chọn thuốc và cấu hình các mức ưu đãi. */
@@ -79,7 +79,7 @@ export function setupPromotions({ root, onAccessError }) {
     function drawList() {
         if (!listReady) return;
         const today = vietnamToday(), term = filters.search.toLocaleLowerCase('vi');
-        const found = programs.filter(/** Callback: Giữ các phần tử đáp ứng điều kiện. */ item => item.TenChuongTrinh.toLocaleLowerCase('vi').includes(term) && (!filters.status || promotionStatus(item, today) === filters.status));
+        const found = sortPromotions(programs.filter(/** Callback: Giữ các phần tử đáp ứng điều kiện. */ item => item.TenChuongTrinh.toLocaleLowerCase('vi').includes(term) && (!filters.status || promotionStatus(item, today) === filters.status)), today);
         const pages = Math.ceil(found.length / 20); page = Math.max(1, Math.min(page, pages || 1)); $('promotions-body').replaceChildren();
         for (const [index, value] of found.slice((page - 1) * 20, page * 20).entries()) {
             const row = n('tr'), name = n('th'), actions = n('td'); name.scope = 'row'; name.append(n('strong', value.TenChuongTrinh));

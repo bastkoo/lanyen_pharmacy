@@ -35,7 +35,10 @@ class ManagerApi {
         'promotions/$promotionId/items/$productId',
         {},
         'PROMOTION_ITEM_FOUND',
-        (data) => PromotionProduct.fromJson(data['item']),
+        (data) => PromotionProduct.fromJson(
+          data['item'],
+          asOf: data['as_of'] is String ? managerDate(data['as_of']) : null,
+        ),
       );
 
   /// promotions: Đọc danh sách chương trình quản lý.
@@ -80,7 +83,7 @@ class ManagerApi {
     promotionId == null ? 'PROMOTION_PRODUCTS' : 'PROMOTION_ITEMS_LISTED',
     (data) => PromotionPage.fromJson(
       data,
-      (row, _) => PromotionProduct.fromJson(row),
+      (row, today) => PromotionProduct.fromJson(row, asOf: today),
     ),
   );
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validatePromotion, validatePromotionItem, promotionStatus, formatPromotionDiscount, summarizePromotionStock, formatNearExpiryText } from '../../frontend/js/utils/promotion-validation.js';
+import { validatePromotion, validatePromotionItem, promotionStatus, sortPromotions, formatPromotionDiscount, summarizePromotionStock, formatNearExpiryText } from '../../frontend/js/utils/promotion-validation.js';
 globalThis.location = { protocol: 'http:', hostname: 'localhost' };
 const api = await import('../../frontend/js/api/promotions.js');
 
@@ -66,4 +66,16 @@ test('promotion stock summary aggregates usable stock and prioritizes batches ex
     assert.equal(formatNearExpiryText(map.get(3)), 'Có 10 sản phẩm còn 20 ngày hết hạn (tổng 35 sắp hết hạn trong 5 tháng)');
     assert.equal(formatNearExpiryText(map.get(4)), 'Có 5 sản phẩm hết hạn hôm nay');
     assert.equal(map.has(5), false);
+});
+test('sortPromotions prioritizes active -> upcoming -> ended with larger dates first', () => {
+    const today = '2026-12-15';
+    const list = [
+        { MaChuongTrinh: 1, TenChuongTrinh: 'Ended old', NgayBatDau: '2026-01-29', NgayKetThuc: '2026-02-10' },
+        { MaChuongTrinh: 2, TenChuongTrinh: 'Upcoming 2027', NgayBatDau: '2027-01-01', NgayKetThuc: '2027-01-20' },
+        { MaChuongTrinh: 3, TenChuongTrinh: 'Active older start', NgayBatDau: '2026-12-01', NgayKetThuc: '2026-12-31' },
+        { MaChuongTrinh: 4, TenChuongTrinh: 'Ended newer', NgayBatDau: '2026-12-01', NgayKetThuc: '2026-12-14' },
+        { MaChuongTrinh: 5, TenChuongTrinh: 'Upcoming 2026', NgayBatDau: '2026-12-16', NgayKetThuc: '2026-12-25' },
+        { MaChuongTrinh: 6, TenChuongTrinh: 'Active newer start', NgayBatDau: '2026-12-10', NgayKetThuc: '2026-12-18' }
+    ];
+    assert.deepEqual(sortPromotions(list, today).map(item => item.MaChuongTrinh), [6, 3, 2, 5, 4, 1]);
 });

@@ -7,6 +7,19 @@ export function promotionStatus(promotion, today = vietnamToday()) {
     return today < promotion.NgayBatDau ? 'upcoming' : today > promotion.NgayKetThuc ? 'ended' : 'active';
 }
 export const PROMOTION_STATUSES = { upcoming: 'Sắp diễn ra', active: 'Đang diễn ra', ended: 'Đã kết thúc' };
+const PROMOTION_STATUS_ORDER = { active: 0, upcoming: 1, ended: 2 };
+const compareIso = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+/** sortPromotions: Sắp xếp chương trình theo thứ tự Đang diễn ra → Sắp diễn ra → Đã kết thúc, thời gian lớn hơn (mới hơn) lên đầu. */
+export function sortPromotions(list, today = vietnamToday()) {
+    if (!Array.isArray(list)) return [];
+    return list.slice().sort((a, b) => {
+        const sa = promotionStatus(a, today), sb = promotionStatus(b, today);
+        return (PROMOTION_STATUS_ORDER[sa] - PROMOTION_STATUS_ORDER[sb])
+            || compareIso(b.NgayBatDau, a.NgayBatDau)
+            || compareIso(b.NgayKetThuc, a.NgayKetThuc)
+            || (a.MaChuongTrinh - b.MaChuongTrinh);
+    });
+}
 export const PROMOTION_NEAR_EXPIRY_DAYS = 150;
 /** summarizePromotionStock: Tổng hợp tồn còn hạn và các lô sắp hết hạn (~5 tháng) theo từng thuốc. */
 export function summarizePromotionStock(batches, asOf, nearExpiryDays = PROMOTION_NEAR_EXPIRY_DAYS) {
