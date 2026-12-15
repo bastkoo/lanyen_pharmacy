@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateBatch, dateValue, formatBatchDate, expiryText, stockError } from '../../frontend/js/utils/batch-validation.js';
+import { validateBatch, dateValue, formatBatchDate, expiryText, stockError, findSmallestUnit, findBoxUnit, computeBatchImportQuantity } from '../../frontend/js/utils/batch-validation.js';
 globalThis.location = { protocol: 'http:', hostname: 'localhost' };
 const batches = await import('../../frontend/js/api/batches.js');
 const inventory = await import('../../frontend/js/api/inventory.js');
@@ -49,4 +49,27 @@ test('eight APIs use actual query whitelist, cookie session and CSRF', async () 
     for (const call of api.slice(2, 5)) assert.equal(call.options.headers['X-CSRF-Token'], 'stock-csrf');
     assert.equal(JSON.parse(api[3].options.body).SoLuongNhap, undefined); assert.equal(JSON.parse(api[2].options.body).SoLuongTon, undefined);
     assert.equal(new URL(api.at(-1).url).searchParams.get('status'), 'expired');
+});
+test('batch import quantity converts existing units and cartons to smallest unit with overflow checks', () => {
+    const units = [
+        { MaDonGia: 3, DonViTinh: 'Hộp', SoLuongQuyDoi: 100 },
+        { MaDonGia: 1, DonViTinh: 'Viên', SoLuongQuyDoi: 1 },
+        { MaDonGia: 2, DonViTinh: 'Vỉ', SoLuongQuyDoi: 10 }
+    ];
+    assert.equal(findSmallestUnit(units).DonViTinh, 'Viên');
+    assert.equal(findBoxUnit(units).DonViTinh, 'Hộp');
+    assert.equal(findBoxUnit([{ MaDonGia: 1, DonViTinh: 'Chai', SoLuongQuyDoi: 1 }]).DonViTinh, 'Chai');
+    const byUnit = computeBatchImportQuantity({ mode: 'unit', quantityRaw: '12', unitFactor: 10 });
+    assert.deepEqual(byUnit.errors, {});
+    assert.equal(byUnit.total, 120);
+    const byCarton = computeBatchImportQuantity({ mode: 'carton', quantityRaw: '5', boxesPerCartonRaw: '20', boxFactor: 100 });
+    assert.deepEqual(byCarton.errors, {});
+    assert.equal(byCarton.boxes, 100);
+    assert.equal(byCarton.total, 10000);
+    const missingBoxes = computeBatchImportQuantity({ mode: 'carton', quantityRaw: '5', boxesPerCartonRaw: '', boxFactor: 100 });
+    assert.ok(missingBoxes.errors.boxesPerCarton);
+    assert.equal(missingBoxes.total, null);
+    const overflow = computeBatchImportQuantity({ mode: 'carton', quantityRaw: '100000', boxesPerCartonRaw: '100000', boxFactor: 100 });
+    assert.ok(overflow.errors.SoLuongNhap);
+    assert.equal(overflow.total, null);
 });

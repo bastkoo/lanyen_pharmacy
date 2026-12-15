@@ -31,10 +31,11 @@ Map<String, dynamic> programFixture(int id) => {
 Map<String, dynamic> productFixture(int id) => {
   'MaThuoc': id,
   'TenThuoc': 'Thuốc kiểm thử khuyến mãi $id',
+  'MaVach': '893000000000$id',
   'HinhAnh': '',
   'TongSoLuongTon': 150,
-  'TonConHan': 120,
-  'HanGanNhat': '2027-03-01',
+  'TonConHan': id == 2 ? 0 : 120,
+  'HanGanNhat': id == 2 ? null : '2027-03-01',
 };
 
 class PromotionsTransport extends AuthStubTransport {
@@ -176,6 +177,28 @@ void main() {
     );
   });
   test(
+    'Tính ngày hết hạn và thông báo sản phẩm còn hạn trong khoảng 5 tháng',
+    () {
+      final today = DateTime(2026, 12, 7);
+      final near = PromotionProduct.fromJson(productFixture(1), asOf: today);
+      expect(near.daysUntilExpiry, 84);
+      expect(near.isNearExpiry, true);
+      expect(near.nearExpiryNotice, 'Còn 120 sản phẩm hết hạn sau 84 ngày');
+      final todayExpiry = PromotionProduct.fromJson({
+        ...productFixture(2),
+        'HanGanNhat': '2026-12-07',
+        'TonConHan': 15,
+      }, asOf: today);
+      expect(todayExpiry.nearExpiryNotice, 'Còn 15 sản phẩm hết hạn hôm nay');
+      final far = PromotionProduct.fromJson({
+        ...productFixture(3),
+        'HanGanNhat': '2027-10-01',
+      }, asOf: today);
+      expect(far.isNearExpiry, false);
+      expect(far.nearExpiryNotice, isNull);
+    },
+  );
+  test(
     'Cấu hình tiền giữ giá trị, số lượng 0; đọc lại nhận cấu hình đã lưu',
     () async {
       final transport = PromotionsTransport();
@@ -219,9 +242,30 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      expect(find.text('Mã vạch: 8930000000001'), findsOneWidget);
+      expect(find.text('Mã thuốc #1'), findsNothing);
+      expect(find.textContaining('Tổng tồn:'), findsNothing);
+      expect(find.textContaining('HSD gần nhất'), findsNothing);
+      expect(find.text('Tổng còn lại (còn hạn): 120 sản phẩm'), findsWidgets);
+      expect(find.text('Còn 120 sản phẩm hết hạn sau 84 ngày'), findsWidgets);
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('promotion-configure-2')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Hết tồn còn hạn — không thể thêm'), findsOneWidget);
+      expect(
+        tester
+            .widget<IconButton>(
+              find.byKey(const ValueKey('promotion-configure-2')),
+            )
+            .onPressed,
+        isNull,
+      );
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('promotion-configure-1')),
-        200,
+        -200,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();

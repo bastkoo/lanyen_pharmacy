@@ -1676,7 +1676,7 @@ class _PromotionTab extends StatelessWidget {
                 selected
                     ? (active
                           ? HomeColors.activeProgramBorder
-                          : HomeColors.upcomingProgramBorder)
+                          : const Color.fromARGB(255, 234, 232, 228))
                     : HomeColors.programBorder,
               ),
             ),

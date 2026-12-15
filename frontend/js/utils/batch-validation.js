@@ -44,6 +44,60 @@ export function validateBatch(values, create = true) {
     }
     return { data, errors };
 }
+const normalizeUnitName = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
+/** validBatchUnits: Lọc và sắp xếp đơn vị tính hợp lệ theo hệ số quy đổi tăng dần. */
+export function validBatchUnits(units) {
+    if (!Array.isArray(units)) return [];
+    return units
+        .filter(item => item && typeof item.DonViTinh === 'string' && item.DonViTinh.trim() && Number.isSafeInteger(item.SoLuongQuyDoi) && item.SoLuongQuyDoi >= 1)
+        .slice()
+        .sort((a, b) => a.SoLuongQuyDoi - b.SoLuongQuyDoi || (a.MaDonGia || 0) - (b.MaDonGia || 0));
+}
+/** findSmallestUnit: Tìm đơn vị tính nhỏ nhất (hệ số quy đổi = 1 hoặc nhỏ nhất). */
+export function findSmallestUnit(units) {
+    const list = validBatchUnits(units);
+    return list.find(item => item.SoLuongQuyDoi === 1) || list[0] || null;
+}
+/** findBoxUnit: Tìm đơn vị hộp (hoặc đơn vị lớn nhất hiện có) để quy đổi khi nhập theo thùng. */
+export function findBoxUnit(units) {
+    const list = validBatchUnits(units);
+    if (!list.length) return null;
+    const exact = list.filter(item => normalizeUnitName(item.DonViTinh) === 'hop');
+    if (exact.length) return exact[exact.length - 1];
+    const matched = list.filter(item => normalizeUnitName(item.DonViTinh).includes('hop'));
+    if (matched.length) return matched[matched.length - 1];
+    return list[list.length - 1];
+}
+/** computeBatchImportQuantity: Tính tổng số lượng nhập kho theo đơn vị nhỏ nhất từ đơn vị chọn hoặc thùng. */
+export function computeBatchImportQuantity({ mode = 'unit', quantityRaw, boxesPerCartonRaw, unitFactor = 1, boxFactor = 1 }) {
+    const errors = {};
+    const parsePositive = raw => {
+        const text = typeof raw === 'string' ? raw.trim() : String(raw ?? '');
+        const value = Number(text);
+        return /^\d+$/.test(text) && Number.isSafeInteger(value) && value >= 1 && value <= 2147483647 ? value : null;
+    };
+    const quantity = parsePositive(quantityRaw);
+    if (quantity === null) errors.SoLuongNhap = 'Nhập số nguyên từ 1 đến 2.147.483.647.';
+    if (mode === 'carton') {
+        const boxesPerCarton = parsePositive(boxesPerCartonRaw);
+        if (boxesPerCarton === null) errors.boxesPerCarton = 'Nhập số hộp trong 1 thùng là số nguyên từ 1 đến 2.147.483.647.';
+        if (quantity === null || boxesPerCarton === null) return { quantity, boxesPerCarton, boxes: null, factor: boxFactor, total: null, errors };
+        const boxes = quantity * boxesPerCarton;
+        const total = boxes * boxFactor;
+        if (!Number.isSafeInteger(total) || total < 1 || total > 2147483647) {
+            errors.SoLuongNhap = 'Số lượng sau quy đổi vượt quá giới hạn tối đa 2.147.483.647.';
+            return { quantity, boxesPerCarton, boxes, factor: boxFactor, total: null, errors };
+        }
+        return { quantity, boxesPerCarton, boxes, factor: boxFactor, total, errors };
+    }
+    if (quantity === null) return { quantity: null, factor: unitFactor, total: null, errors };
+    const total = quantity * unitFactor;
+    if (!Number.isSafeInteger(total) || total < 1 || total > 2147483647) {
+        errors.SoLuongNhap = 'Số lượng sau quy đổi vượt quá giới hạn tối đa 2.147.483.647.';
+        return { quantity, factor: unitFactor, total: null, errors };
+    }
+    return { quantity, factor: unitFactor, total, errors };
+}
 /** stockError: Chuyển lỗi kho hoặc lô thành thông báo. */
 export function stockError(error) {
     return ({

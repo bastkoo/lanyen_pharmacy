@@ -46,6 +46,40 @@ class PromotionColors {
   static const headerBackground = AppColors.appBarBackground;
   // Nội dung thanh tiêu đề.
   static const headerText = AppColors.appBarForeground;
+  // Nền khung tóm tắt đầu trang khuyến mãi.
+  static const heroBackground = AppColors.primaryLight;
+  // Biểu tượng trong khung tóm tắt đầu trang.
+  static const heroIcon = AppColors.primaryDark;
+  // Viền nhấn thẻ thuốc sắp hết hạn trong khoảng 5 tháng.
+  static const nearExpiryAccent = AppColors.primary;
+  // Nền hộp thông báo sản phẩm sắp hết hạn.
+  static const nearExpiryBackground = AppColors.warningBackground;
+  // Chữ và biểu tượng thông báo sản phẩm sắp hết hạn.
+  static const nearExpiryForeground = AppColors.warning;
+  // Nền nhãn tổng sản phẩm còn hạn sử dụng.
+  static const usableStockBackground = AppColors.primaryLight;
+  // Chữ nhãn tổng sản phẩm còn hạn sử dụng.
+  static const usableStockText = AppColors.primaryDark;
+  // Nền nhãn khi thuốc không còn tồn còn hạn.
+  static const emptyStockBackground = AppColors.warningBackground;
+  // Chữ nhãn khi thuốc không còn tồn còn hạn.
+  static const emptyStockText = AppColors.warning;
+  // Nền thanh chuyển chế độ Chọn thuốc và Đã chọn.
+  static const tabTrack = AppColors.surface;
+  // Nền mục đang chọn trên thanh chuyển chế độ.
+  static const tabActiveBackground = AppColors.primaryLight;
+  // Chữ mục đang chọn trên thanh chuyển chế độ.
+  static const tabActiveText = AppColors.primaryDark;
+  // Chữ mục chưa chọn trên thanh chuyển chế độ.
+  static const tabInactiveText = AppColors.textSecondary;
+  // Nền nhãn mức giảm giá của thuốc đã áp dụng.
+  static const discountBackground = AppColors.primaryLight;
+  // Chữ nhãn mức giảm giá của thuốc đã áp dụng.
+  static const discountText = AppColors.primaryDark;
+  // Nền dải hiển thị khoảng ngày chương trình.
+  static const dateBackground = AppColors.background;
+  // Biểu tượng điều hướng sang chi tiết chương trình.
+  static const chevron = AppColors.textSecondary;
 }
 
 /// _c: Ánh xạ slot màu màn hình theo Theme hiện tại.
@@ -151,12 +185,8 @@ class _ManagerPromotionsScreenState extends State<ManagerPromotionsScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: _padding(context),
             children: [
-              const _Title('Ưu đãi tại nhà thuốc'),
-              const SizedBox(height: 8),
-              const _Note(
-                'Theo dõi thời gian và cấu hình thuốc trong từng chương trình.',
-              ),
-              const SizedBox(height: 20),
+              _PromotionsHeader(programs: controller.programs),
+              const SizedBox(height: 16),
               _RequestState(
                 controller: controller,
                 name: 'list',
@@ -186,20 +216,29 @@ class _ManagerPromotionsScreenState extends State<ManagerPromotionsScreen> {
                   padding: const EdgeInsets.only(bottom: 12),
                   child: _Card(
                     onTap: () => open(program),
+                    accentColor: program.status == 'active'
+                        ? PromotionColors.nearExpiryAccent
+                        : null,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _Status(program: program),
-                        const SizedBox(height: 16),
                         Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(child: _Title(program.name, small: true)),
-                            const SizedBox(width: 8),
-                            const Icon(Icons.chevron_right),
+                            Expanded(
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: _Status(program: program),
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              color: _c(context, PromotionColors.chevron),
+                            ),
                           ],
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 12),
+                        _Title(program.name, small: true),
+                        const SizedBox(height: 12),
                         _Dates(program: program),
                       ],
                     ),
@@ -267,8 +306,10 @@ class _ManagerPromotionDetailScreenState
 
   /// configure: Mở sheet nhập cấu hình ưu đãi cho thuốc được chọn.
   Future<void> configure(PromotionProduct item) async {
+    if (!selected && item.usable <= 0) return;
     final target = await controller.configuration(item);
     if (!mounted || target == null) return;
+    if (!target.$2 && target.$1.usable <= 0) return;
     controller.errors.remove('save');
     await showModalBottomSheet<bool>(
       context: context,
@@ -280,6 +321,7 @@ class _ManagerPromotionDetailScreenState
         controller: controller,
         product: target.$1,
         updating: target.$2,
+        barcodeOverride: controller.barcodes[target.$1.id],
       ),
     );
   }
@@ -327,15 +369,21 @@ class _ManagerPromotionDetailScreenState
                 ),
                 if (program != null) ...[
                   _Card(
+                    accentColor: program.status == 'active'
+                        ? PromotionColors.nearExpiryAccent
+                        : null,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _Status(program: program),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: _Status(program: program),
+                        ),
                         const SizedBox(height: 12),
                         _Title(program.name, small: true),
-                        const SizedBox(height: 16),
-                        _Dates(program: program),
                         const SizedBox(height: 12),
+                        _Dates(program: program),
+                        const SizedBox(height: 14),
                         OutlinedButton.icon(
                           style: _round,
                           onPressed: busy
@@ -345,41 +393,18 @@ class _ManagerPromotionDetailScreenState
                                   controller,
                                   existing: program,
                                 ),
-                          icon: const Icon(Icons.edit_outlined),
+                          icon: const Icon(Icons.edit_outlined, size: 18),
                           label: const Text('Sửa thông tin chương trình'),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 24),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          style: _round,
-                          onPressed: busy
-                              ? null
-                              : () => setState(() => selected = false),
-                          child: Text(
-                            '${selected ? '' : '✓ '}Chọn thuốc',
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton(
-                          style: _round,
-                          onPressed: busy
-                              ? null
-                              : () => setState(() => selected = true),
-                          child: Text(
-                            '${selected ? '✓ ' : ''}Đã chọn (${controller.chosenTotal})',
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 20),
+                  _TabSwitch(
+                    selected: selected,
+                    chosenTotal: controller.chosenTotal,
+                    busy: busy,
+                    onSelect: (value) => setState(() => selected = value),
                   ),
                   const SizedBox(height: 16),
                   _Title(
@@ -388,13 +413,13 @@ class _ManagerPromotionDetailScreenState
                         : 'Chọn thuốc khuyến mãi',
                     small: true,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   _Note(
                     selected
-                        ? 'Mức giảm và số lượng còn áp dụng đã lưu trên hệ thống.'
-                        : 'Nhấn dấu cộng để cấu hình mức giảm và số lượng cho từng thuốc.',
+                        ? 'Mức giảm, số lượng áp dụng và tình trạng hạn dùng của từng thuốc.'
+                        : 'Ưu tiên thuốc còn hạn trong khoảng 5 tháng. Nhấn dấu cộng để cấu hình.',
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
                   if (!selected) ...[
                     TextField(
                       controller: search,
@@ -406,6 +431,11 @@ class _ManagerPromotionDetailScreenState
                       decoration: InputDecoration(
                         labelText: 'Tên thuốc / mã thuốc',
                         counterText: '',
+                        filled: true,
+                        fillColor: _c(context, PromotionColors.surface),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                         prefixIcon: const Icon(Icons.search),
                         suffixIcon: IconButton(
                           tooltip: 'Tìm thuốc',
@@ -420,7 +450,7 @@ class _ManagerPromotionDetailScreenState
                         ),
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
                   ],
                   _RequestState(
                     controller: controller,
@@ -447,37 +477,94 @@ class _ManagerPromotionDetailScreenState
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: _Card(
+                        accentColor: item.isNearExpiry
+                            ? PromotionColors.nearExpiryAccent
+                            : null,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            _DrugInfo(product: item),
+                            _DrugInfo(
+                              product: item,
+                              barcodeOverride: controller.barcodes[item.id],
+                            ),
                             const SizedBox(height: 12),
-                            if (selected) ...[
-                              Text(
-                                item.discountLabel,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  color: _c(context, PromotionColors.active),
+                            Divider(
+                              height: 1,
+                              color: _c(context, PromotionColors.border),
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Expanded(
+                                  child: selected
+                                      ? Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 10,
+                                                    vertical: 4,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: _c(
+                                                  context,
+                                                  PromotionColors
+                                                      .discountBackground,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                              ),
+                                              child: Text(
+                                                item.discountLabel,
+                                                style: TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: _c(
+                                                    context,
+                                                    PromotionColors
+                                                        .discountText,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 6),
+                                            _Note(
+                                              'Số lượng khuyến mãi: ${item.quota}',
+                                            ),
+                                          ],
+                                        )
+                                      : _Note(
+                                          item.usable <= 0
+                                              ? 'Hết tồn còn hạn — không thể thêm'
+                                              : item.isNearExpiry
+                                              ? 'Sắp hết hạn · Ưu tiên khuyến mãi'
+                                              : 'Nhấn dấu cộng để áp dụng',
+                                        ),
                                 ),
-                              ),
-                              const SizedBox(height: 4),
-                              _Note('Số lượng khuyến mãi: ${item.quota}'),
-                              const SizedBox(height: 12),
-                            ],
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: IconButton.filledTonal(
-                                key: ValueKey('promotion-configure-${item.id}'),
-                                tooltip: selected
-                                    ? 'Sửa cấu hình thuốc'
-                                    : 'Thêm thuốc khuyến mãi',
-                                onPressed: busy ? null : () => configure(item),
-                                icon: Icon(
-                                  selected
-                                      ? Icons.tune_rounded
-                                      : Icons.add_rounded,
+                                const SizedBox(width: 8),
+                                IconButton.filledTonal(
+                                  key: ValueKey(
+                                    'promotion-configure-${item.id}',
+                                  ),
+                                  tooltip: selected
+                                      ? 'Sửa cấu hình thuốc'
+                                      : item.usable <= 0
+                                      ? 'Hết tồn còn hạn — không thể thêm'
+                                      : 'Thêm thuốc khuyến mãi',
+                                  onPressed:
+                                      busy || (!selected && item.usable <= 0)
+                                      ? null
+                                      : () => configure(item),
+                                  icon: Icon(
+                                    selected
+                                        ? Icons.tune_rounded
+                                        : Icons.add_rounded,
+                                  ),
                                 ),
-                              ),
+                              ],
                             ),
                           ],
                         ),
@@ -674,11 +761,13 @@ class _ProductForm extends StatefulWidget {
     required this.controller,
     required this.product,
     required this.updating,
+    this.barcodeOverride,
   });
   // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final ManagerPromotionsController controller;
   final PromotionProduct product;
   final bool updating;
+  final String? barcodeOverride;
 
   /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
@@ -745,7 +834,10 @@ class _ProductFormState extends State<_ProductForm> {
                   busy: busy,
                 ),
                 const SizedBox(height: 20),
-                _DrugInfo(product: widget.product),
+                _DrugInfo(
+                  product: widget.product,
+                  barcodeOverride: widget.barcodeOverride,
+                ),
                 const SizedBox(height: 24),
                 const _Title('Hình thức giảm giá', small: true),
                 const SizedBox(height: 12),
@@ -849,90 +941,338 @@ class _ProductFormState extends State<_ProductForm> {
 /// Hình ảnh và thông tin thuốc khi cấu hình ưu đãi.
 class _DrugInfo extends StatelessWidget {
   /// Khởi tạo _DrugInfo với các dữ liệu và phụ thuộc được truyền vào.
-  const _DrugInfo({required this.product});
+  const _DrugInfo({required this.product, this.barcodeOverride});
   // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final PromotionProduct product;
+  final String? barcodeOverride;
   // ==================== GIAO DIỆN ====================
   /// build: Dựng giao diện Hình ảnh và thông tin thuốc khi cấu hình ưu đãi.
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 64,
-            height: 72,
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: _c(context, PromotionColors.imageBackground),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Uri.tryParse(product.image)?.scheme == 'https'
-                ? Image.network(
-                    product.image,
-                    fit: BoxFit.contain,
-                    semanticLabel: 'Ảnh ${product.name}',
-                    errorBuilder: (_, _, _) => Icon(
+  Widget build(BuildContext context) {
+    final nearNotice = product.nearExpiryNotice;
+    final rawBarcode = product.barcode.isNotEmpty
+        ? product.barcode
+        : (barcodeOverride ?? '').trim();
+    final barcodeText = rawBarcode.isEmpty ? 'Chưa có' : rawBarcode;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 64,
+              height: 68,
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: _c(context, PromotionColors.imageBackground),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: _c(context, PromotionColors.border)),
+              ),
+              child: Uri.tryParse(product.image)?.scheme == 'https'
+                  ? Image.network(
+                      product.image,
+                      fit: BoxFit.contain,
+                      semanticLabel: 'Ảnh ${product.name}',
+                      errorBuilder: (_, _, _) => Icon(
+                        Icons.medication_outlined,
+                        color: _c(context, PromotionColors.imagePlaceholder),
+                      ),
+                    )
+                  : Icon(
                       Icons.medication_outlined,
                       color: _c(context, PromotionColors.imagePlaceholder),
                     ),
-                  )
-                : Icon(
-                    Icons.medication_outlined,
-                    color: _c(context, PromotionColors.imagePlaceholder),
-                  ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  product.name,
-                  style: TextStyle(
-                    fontSize: 16,
-                    height: 1.5,
-                    fontWeight: FontWeight.w600,
-                    color: _c(context, PromotionColors.title),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                _Note('Mã thuốc #${product.id}'),
-              ],
             ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    product.name,
+                    style: TextStyle(
+                      fontSize: 16,
+                      height: 1.45,
+                      fontWeight: FontWeight.w600,
+                      color: _c(context, PromotionColors.title),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  _Note('Mã vạch: $barcodeText'),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: _c(
+              context,
+              product.usable > 0
+                  ? PromotionColors.usableStockBackground
+                  : PromotionColors.emptyStockBackground,
+            ),
+            borderRadius: BorderRadius.circular(8),
           ),
-        ],
-      ),
-      const SizedBox(height: 12),
-      Wrap(
-        spacing: 12,
-        runSpacing: 4,
-        children: [
-          _Note('Tổng tồn: ${product.total}'),
-          Text(
-            'Tồn còn hạn: ${product.usable}',
+          child: Text(
+            'Tổng còn lại (còn hạn): ${promotionCountLabel(product.usable)} sản phẩm',
             style: TextStyle(
-              fontSize: 14,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
               color: _c(
                 context,
                 product.usable > 0
-                    ? PromotionColors.active
-                    : PromotionColors.upcoming,
+                    ? PromotionColors.usableStockText
+                    : PromotionColors.emptyStockText,
               ),
             ),
           ),
+        ),
+        if (nearNotice != null) ...[
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: _c(context, PromotionColors.nearExpiryBackground),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Icon(
+                    Icons.schedule_rounded,
+                    size: 16,
+                    color: _c(context, PromotionColors.nearExpiryForeground),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    nearNotice,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.4,
+                      fontWeight: FontWeight.w600,
+                      color: _c(context, PromotionColors.nearExpiryForeground),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Khung tóm tắt đầu trang danh sách chương trình khuyến mãi.
+class _PromotionsHeader extends StatelessWidget {
+  /// Khởi tạo _PromotionsHeader với danh sách chương trình đang tải.
+  const _PromotionsHeader({required this.programs});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
+  final List<ManagerPromotion> programs;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng khung tóm tắt đầu trang khuyến mãi.
+  @override
+  Widget build(BuildContext context) {
+    final activeCount = programs.where((p) => p.status == 'active').length;
+    final upcomingCount = programs.where((p) => p.status == 'upcoming').length;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: _c(context, PromotionColors.heroBackground),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _c(context, PromotionColors.border)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: _c(context, PromotionColors.surface),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.local_offer_outlined,
+                  color: _c(context, PromotionColors.heroIcon),
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _Title('Ưu đãi tại nhà thuốc', small: true),
+                    SizedBox(height: 4),
+                    _Note(
+                      'Theo dõi thời gian và cấu hình thuốc trong từng chương trình.',
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (programs.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _SummaryChip(
+                  label: '$activeCount đang diễn ra',
+                  foreground: PromotionColors.active,
+                  background: PromotionColors.surface,
+                ),
+                if (upcomingCount > 0)
+                  _SummaryChip(
+                    label: '$upcomingCount sắp diễn ra',
+                    foreground: PromotionColors.upcoming,
+                    background: PromotionColors.surface,
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
-      const SizedBox(height: 4),
-      _Note(
-        product.expiry == null
-            ? 'Không có lô còn hạn và còn tồn.'
-            : 'HSD gần nhất còn tồn: ${managerDateLabel(product.expiry!)}',
+    );
+  }
+}
+
+/// Nhãn đếm trạng thái gọn trong phần đầu trang khuyến mãi.
+class _SummaryChip extends StatelessWidget {
+  /// Khởi tạo _SummaryChip với nhãn và cặp màu tương ứng.
+  const _SummaryChip({
+    required this.label,
+    required this.foreground,
+    required this.background,
+  });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
+  final String label;
+  final Color foreground, background;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng nhãn đếm trạng thái.
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    decoration: BoxDecoration(
+      color: _c(context, background),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      label,
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: _c(context, foreground),
       ),
-    ],
+    ),
+  );
+}
+
+/// Thanh chuyển chế độ Chọn thuốc và Đã chọn trong chi tiết chương trình.
+class _TabSwitch extends StatelessWidget {
+  /// Khởi tạo _TabSwitch với trạng thái hiện hành và callback đổi tab.
+  const _TabSwitch({
+    required this.selected,
+    required this.chosenTotal,
+    required this.busy,
+    required this.onSelect,
+  });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
+  final bool selected, busy;
+  final int chosenTotal;
+  final ValueChanged<bool> onSelect;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng thanh chuyển chế độ dạng pill gọn gàng.
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(4),
+    decoration: BoxDecoration(
+      color: _c(context, PromotionColors.tabTrack),
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: _c(context, PromotionColors.border)),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: _TabButton(
+            label: 'Chọn thuốc',
+            active: !selected,
+            onTap: busy ? null : () => onSelect(false),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Expanded(
+          child: _TabButton(
+            label: 'Đã chọn ($chosenTotal)',
+            active: selected,
+            onTap: busy ? null : () => onSelect(true),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Nút chọn một chế độ trên thanh chuyển chế độ.
+class _TabButton extends StatelessWidget {
+  /// Khởi tạo _TabButton với nhãn, trạng thái chọn và thao tác nhấn.
+  const _TabButton({
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
+  final String label;
+  final bool active;
+  final VoidCallback? onTap;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng nút chế độ với vùng chạm chuẩn tối thiểu 44px.
+  @override
+  Widget build(BuildContext context) => Material(
+    color: active
+        ? _c(context, PromotionColors.tabActiveBackground)
+        : Colors.transparent,
+    borderRadius: BorderRadius.circular(10),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                color: _c(
+                  context,
+                  active
+                      ? PromotionColors.tabActiveText
+                      : PromotionColors.tabInactiveText,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
   );
 }
 
@@ -1000,12 +1340,47 @@ class _Dates extends StatelessWidget {
   // ==================== GIAO DIỆN ====================
   /// build: Dựng giao diện Khoảng thời gian bắt đầu và kết thúc chương trình.
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    decoration: BoxDecoration(
+      color: _c(context, PromotionColors.dateBackground),
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Wrap(
+      spacing: 16,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        _DateItem(
+          icon: Icons.calendar_today_outlined,
+          label: 'Bắt đầu: ${managerDateLabel(program.start)}',
+        ),
+        _DateItem(
+          icon: Icons.event_available_outlined,
+          label: 'Kết thúc: ${managerDateLabel(program.end)}',
+        ),
+      ],
+    ),
+  );
+}
+
+/// Một mốc ngày kèm biểu tượng nhỏ.
+class _DateItem extends StatelessWidget {
+  /// Khởi tạo _DateItem với biểu tượng và nhãn ngày.
+  const _DateItem({required this.icon, required this.label});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
+  final IconData icon;
+  final String label;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng dòng ngày kèm biểu tượng.
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
     children: [
-      _Note('Bắt đầu  ${managerDateLabel(program.start)}'),
-      const SizedBox(height: 4),
-      _Note('Kết thúc  ${managerDateLabel(program.end)}'),
+      Icon(icon, size: 15, color: _c(context, PromotionColors.caption)),
+      const SizedBox(width: 6),
+      Flexible(child: _Note(label)),
     ],
   );
 }
@@ -1013,10 +1388,11 @@ class _Dates extends StatelessWidget {
 /// Bề mặt thẻ thông tin và thao tác liên quan.
 class _Card extends StatelessWidget {
   /// Khởi tạo _Card với các dữ liệu và phụ thuộc được truyền vào.
-  const _Card({required this.child, this.onTap});
+  const _Card({required this.child, this.onTap, this.accentColor});
   // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final Widget child;
   final VoidCallback? onTap;
+  final Color? accentColor;
   // ==================== GIAO DIỆN ====================
   /// build: Dựng giao diện Bề mặt thẻ thông tin và thao tác liên quan.
   @override
@@ -1029,7 +1405,16 @@ class _Card extends StatelessWidget {
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: onTap,
-      child: Padding(padding: const EdgeInsets.all(16), child: child),
+      child: DecoratedBox(
+        decoration: accentColor == null
+            ? const BoxDecoration()
+            : BoxDecoration(
+                border: Border(
+                  left: BorderSide(color: _c(context, accentColor!), width: 4),
+                ),
+              ),
+        child: Padding(padding: const EdgeInsets.all(16), child: child),
+      ),
     ),
   );
 }

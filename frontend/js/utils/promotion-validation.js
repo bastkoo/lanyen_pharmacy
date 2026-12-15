@@ -7,6 +7,75 @@ export function promotionStatus(promotion, today = vietnamToday()) {
     return today < promotion.NgayBatDau ? 'upcoming' : today > promotion.NgayKetThuc ? 'ended' : 'active';
 }
 export const PROMOTION_STATUSES = { upcoming: 'Sắp diễn ra', active: 'Đang diễn ra', ended: 'Đã kết thúc' };
+const PROMOTION_STATUS_ORDER = { active: 0, upcoming: 1, ended: 2 };
+const compareIso = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+/** sortPromotions: Sắp xếp chương trình theo thứ tự Đang diễn ra → Sắp diễn ra → Đã kết thúc, thời gian lớn hơn (mới hơn) lên đầu. */
+export function sortPromotions(list, today = vietnamToday()) {
+    if (!Array.isArray(list)) return [];
+    return list.slice().sort((a, b) => {
+        const sa = promotionStatus(a, today), sb = promotionStatus(b, today);
+        return (PROMOTION_STATUS_ORDER[sa] - PROMOTION_STATUS_ORDER[sb])
+            || compareIso(b.NgayBatDau, a.NgayBatDau)
+            || compareIso(b.NgayKetThuc, a.NgayKetThuc)
+            || (a.MaChuongTrinh - b.MaChuongTrinh);
+    });
+}
+export const PROMOTION_NEAR_EXPIRY_DAYS = 150;
+/** summarizePromotionStock: Tổng hợp tồn còn hạn và các lô sắp hết hạn (~5 tháng) theo từng thuốc. */
+export function summarizePromotionStock(batches, asOf, nearExpiryDays = PROMOTION_NEAR_EXPIRY_DAYS) {
+    const start = dateValue(asOf);
+    const map = new Map();
+    if (start === null || !Array.isArray(batches)) return { map, priorityIds: [] };
+    for (const batch of batches) {
+        if (!batch || !Number.isSafeInteger(batch.MaThuoc) || batch.MaThuoc < 1) continue;
+        if (!Number.isSafeInteger(batch.SoLuongTon) || batch.SoLuongTon <= 0) continue;
+        const end = dateValue(batch.HanSuDung);
+        if (end === null) continue;
+        const days = Math.round((end - start) / 86400000);
+        if (days < 0) continue;
+        let entry = map.get(batch.MaThuoc);
+        if (!entry) {
+            entry = {
+                MaThuoc: batch.MaThuoc,
+                TenThuoc: typeof batch.TenThuoc === 'string' ? batch.TenThuoc : '',
+                MaVach: typeof batch.MaVach === 'string' ? batch.MaVach : '',
+                usableStock: 0,
+                expiringTotal: 0,
+                nearestExpiry: null,
+                nearestDays: null,
+                nearestQty: 0
+            };
+            map.set(batch.MaThuoc, entry);
+        }
+        entry.usableStock += batch.SoLuongTon;
+        if (days <= nearExpiryDays) {
+            entry.expiringTotal += batch.SoLuongTon;
+            if (entry.nearestDays === null || days < entry.nearestDays) {
+                entry.nearestDays = days;
+                entry.nearestExpiry = batch.HanSuDung;
+                entry.nearestQty = batch.SoLuongTon;
+            } else if (days === entry.nearestDays) {
+                entry.nearestQty += batch.SoLuongTon;
+            }
+        }
+    }
+    const priorityIds = [...map.values()]
+        .filter(entry => entry.expiringTotal > 0)
+        .sort((a, b) => a.nearestDays - b.nearestDays || a.MaThuoc - b.MaThuoc)
+        .map(entry => entry.MaThuoc);
+    return { map, priorityIds };
+}
+/** formatNearExpiryText: Tạo chuỗi mô tả số lượng sản phẩm sắp hết hạn và số ngày còn lại. */
+export function formatNearExpiryText(summary) {
+    if (!summary || !summary.expiringTotal || summary.nearestDays === null) return '';
+    const formatCount = value => new Intl.NumberFormat('vi-VN').format(value);
+    const nearest = summary.nearestDays === 0
+        ? `Có ${formatCount(summary.nearestQty)} sản phẩm hết hạn hôm nay`
+        : `Có ${formatCount(summary.nearestQty)} sản phẩm còn ${formatCount(summary.nearestDays)} ngày hết hạn`;
+    return summary.expiringTotal > summary.nearestQty
+        ? `${nearest} (tổng ${formatCount(summary.expiringTotal)} sắp hết hạn trong 5 tháng)`
+        : nearest;
+}
 /** validatePromotion: Kiểm tra tên và thời gian cấu hình chương trình. */
 export function validatePromotion(values) {
     const data = { TenChuongTrinh: typeof values.TenChuongTrinh === 'string' ? values.TenChuongTrinh.trim() : '' }, errors = {};

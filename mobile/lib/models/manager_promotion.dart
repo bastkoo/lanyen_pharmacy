@@ -4,6 +4,20 @@ import 'manager_dashboard.dart';
 /// promotionIso: Định dạng ngày cấu hình khuyến mãi theo ISO.
 String promotionIso(DateTime date) => date.toIso8601String().substring(0, 10);
 
+/// Số ngày mặc định (~5 tháng) để cảnh báo sản phẩm sắp hết hạn.
+const promotionNearExpiryDays = 150;
+
+/// promotionCountLabel: Định dạng số lượng nguyên với dấu chấm phân cách hàng nghìn.
+String promotionCountLabel(int value) {
+  final digits = value.toString();
+  final buffer = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) buffer.write('.');
+    buffer.write(digits[i]);
+  }
+  return buffer.toString();
+}
+
 /// Model ManagerPromotion dùng cho model chương trình và thuốc khuyến mãi dành cho quản lý.
 class ManagerPromotion {
   /// Đọc, kiểm tra dữ liệu đầu vào và khởi tạo ManagerPromotion theo cấu trúc model.
@@ -35,9 +49,12 @@ class ManagerPromotion {
 /// Model PromotionProduct dùng cho model chương trình và thuốc khuyến mãi dành cho quản lý.
 class PromotionProduct {
   /// Đọc, kiểm tra dữ liệu đầu vào và khởi tạo PromotionProduct theo cấu trúc model.
-  PromotionProduct.fromJson(Map<String, dynamic> data)
+  PromotionProduct.fromJson(Map<String, dynamic> data, {this.asOf})
     : id = managerCount(data['MaThuoc']),
       name = managerText(data['TenThuoc']),
+      barcode = data['MaVach'] is String
+          ? (data['MaVach'] as String).trim()
+          : '',
       image = data['HinhAnh'] is String ? data['HinhAnh'] : '',
       total = managerCount(data['TongSoLuongTon']),
       usable = managerCount(data['TonConHan']),
@@ -49,11 +66,42 @@ class PromotionProduct {
       quota = data['SoLuong'] == null ? null : managerCount(data['SoLuong']);
   // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final int id, total, usable;
-  final String name, image;
-  final DateTime? expiry;
+  final String name, barcode, image;
+  final DateTime? expiry, asOf;
   final bool? percent;
   final String? discount;
   final int? quota;
+
+  /// daysUntilExpiry: Số ngày còn lại tới hạn sử dụng gần nhất theo ngày đối chiếu.
+  int? get daysUntilExpiry {
+    final target = expiry;
+    final reference = asOf;
+    if (target == null || reference == null) return null;
+    return DateTime.utc(target.year, target.month, target.day)
+        .difference(
+          DateTime.utc(reference.year, reference.month, reference.day),
+        )
+        .inDays;
+  }
+
+  /// isNearExpiry: Kiểm tra thuốc còn tồn còn hạn và sắp hết hạn trong khoảng 5 tháng (≤ 150 ngày).
+  bool get isNearExpiry {
+    final days = daysUntilExpiry;
+    return usable > 0 &&
+        days != null &&
+        days >= 0 &&
+        days <= promotionNearExpiryDays;
+  }
+
+  /// nearExpiryNotice: Thông báo số sản phẩm còn hạn và số ngày còn lại trước khi hết hạn.
+  String? get nearExpiryNotice {
+    if (!isNearExpiry) return null;
+    final days = daysUntilExpiry!;
+    final count = promotionCountLabel(usable);
+    return days == 0
+        ? 'Còn $count sản phẩm hết hạn hôm nay'
+        : 'Còn $count sản phẩm hết hạn sau ${promotionCountLabel(days)} ngày';
+  }
 
   /// discountLabel: Định dạng mức giảm trực tiếp hoặc phần trăm.
   String get discountLabel => percent == true

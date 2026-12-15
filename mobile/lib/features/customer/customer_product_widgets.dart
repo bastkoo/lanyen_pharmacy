@@ -251,7 +251,7 @@ class CustomerProductCard extends StatelessWidget {
                       fontSize: dense ? 12 : 13,
                       color: AppColors.resolve(
                         context,
-                        CustomerProductColors.productName,
+                        const Color.fromARGB(255, 54, 36, 41),
                       ),
                       height: 1.4,
                       fontWeight: FontWeight.w600,
