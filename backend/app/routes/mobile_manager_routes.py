@@ -123,6 +123,15 @@ def promotion_update_item(promotion_id, product_id):
     return jsonify(code='PROMOTION_ITEM_UPDATED', item=promotion_item_service.update_item(promotion_id, product_id, payload(PromotionItemSchema)))
 
 
+@mobile_manager_bp.post('/promotions/<int:promotion_id>/items/<int:product_id>/delete')
+def promotion_delete_item(promotion_id, product_id):
+    """Xóa thuốc khỏi chương trình khuyến mãi."""
+    if request.args:
+        raise AuthError('INVALID_REQUEST', 400)
+    promotion_item_service.delete_item(promotion_id, product_id)
+    return jsonify(code='PROMOTION_ITEM_DELETED')
+
+
 @mobile_manager_bp.errorhandler(promotion_service.PromotionError)
 def promotion_failure(error):
     """Chuyển lỗi cấu hình khuyến mãi thành phản hồi Mobile."""

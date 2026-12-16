@@ -1,5 +1,6 @@
 // manager_promotions_screen.dart — Danh sách chương trình, cấu hình thuốc giảm giá và các biểu mẫu dạng sheet.
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../models/manager_promotion.dart';
@@ -80,6 +81,10 @@ class PromotionColors {
   static const dateBackground = AppColors.background;
   // Biểu tượng điều hướng sang chi tiết chương trình.
   static const chevron = AppColors.textSecondary;
+  // Nền nút xóa khi vuốt ngang thẻ thuốc đã chọn.
+  static const deleteActionBackground = AppColors.errorBackground;
+  // Chữ và biểu tượng nút xóa khi vuốt ngang thẻ thuốc đã chọn.
+  static const deleteActionForeground = AppColors.error;
 }
 
 /// _c: Ánh xạ slot màu màn hình theo Theme hiện tại.
@@ -117,6 +122,8 @@ class ManagerPromotionsScreen extends StatefulWidget {
 class _ManagerPromotionsScreenState extends State<ManagerPromotionsScreen> {
   // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late final controller = ManagerPromotionsController(widget.auth);
+  final listSearch = TextEditingController();
+  String statusFilter = '';
   // ==================== VÒNG ĐỜI ====================
   /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
@@ -128,6 +135,7 @@ class _ManagerPromotionsScreenState extends State<ManagerPromotionsScreen> {
   /// dispose: Hủy listener, controller, timer hoặc tài nguyên mà đối tượng đang sở hữu.
   @override
   void dispose() {
+    listSearch.dispose();
     controller.dispose();
     super.dispose();
   }
@@ -187,6 +195,54 @@ class _ManagerPromotionsScreenState extends State<ManagerPromotionsScreen> {
             children: [
               _PromotionsHeader(programs: controller.programs),
               const SizedBox(height: 16),
+              if (controller.programs.isNotEmpty) ...[
+                TextField(
+                  controller: listSearch,
+                  maxLength: 255,
+                  textInputAction: TextInputAction.search,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    labelText: 'Tìm tên chương trình',
+                    counterText: '',
+                    filled: true,
+                    fillColor: _c(context, PromotionColors.surface),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: listSearch.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Xóa từ khóa',
+                            onPressed: () => setState(() => listSearch.clear()),
+                            icon: const Icon(Icons.clear),
+                          ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final entry in const {
+                        '': 'Tất cả',
+                        'active': 'Đang diễn ra',
+                        'upcoming': 'Sắp diễn ra',
+                        'ended': 'Đã kết thúc',
+                      }.entries) ...[
+                        ChoiceChip(
+                          label: Text(entry.value),
+                          selected: statusFilter == entry.key,
+                          onSelected: (_) =>
+                              setState(() => statusFilter = entry.key),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
               _RequestState(
                 controller: controller,
                 name: 'list',
@@ -211,39 +267,81 @@ class _ManagerPromotionsScreenState extends State<ManagerPromotionsScreen> {
                     ],
                   ),
                 ),
-              for (final program in controller.programs)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: _Card(
-                    onTap: () => open(program),
-                    accentColor: program.status == 'active'
-                        ? PromotionColors.nearExpiryAccent
-                        : null,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: _Status(program: program),
-                              ),
+              Builder(
+                builder: (context) {
+                  final term = listSearch.text.trim().toLowerCase();
+                  final filtered = controller.programs.where((program) {
+                    final matchName =
+                        term.isEmpty ||
+                        program.name.toLowerCase().contains(term);
+                    final matchStatus =
+                        statusFilter.isEmpty || program.status == statusFilter;
+                    return matchName && matchStatus;
+                  }).toList();
+                  if (controller.programs.isNotEmpty && filtered.isEmpty) {
+                    return _Card(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const _Note(
+                            'Không có chương trình phù hợp với bộ lọc.',
+                          ),
+                          const SizedBox(height: 12),
+                          OutlinedButton(
+                            style: _round,
+                            onPressed: () => setState(() {
+                              listSearch.clear();
+                              statusFilter = '';
+                            }),
+                            child: const Text('Xóa bộ lọc'),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final program in filtered)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _Card(
+                            onTap: () => open(program),
+                            accentColor: program.status == 'active'
+                                ? PromotionColors.nearExpiryAccent
+                                : null,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: _Status(program: program),
+                                      ),
+                                    ),
+                                    Icon(
+                                      Icons.chevron_right_rounded,
+                                      color: _c(
+                                        context,
+                                        PromotionColors.chevron,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                _Title(program.name, small: true),
+                                const SizedBox(height: 12),
+                                _Dates(program: program),
+                              ],
                             ),
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              color: _c(context, PromotionColors.chevron),
-                            ),
-                          ],
+                          ),
                         ),
-                        const SizedBox(height: 12),
-                        _Title(program.name, small: true),
-                        const SizedBox(height: 12),
-                        _Dates(program: program),
-                      ],
-                    ),
-                  ),
-                ),
+                    ],
+                  );
+                },
+              ),
               if (controller.programPage < controller.programPages)
                 OutlinedButton(
                   style: _round,
@@ -287,6 +385,7 @@ class _ManagerPromotionDetailScreenState
     id: widget.id,
   );
   final search = TextEditingController();
+  final activeSwipe = ValueNotifier<int?>(null);
   bool selected = false;
   // ==================== VÒNG ĐỜI ====================
   /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
@@ -300,6 +399,7 @@ class _ManagerPromotionDetailScreenState
   @override
   void dispose() {
     search.dispose();
+    activeSwipe.dispose();
     controller.dispose();
     super.dispose();
   }
@@ -323,6 +423,17 @@ class _ManagerPromotionDetailScreenState
         updating: target.$2,
         barcodeOverride: controller.barcodes[target.$1.id],
       ),
+    );
+  }
+
+  /// remove: Xác nhận và xóa thuốc khỏi chương trình khuyến mãi.
+  Future<void> remove(PromotionProduct item) async {
+    final confirmed = await _confirmRemoveProduct(context, item.name);
+    if (!confirmed || !mounted) return;
+    final ok = await controller.deleteItem(item);
+    if (!mounted || !ok) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Đã xóa ${item.name} khỏi chương trình.')),
     );
   }
 
@@ -359,234 +470,209 @@ class _ManagerPromotionDetailScreenState
             ],
           ),
           body: SafeArea(
-            child: ListView(
-              padding: _padding(context),
-              children: [
-                _RequestState(
-                  controller: controller,
-                  name: 'detail',
-                  onRetry: controller.detail,
-                ),
-                if (program != null) ...[
-                  _Card(
-                    accentColor: program.status == 'active'
-                        ? PromotionColors.nearExpiryAccent
-                        : null,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: _Status(program: program),
-                        ),
-                        const SizedBox(height: 12),
-                        _Title(program.name, small: true),
-                        const SizedBox(height: 12),
-                        _Dates(program: program),
-                        const SizedBox(height: 14),
-                        OutlinedButton.icon(
-                          style: _round,
-                          onPressed: busy
-                              ? null
-                              : () => _programForm(
-                                  context,
-                                  controller,
-                                  existing: program,
-                                ),
-                          icon: const Icon(Icons.edit_outlined, size: 18),
-                          label: const Text('Sửa thông tin chương trình'),
-                        ),
-                      ],
+            child: RefreshIndicator(
+              onRefresh: controller.load,
+              child: NotificationListener<ScrollNotification>(
+                onNotification: (notification) {
+                  if (notification is ScrollStartNotification &&
+                      activeSwipe.value != null) {
+                    activeSwipe.value = null;
+                  }
+                  return false;
+                },
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: _padding(context),
+                  children: [
+                    _RequestState(
+                      controller: controller,
+                      name: 'detail',
+                      onRetry: controller.detail,
                     ),
-                  ),
-                  const SizedBox(height: 20),
-                  _TabSwitch(
-                    selected: selected,
-                    chosenTotal: controller.chosenTotal,
-                    busy: busy,
-                    onSelect: (value) => setState(() => selected = value),
-                  ),
-                  const SizedBox(height: 16),
-                  _Title(
-                    selected
-                        ? 'Thuốc trong chương trình'
-                        : 'Chọn thuốc khuyến mãi',
-                    small: true,
-                  ),
-                  const SizedBox(height: 6),
-                  _Note(
-                    selected
-                        ? 'Mức giảm, số lượng áp dụng và tình trạng hạn dùng của từng thuốc.'
-                        : 'Ưu tiên thuốc còn hạn trong khoảng 5 tháng. Nhấn dấu cộng để cấu hình.',
-                  ),
-                  const SizedBox(height: 14),
-                  if (!selected) ...[
-                    TextField(
-                      controller: search,
-                      maxLength: 255,
-                      textInputAction: TextInputAction.search,
-                      enabled: !controller.loading.contains('catalog') && !busy,
-                      onSubmitted: (value) =>
-                          controller.catalog(reset: true, query: value.trim()),
-                      decoration: InputDecoration(
-                        labelText: 'Tên thuốc / mã thuốc',
-                        counterText: '',
-                        filled: true,
-                        fillColor: _c(context, PromotionColors.surface),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        prefixIcon: const Icon(Icons.search),
-                        suffixIcon: IconButton(
-                          tooltip: 'Tìm thuốc',
-                          onPressed:
-                              busy || controller.loading.contains('catalog')
-                              ? null
-                              : () => controller.catalog(
-                                  reset: true,
-                                  query: search.text.trim(),
-                                ),
-                          icon: const Icon(Icons.arrow_forward),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                  ],
-                  _RequestState(
-                    controller: controller,
-                    name: selected ? 'chosen' : 'catalog',
-                    onRetry: () => selected
-                        ? controller.selected(reset: true)
-                        : controller.catalog(reset: true),
-                  ),
-                  _RequestState(controller: controller, name: 'configuration'),
-                  if ((selected ? controller.chosen : controller.products)
-                          .isEmpty &&
-                      !controller.loading.contains(
-                        selected ? 'chosen' : 'catalog',
-                      ))
-                    _Card(
-                      child: _Note(
-                        selected
-                            ? 'Chưa có thuốc trong chương trình. Chuyển sang Chọn thuốc để thêm.'
-                            : 'Không có thuốc phù hợp. Hãy thử tìm tên hoặc mã khác.',
-                      ),
-                    ),
-                  for (final item
-                      in selected ? controller.chosen : controller.products)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _Card(
-                        accentColor: item.isNearExpiry
+                    if (program != null) ...[
+                      _Card(
+                        accentColor: program.status == 'active'
                             ? PromotionColors.nearExpiryAccent
                             : null,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            _DrugInfo(
-                              product: item,
-                              barcodeOverride: controller.barcodes[item.id],
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: _Status(program: program),
                             ),
                             const SizedBox(height: 12),
-                            Divider(
-                              height: 1,
-                              color: _c(context, PromotionColors.border),
-                            ),
-                            const SizedBox(height: 10),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Expanded(
-                                  child: selected
-                                      ? Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 10,
-                                                    vertical: 4,
-                                                  ),
-                                              decoration: BoxDecoration(
-                                                color: _c(
-                                                  context,
-                                                  PromotionColors
-                                                      .discountBackground,
-                                                ),
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                              ),
-                                              child: Text(
-                                                item.discountLabel,
-                                                style: TextStyle(
-                                                  fontSize: 13,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: _c(
-                                                    context,
-                                                    PromotionColors
-                                                        .discountText,
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                            const SizedBox(height: 6),
-                                            _Note(
-                                              'Số lượng khuyến mãi: ${item.quota}',
-                                            ),
-                                          ],
-                                        )
-                                      : _Note(
-                                          item.usable <= 0
-                                              ? 'Hết tồn còn hạn — không thể thêm'
-                                              : item.isNearExpiry
-                                              ? 'Sắp hết hạn · Ưu tiên khuyến mãi'
-                                              : 'Nhấn dấu cộng để áp dụng',
-                                        ),
-                                ),
-                                const SizedBox(width: 8),
-                                IconButton.filledTonal(
-                                  key: ValueKey(
-                                    'promotion-configure-${item.id}',
-                                  ),
-                                  tooltip: selected
-                                      ? 'Sửa cấu hình thuốc'
-                                      : item.usable <= 0
-                                      ? 'Hết tồn còn hạn — không thể thêm'
-                                      : 'Thêm thuốc khuyến mãi',
-                                  onPressed:
-                                      busy || (!selected && item.usable <= 0)
-                                      ? null
-                                      : () => configure(item),
-                                  icon: Icon(
-                                    selected
-                                        ? Icons.tune_rounded
-                                        : Icons.add_rounded,
-                                  ),
-                                ),
-                              ],
+                            _Title(program.name, small: true),
+                            const SizedBox(height: 12),
+                            _Dates(program: program),
+                            const SizedBox(height: 14),
+                            OutlinedButton.icon(
+                              style: _round,
+                              onPressed: busy
+                                  ? null
+                                  : () => _programForm(
+                                      context,
+                                      controller,
+                                      existing: program,
+                                    ),
+                              icon: const Icon(Icons.edit_outlined, size: 18),
+                              label: const Text('Sửa thông tin chương trình'),
                             ),
                           ],
                         ),
                       ),
-                    ),
-                  if (selected
-                      ? controller.chosenPage < controller.chosenPages
-                      : controller.productPage < controller.productPages)
-                    OutlinedButton(
-                      style: _round,
-                      onPressed:
-                          controller.loading.contains(
+                      const SizedBox(height: 20),
+                      _TabSwitch(
+                        selected: selected,
+                        chosenTotal: controller.chosenTotal,
+                        busy: busy,
+                        onSelect: (value) => setState(() => selected = value),
+                      ),
+                      const SizedBox(height: 16),
+                      _Title(
+                        selected
+                            ? 'Thuốc trong chương trình'
+                            : 'Chọn thuốc khuyến mãi',
+                        small: true,
+                      ),
+                      const SizedBox(height: 6),
+                      _Note(
+                        selected
+                            ? 'Mức giảm, số lượng áp dụng của từng thuốc. Vuốt sang trái để hiện nút xóa.'
+                            : 'Ưu tiên thuốc còn hạn trong khoảng 5 tháng. Nhấn dấu cộng để cấu hình.',
+                      ),
+                      const SizedBox(height: 14),
+                      if (!selected) ...[
+                        TextField(
+                          controller: search,
+                          maxLength: 255,
+                          textInputAction: TextInputAction.search,
+                          enabled: !busy,
+                          onChanged: (_) => setState(() {}),
+                          onSubmitted: (value) => controller.catalog(
+                            reset: true,
+                            query: value.trim(),
+                          ),
+                          decoration: InputDecoration(
+                            labelText: 'Tên thuốc / mã thuốc',
+                            counterText: '',
+                            filled: true,
+                            fillColor: _c(context, PromotionColors.surface),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            prefixIcon: const Icon(Icons.search),
+                            suffixIcon: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (search.text.isNotEmpty)
+                                  IconButton(
+                                    tooltip: 'Xóa từ khóa',
+                                    onPressed: busy
+                                        ? null
+                                        : () {
+                                            setState(() => search.clear());
+                                            controller.catalog(
+                                              reset: true,
+                                              query: '',
+                                            );
+                                          },
+                                    icon: const Icon(Icons.clear),
+                                  ),
+                                IconButton(
+                                  tooltip: 'Tìm thuốc',
+                                  onPressed:
+                                      busy ||
+                                          controller.loading.contains('catalog')
+                                      ? null
+                                      : () => controller.catalog(
+                                          reset: true,
+                                          query: search.text.trim(),
+                                        ),
+                                  icon: const Icon(Icons.arrow_forward),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+                      _RequestState(
+                        controller: controller,
+                        name: selected ? 'chosen' : 'catalog',
+                        onRetry: () => selected
+                            ? controller.selected(reset: true)
+                            : controller.catalog(reset: true),
+                      ),
+                      _RequestState(
+                        controller: controller,
+                        name: 'configuration',
+                      ),
+                      if (selected)
+                        _RequestState(controller: controller, name: 'save'),
+                      if ((selected ? controller.chosen : controller.products)
+                              .isEmpty &&
+                          !controller.loading.contains(
                             selected ? 'chosen' : 'catalog',
-                          )
-                          ? null
-                          : () => selected
-                                ? controller.selected()
-                                : controller.catalog(),
-                      child: const Text('Tải thêm thuốc'),
-                    ),
-                ],
-              ],
+                          ))
+                        _Card(
+                          child: _Note(
+                            selected
+                                ? 'Chưa có thuốc trong chương trình. Chuyển sang Chọn thuốc để thêm.'
+                                : 'Không có thuốc phù hợp. Hãy thử tìm tên hoặc mã khác.',
+                          ),
+                        ),
+                      for (final item
+                          in selected ? controller.chosen : controller.products)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: selected
+                              ? _SwipeRevealDelete(
+                                  key: ValueKey('promotion-swipe-${item.id}'),
+                                  itemId: item.id,
+                                  activeSwipe: activeSwipe,
+                                  deleteButtonKey: ValueKey(
+                                    'promotion-delete-${item.id}',
+                                  ),
+                                  productName: item.name,
+                                  busy: busy,
+                                  onDelete: () => remove(item),
+                                  child: _PromotionProductCard(
+                                    item: item,
+                                    selected: true,
+                                    busy: busy,
+                                    barcodeOverride:
+                                        controller.barcodes[item.id],
+                                    onConfigure: () => configure(item),
+                                  ),
+                                )
+                              : _PromotionProductCard(
+                                  item: item,
+                                  selected: false,
+                                  busy: busy,
+                                  barcodeOverride: controller.barcodes[item.id],
+                                  onConfigure: () => configure(item),
+                                ),
+                        ),
+                      if (selected
+                          ? controller.chosenPage < controller.chosenPages
+                          : controller.productPage < controller.productPages)
+                        OutlinedButton(
+                          style: _round,
+                          onPressed:
+                              controller.loading.contains(
+                                selected ? 'chosen' : 'catalog',
+                              )
+                              ? null
+                              : () => selected
+                                    ? controller.selected()
+                                    : controller.catalog(),
+                          child: const Text('Tải thêm thuốc'),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -782,7 +868,7 @@ class _ProductFormState extends State<_ProductForm> {
     text: widget.product.discount?.replaceFirst(RegExp(r'\.00$'), '') ?? '',
   );
   late final quota = TextEditingController(
-    text: '${widget.product.quota ?? 0}',
+    text: widget.product.quota == null ? '' : '${widget.product.quota}',
   );
   final form = GlobalKey<FormState>();
   bool uncertain = false;
@@ -801,8 +887,21 @@ class _ProductFormState extends State<_ProductForm> {
     final ok = await widget.controller.saveItem(widget.product, {
       'LoaiGiamGia': percent,
       'GiaTriGiam': num.parse(discount.text.trim().replaceAll(',', '.')),
-      'SoLuong': int.parse(quota.text),
+      'SoLuong': int.parse(quota.text.trim()),
     }, updating: widget.updating);
+    if (!mounted) return;
+    if (ok) {
+      Navigator.pop(context, true);
+    } else {
+      setState(() => uncertain = true);
+    }
+  }
+
+  /// removeFromPromotion: Xác nhận và xóa thuốc đang chỉnh sửa khỏi chương trình.
+  Future<void> removeFromPromotion() async {
+    final confirmed = await _confirmRemoveProduct(context, widget.product.name);
+    if (!confirmed || !mounted) return;
+    final ok = await widget.controller.deleteItem(widget.product);
     if (!mounted) return;
     if (ok) {
       Navigator.pop(context, true);
@@ -899,13 +998,14 @@ class _ProductFormState extends State<_ProductForm> {
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
                     labelText: 'Số lượng khuyến mãi',
+                    hintText: 'Ví dụ: 50',
                     helperText:
                         'Số lượng còn áp dụng; nhập 0 khi chưa mở số lượng.',
                     helperMaxLines: 3,
                     errorMaxLines: 3,
                   ),
                   validator: (value) {
-                    final quantity = int.tryParse(value ?? '');
+                    final quantity = int.tryParse((value ?? '').trim());
                     return quantity == null ||
                             quantity < 0 ||
                             quantity > 2147483647
@@ -929,6 +1029,29 @@ class _ProductFormState extends State<_ProductForm> {
                   onPressed: busy || uncertain ? null : save,
                   child: Text(busy ? 'Đang lưu…' : 'Lưu cấu hình khuyến mãi'),
                 ),
+                if (widget.updating) ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    style: _round,
+                    onPressed: busy || uncertain ? null : removeFromPromotion,
+                    icon: Icon(
+                      Icons.delete_outline_rounded,
+                      color: _c(
+                        context,
+                        PromotionColors.deleteActionForeground,
+                      ),
+                    ),
+                    label: Text(
+                      'Xóa khỏi chương trình',
+                      style: TextStyle(
+                        color: _c(
+                          context,
+                          PromotionColors.deleteActionForeground,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -1560,4 +1683,289 @@ class _SheetTitle extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// Thẻ hiển thị một thuốc trong màn hình Chọn thuốc hoặc Đã chọn.
+class _PromotionProductCard extends StatelessWidget {
+  /// Khởi tạo _PromotionProductCard với thông tin thuốc và thao tác cấu hình.
+  const _PromotionProductCard({
+    required this.item,
+    required this.selected,
+    required this.busy,
+    required this.onConfigure,
+    this.barcodeOverride,
+  });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
+  final PromotionProduct item;
+  final bool selected, busy;
+  final String? barcodeOverride;
+  final VoidCallback onConfigure;
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng thẻ thuốc với thông tin tồn còn hạn, cảnh báo và nút thao tác.
+  @override
+  Widget build(BuildContext context) => _Card(
+    onTap: busy || (!selected && item.usable <= 0) ? null : onConfigure,
+    accentColor: item.isNearExpiry ? PromotionColors.nearExpiryAccent : null,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _DrugInfo(product: item, barcodeOverride: barcodeOverride),
+        const SizedBox(height: 12),
+        Divider(height: 1, color: _c(context, PromotionColors.border)),
+        const SizedBox(height: 10),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: selected
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _c(
+                              context,
+                              PromotionColors.discountBackground,
+                            ),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            item.discountLabel,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: _c(context, PromotionColors.discountText),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        _Note('Số lượng khuyến mãi: ${item.quota}'),
+                      ],
+                    )
+                  : _Note(
+                      item.usable <= 0
+                          ? 'Hết tồn còn hạn — không thể thêm'
+                          : item.isNearExpiry
+                          ? 'Sắp hết hạn · Ưu tiên khuyến mãi'
+                          : 'Nhấn dấu cộng để áp dụng',
+                    ),
+            ),
+            const SizedBox(width: 8),
+            IconButton.filledTonal(
+              key: ValueKey('promotion-configure-${item.id}'),
+              tooltip: selected
+                  ? 'Sửa cấu hình thuốc'
+                  : item.usable <= 0
+                  ? 'Hết tồn còn hạn — không thể thêm'
+                  : 'Thêm thuốc khuyến mãi',
+              onPressed: busy || (!selected && item.usable <= 0)
+                  ? null
+                  : onConfigure,
+              icon: Icon(selected ? Icons.tune_rounded : Icons.add_rounded),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+/// _confirmRemoveProduct: Hiển thị hộp thoại xác nhận trước khi xóa thuốc khỏi chương trình.
+Future<bool> _confirmRemoveProduct(BuildContext context, String name) async {
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Xóa khỏi chương trình?'),
+      content: Text(
+        'Xóa "$name" khỏi chương trình khuyến mãi này? Thuốc và giá bán gốc vẫn được giữ nguyên.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('Hủy'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: const Text('Xóa'),
+        ),
+      ],
+    ),
+  );
+  return result ?? false;
+}
+
+/// Khung hỗ trợ vuốt ngang từ phải sang trái để hiện nút xóa thuốc khỏi chương trình.
+class _SwipeRevealDelete extends StatefulWidget {
+  /// Khởi tạo _SwipeRevealDelete với thẻ con và callback xóa.
+  const _SwipeRevealDelete({
+    super.key,
+    required this.itemId,
+    required this.activeSwipe,
+    required this.deleteButtonKey,
+    required this.productName,
+    required this.busy,
+    required this.onDelete,
+    required this.child,
+  });
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
+  final int itemId;
+  final ValueNotifier<int?> activeSwipe;
+  final Key deleteButtonKey;
+  final String productName;
+  final bool busy;
+  final VoidCallback onDelete;
+  final Widget child;
+
+  /// createState: Tạo State theo dõi vị trí trượt ngang của thẻ.
+  @override
+  State<_SwipeRevealDelete> createState() => _SwipeRevealDeleteState();
+}
+
+/// Trạng thái kéo trượt ngang để lộ nút xóa của _SwipeRevealDelete.
+class _SwipeRevealDeleteState extends State<_SwipeRevealDelete> {
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
+  static const double _actionWidth = 88;
+  double _offset = 0;
+  bool _dragging = false;
+
+  /// initState: Lắng nghe thẻ đang mở để tự đóng khi thẻ khác được vuốt hoặc danh sách cuộn.
+  @override
+  void initState() {
+    super.initState();
+    widget.activeSwipe.addListener(_handleActiveSwipeChanged);
+  }
+
+  /// dispose: Hủy listener theo dõi thẻ đang vuốt.
+  @override
+  void dispose() {
+    widget.activeSwipe.removeListener(_handleActiveSwipeChanged);
+    super.dispose();
+  }
+
+  /// _handleActiveSwipeChanged: Đóng thẻ hiện tại nếu thẻ khác được mở hoặc bị hủy trạng thái.
+  void _handleActiveSwipeChanged() {
+    if (widget.activeSwipe.value != widget.itemId && _offset != 0 && mounted) {
+      setState(() => _offset = 0);
+    }
+  }
+
+  /// _close: Thu gọn nút xóa về trạng thái đóng.
+  void _close() {
+    if (widget.activeSwipe.value == widget.itemId) {
+      widget.activeSwipe.value = null;
+    }
+    if (_offset != 0) setState(() => _offset = 0);
+  }
+
+  /// _onDragUpdate: Cập nhật vị trí trượt ngang theo thao tác vuốt phải sang trái.
+  void _onDragUpdate(DragUpdateDetails details) {
+    if (widget.busy) return;
+    widget.activeSwipe.value = widget.itemId;
+    setState(() {
+      _dragging = true;
+      _offset = (_offset + details.delta.dx).clamp(-_actionWidth, 0.0);
+    });
+  }
+
+  /// _onDragEnd: Khóa mở hoặc đóng nút xóa dựa trên khoảng trượt và vận tốc vuốt.
+  void _onDragEnd(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0;
+    final open =
+        velocity < -200 ||
+        (_offset.abs() >= _actionWidth * 0.4 && velocity <= 200);
+    widget.activeSwipe.value = open ? widget.itemId : null;
+    setState(() {
+      _dragging = false;
+      _offset = open ? -_actionWidth : 0;
+    });
+  }
+
+  // ==================== GIAO DIỆN ====================
+  /// build: Dựng nền nút Xóa phía sau bên phải và thẻ trượt phía trước.
+  @override
+  Widget build(BuildContext context) {
+    final open = _offset < 0;
+    return Semantics(
+      customSemanticsActions: {
+        CustomSemanticsAction(label: 'Xóa ${widget.productName}'): () {
+          if (!widget.busy) widget.onDelete();
+        },
+      },
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: SizedBox(
+                  width: _actionWidth,
+                  height: double.infinity,
+                  child: Material(
+                    color: _c(context, PromotionColors.deleteActionBackground),
+                    child: InkWell(
+                      key: widget.deleteButtonKey,
+                      onTap: widget.busy
+                          ? null
+                          : () {
+                              _close();
+                              widget.onDelete();
+                            },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.delete_outline_rounded,
+                              color: _c(
+                                context,
+                                PromotionColors.deleteActionForeground,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Xóa',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: _c(
+                                  context,
+                                  PromotionColors.deleteActionForeground,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            AnimatedContainer(
+              duration: _dragging
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+              curve: Curves.easeOutCubic,
+              transform: Matrix4.translationValues(_offset, 0, 0),
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onHorizontalDragUpdate: _onDragUpdate,
+                onHorizontalDragEnd: _onDragEnd,
+                onTap: open ? _close : null,
+                child: widget.child,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

@@ -59,6 +59,14 @@ class PromotionsTransport extends AuthStubTransport {
         ApiResponse(200, jsonEncode({...value, 'as_of': '2026-12-07'}));
     if (method == 'POST') {
       writes.add(Map.from(body!));
+      if (uri.path.endsWith('/delete') && uri.path.contains('/items/')) {
+        final id = int.parse(uri.pathSegments[uri.pathSegments.length - 2]);
+        if (!configurations.containsKey(id)) {
+          return const ApiResponse(404, '{"code":"PROMOTION_ITEM_NOT_FOUND"}');
+        }
+        configurations.remove(id);
+        return json({'code': 'PROMOTION_ITEM_DELETED'});
+      }
       if (uri.path.endsWith('/items') ||
           uri.path.endsWith('/update') && uri.path.contains('/items/')) {
         final id =
@@ -220,6 +228,25 @@ void main() {
         true,
       );
       expect(state.chosen.single.discount, '1250.50');
+      expect(state.chosen.single.discountLabel, 'Giảm 1.251đ');
+      expect(
+        PromotionProduct.fromJson({
+          ...productFixture(1),
+          'LoaiGiamGia': false,
+          'GiaTriGiam': '15000.00',
+          'SoLuong': 5,
+        }).discountLabel,
+        'Giảm 15.000đ',
+      );
+      expect(
+        PromotionProduct.fromJson({
+          ...productFixture(1),
+          'LoaiGiamGia': false,
+          'GiaTriGiam': '1250.49',
+          'SoLuong': 5,
+        }).discountLabel,
+        'Giảm 1.250đ',
+      );
       expect(state.chosen.single.quota, 0);
       final actual = await state.configuration(product);
       expect(actual!.$2, true);
@@ -303,6 +330,18 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Giảm 20%'), findsOneWidget);
+      await tester.drag(
+        find.byKey(const ValueKey('promotion-swipe-1')),
+        const Offset(-120, 0),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('promotion-delete-1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Xóa khỏi chương trình?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Xóa'));
+      await tester.pumpAndSettle();
+      expect(find.text('Đã chọn (0)'), findsOneWidget);
+      expect(transport.configurations.containsKey(1), false);
       expect(tester.takeException(), isNull);
     },
   );

@@ -87,6 +87,7 @@ class ManagerPromotionsController extends ChangeNotifier {
         errors[key] = switch (e.code) {
           'PROMOTION_ITEM_EXISTS' =>
             'Thuốc đã có trong chương trình. Hãy tải lại cấu hình.',
+          'PROMOTION_ITEM_NOT_FOUND' => 'Thuốc không còn trong chương trình.',
           'PROMOTION_NOT_FOUND' => 'Chương trình không còn tồn tại.',
           'INVALID_REQUEST' => 'Thông tin chưa hợp lệ. Hãy kiểm tra lại tên, ngày, mức giảm và số lượng.',
           _ => e.message,
@@ -213,6 +214,17 @@ class ManagerPromotionsController extends ChangeNotifier {
     var success = false;
     await run('save', (valid) async {
       await api.savePromotionProduct(id!, product, body, updating: updating);
+      if (valid()) success = true;
+    });
+    if (success) await selected(reset: true);
+    return success;
+  }
+
+  /// deleteItem: Xóa thuốc khỏi chương trình khuyến mãi và tải lại danh sách đã chọn.
+  Future<bool> deleteItem(PromotionProduct product) async {
+    var success = false;
+    await run('save', (valid) async {
+      await api.deletePromotionProduct(id!, product.id);
       if (valid()) success = true;
     });
     if (success) await selected(reset: true);

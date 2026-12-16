@@ -21,22 +21,37 @@ export function setupCustomerChat() {
   trigger.id = "customer-chat-button";
   trigger.type = "button";
   trigger.setAttribute("data-auth-background", "");
-  trigger.setAttribute("aria-label", "Nhắn tin với dược sĩ");
+  trigger.setAttribute("data-icon", "ai");
+  trigger.setAttribute("aria-label", "Nhắn tin với dược sĩ và trợ lý AI");
+  trigger.setAttribute("title", "Nhắn tin / Trợ lý AI");
   trigger.setAttribute("aria-controls", "customer-chat");
   trigger.setAttribute("aria-expanded", "false");
-  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  icon.setAttribute("viewBox", "0 0 24 24");
-  icon.setAttribute("aria-hidden", "true");
-  const bubble = document.createElementNS(icon.namespaceURI, "path");
-  bubble.setAttribute(
-    "d",
-    "M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-3 3V11.5A8.5 8.5 0 0 1 9.5 3h3a8.5 8.5 0 0 1 8.5 8.5ZM7 9h8M7 13h6",
+  const svgNs = "http://www.w3.org/2000/svg";
+  const makeIcon = (className, pathData) => {
+    const svg = document.createElementNS(svgNs, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("class", `customer-chat-icon ${className}`);
+    const path = document.createElementNS(svgNs, "path");
+    path.setAttribute("d", pathData);
+    svg.append(path);
+    return svg;
+  };
+  const icons = node("span", undefined, "customer-chat-icons");
+  icons.append(
+    makeIcon(
+      "customer-chat-icon--chat",
+      "M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-3 3V11.5A8.5 8.5 0 0 1 9.5 3h3a8.5 8.5 0 0 1 8.5 8.5ZM7 9h8M7 13h6",
+    ),
+    makeIcon(
+      "customer-chat-icon--ai",
+      "M12 3v3M7 9h10a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-5a3 3 0 0 1 3-3ZM9.5 13.5h.01M14.5 13.5h.01M9 17h6M2 14h2M20 14h2",
+    ),
   );
-  icon.append(bubble);
   const badge = node("span", "", "chat-unread");
   badge.hidden = true;
   badge.setAttribute("aria-hidden", "true");
-  trigger.append(icon, node("span", "Nhắn tin"), badge);
+  trigger.append(icons, badge);
   const panel = node("section", undefined, "customer-chat");
   panel.id = "customer-chat";
   panel.hidden = true;
@@ -66,6 +81,7 @@ export function setupCustomerChat() {
   let user,
     generation = 0,
     timer,
+    iconTimer,
     disposed = false,
     loading = false,
     productRequest,
@@ -106,6 +122,16 @@ export function setupCustomerChat() {
   aiButton.setAttribute('aria-pressed', 'false'); pharmacistButton.setAttribute('aria-pressed', 'true');
   panel.append(header, modes, state, retry, older, messages, composer.element, ai.element);
   document.body.append(trigger, panel);
+  function scheduleIconSwap() {
+    clearInterval(iconTimer);
+    if (disposed) return;
+    iconTimer = setInterval(() => {
+      if (disposed || trigger.hidden || !panel.hidden) return;
+      const next = trigger.getAttribute("data-icon") === "ai" ? "chat" : "ai";
+      trigger.setAttribute("data-icon", next);
+    }, 3000);
+  }
+  scheduleIconSwap();
   /** failure: Hiển thị lỗi hoặc chuyển về bộ xử lý phiên. */
   function failure(error) {
     state.textContent = chatError(error);
@@ -328,9 +354,13 @@ export function setupCustomerChat() {
   window.addEventListener("focus", refresh);
   window.addEventListener("pagehide", /** Callback: Xử lý sự kiện «pagehide» của phần tử. */ () => {
     disposed = true;
+    clearInterval(iconTimer);
     receive(null);
   });
   window.addEventListener("pageshow", /** Callback: Xử lý sự kiện «pageshow» của phần tử. */ (event) => {
-    if (event.persisted) disposed = false;
+    if (event.persisted) {
+      disposed = false;
+      scheduleIconSwap();
+    }
   });
 }

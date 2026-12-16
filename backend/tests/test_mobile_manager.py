@@ -144,6 +144,11 @@ class MobileManagerTests(unittest.TestCase):
         direct = {**body, 'LoaiGiamGia': False, 'GiaTriGiam': 1250.50, 'SoLuong': 0}
         self.assertEqual(self.client.post(path, headers=self.headers, json=direct).status_code, 201)
         self.assertEqual(str(create.call_args.args[1]['GiaTriGiam']), '1250.50')
+        delete = self.mock('app.services.promotion_item_service.delete_item')
+        deleted = self.client.post('/api/mobile/manager/promotions/7/items/3/delete', headers=self.headers, json={})
+        self.assertEqual((deleted.status_code, deleted.json['code']), (200, 'PROMOTION_ITEM_DELETED'))
+        delete.assert_called_once_with(7, 3)
+        self.assertEqual(self.client.post('/api/mobile/manager/promotions/7/items/3/delete?extra=1', headers=self.headers, json={}).status_code, 400)
 
     def test_promotion_reads_enrich_stock_expiry_without_recalculating_rules(self):
         from app.services import mobile_promotion_service

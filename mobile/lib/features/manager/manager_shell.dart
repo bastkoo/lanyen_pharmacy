@@ -51,6 +51,7 @@ class _ManagerShellState extends State<ManagerShell> {
   // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late final dashboard = ManagerDashboardController(widget.controller);
   int selected = 1;
+  final Set<int> visited = {1};
   // ==================== VÒNG ĐỜI ====================
   /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
@@ -93,11 +94,7 @@ class _ManagerShellState extends State<ManagerShell> {
               ? null
               : AppBar(
                   automaticallyImplyLeading: false,
-                  title: Text(
-                    selected == 1
-                        ? 'Dashboard'
-                        : 'Thêm chương trình khuyến mãi',
-                  ),
+                  title: const Text('Dashboard'),
                   backgroundColor: AppColors.resolveHeader(
                     context,
                     ManagerShellColors.headerBackground,
@@ -110,11 +107,18 @@ class _ManagerShellState extends State<ManagerShell> {
           body: SafeArea(
             top: selected == 2,
             bottom: false,
-            child: switch (selected) {
-              1 => ManagerDashboardScreen(controller: dashboard),
-              2 => AccountScreen(auth: widget.controller, onHome: home),
-              _ => ManagerPromotionsScreen(auth: widget.controller),
-            },
+            child: IndexedStack(
+              index: selected,
+              children: [
+                visited.contains(0)
+                    ? ManagerPromotionsScreen(auth: widget.controller)
+                    : const SizedBox.shrink(),
+                ManagerDashboardScreen(controller: dashboard),
+                visited.contains(2)
+                    ? AccountScreen(auth: widget.controller, onHome: home)
+                    : const SizedBox.shrink(),
+              ],
+            ),
           ),
           bottomNavigationBar: Material(
             color: AppColors.resolve(
@@ -143,7 +147,7 @@ class _ManagerShellState extends State<ManagerShell> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       for (final entry in const {
-                        0: ('Khuyến mãi', Icons.add_business_outlined),
+                        0: ('Khuyến mãi', Icons.local_offer_outlined),
                         1: ('Dashboard', Icons.dashboard_outlined),
                         2: ('Tài khoản', Icons.person_outline),
                       }.entries)
@@ -152,8 +156,10 @@ class _ManagerShellState extends State<ManagerShell> {
                             selected: selected == entry.key,
                             child: TextButton(
                               key: ValueKey('manager-tab-${entry.key}'),
-                              onPressed: () =>
-                                  setState(() => selected = entry.key),
+                              onPressed: () => setState(() {
+                                selected = entry.key;
+                                visited.add(entry.key);
+                              }),
                               style: TextButton.styleFrom(
                                 foregroundColor: AppColors.resolve(
                                   context,
@@ -190,6 +196,8 @@ class _ManagerShellState extends State<ManagerShell> {
                                   Text(
                                     entry.value.$1,
                                     textAlign: TextAlign.center,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(fontSize: 12),
                                   ),
                                 ],

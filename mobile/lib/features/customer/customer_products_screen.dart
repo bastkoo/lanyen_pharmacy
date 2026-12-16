@@ -131,6 +131,7 @@ class _CustomerProductsScreenState extends State<CustomerProductsScreen> {
         CustomerProductsColors.background,
       ),
       appBar: AppBar(
+        toolbarHeight: 56,
         clipBehavior: Clip.antiAlias,
         backgroundColor: AppColors.resolveHeader(
           context,
@@ -165,7 +166,7 @@ class _CustomerProductsScreenState extends State<CustomerProductsScreen> {
         ],
         bottom: PreferredSize(
           preferredSize: Size.fromHeight(
-            104 +
+            80 +
                 (MediaQuery.textScalerOf(context).scale(16) - 16).clamp(
                       0,
                       100,
@@ -173,7 +174,7 @@ class _CustomerProductsScreenState extends State<CustomerProductsScreen> {
                     3,
           ),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
             child: _ProductsSearch(search: search, onSearch: submit),
           ),
         ),
@@ -263,7 +264,7 @@ class _ProductsSearch extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.only(left: 4, bottom: 8),
+              padding: const EdgeInsets.only(left: 4, bottom: 4),
               child: ExcludeSemantics(
                 child: Text(
                   'Tìm sản phẩm',
@@ -300,7 +301,7 @@ class _ProductsSearch extends StatelessWidget {
                   ),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 12,
-                    vertical: 16,
+                    vertical: 12,
                   ),
                   counterText: '',
                   hintText: 'Tên, danh mục hoặc mô tả',

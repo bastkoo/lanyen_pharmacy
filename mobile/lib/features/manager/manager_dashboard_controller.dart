@@ -84,11 +84,14 @@ class ManagerDashboardController extends ChangeNotifier {
   Future<void> loadRevenue(int value) async {
     if (!active) return;
     final current = ++version;
+    final rangeChanged = days != value;
     days = value;
-    revenue = null;
+    if (rangeChanged) {
+      revenue = null;
+      summary = null;
+    }
     revenueError = null;
     revenueLoading = true;
-    summary = null;
     summaryError = null;
     summaryLoading = true;
     emit();
@@ -98,6 +101,7 @@ class ManagerDashboardController extends ChangeNotifier {
       if (active && version == current) revenue = data;
     } on ApiException catch (e) {
       if (active && version == current) {
+        revenue = null;
         revenueError = e.message;
         accessFailure(e);
         emit();
@@ -118,6 +122,7 @@ class ManagerDashboardController extends ChangeNotifier {
       if (active && version == current) summary = data;
     } on ApiException catch (e) {
       if (active && version == current) {
+        summary = null;
         summaryError = e.message;
         accessFailure(e);
         emit();
