@@ -12,6 +12,7 @@ import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/catalog.dart';
 import '../../models/checkout.dart';
+import '../../shared/payment_qr_card.dart';
 import 'customer_checkout_controller.dart';
 
 // ==================== BẢNG MÀU GIAO DIỆN ====================
@@ -92,7 +93,8 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
   // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   late PlacedOrder order;
   Timer? timer;
-  Uri? payment;
+  MobilePaymentInfo? paymentInfo;
+  Uri? get payment => paymentInfo?.uri;
   DateTime? preparedAt;
   bool reading = false, preparing = false, opening = false, foreground = true;
   String? error, linkError;
@@ -115,14 +117,14 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
     if (!order.pendingPayment || preparing || !mounted) return;
     setState(() {
       preparing = true;
-      payment = null;
+      paymentInfo = null;
       preparedAt = null;
     });
     try {
-      final uri = await widget.api.payment(order.id);
+      final value = await widget.api.paymentInfo(order.id);
       if (mounted && order.pendingPayment) {
         setState(() {
-          payment = uri;
+          paymentInfo = value;
           preparedAt = DateTime.now();
           linkError = null;
         });
@@ -131,6 +133,26 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
       if (mounted) setState(() => linkError = checkoutError(failure));
     } finally {
       if (mounted) setState(() => preparing = false);
+    }
+  }
+
+  /// confirmTransfer: Kiểm tra lại trạng thái thanh toán từ máy chủ khi khách bấm xác nhận đã chuyển khoản.
+  Future<void> confirmTransfer() async {
+    await refresh();
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    if (order.paymentStatus == 1) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Đã xác nhận thanh toán thành công!')),
+      );
+    } else if (error == null) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Chưa ghi nhận tiền về từ ngân hàng/SePay. Hệ thống sẽ tự cập nhật khi nhận được chuyển khoản.',
+          ),
+        ),
+      );
     }
   }
 
@@ -145,7 +167,7 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
         order = order.updated(value);
         error = null;
         if (!order.pendingPayment) {
-          payment = null;
+          paymentInfo = null;
           linkError = null;
         }
       });
@@ -434,7 +456,7 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
         ),
         title: Text(order.statusLabel),
       ),
-      bottomNavigationBar: order.pendingPayment
+      bottomNavigationBar: order.pendingPayment && paymentInfo?.qr == null
           ? SafeArea(
               top: false,
               child: Container(
@@ -539,10 +561,28 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
                 onPressed: prepare,
                 child: const Text('Tải lại liên kết thanh toán'),
               ),
+            if (order.pendingPayment && paymentInfo?.qr != null)
+              PaymentQrCard(
+                orderId: order.id,
+                payment: paymentInfo,
+                preparing: preparing,
+                checking: reading,
+                onConfirmTransfer: confirmTransfer,
+                onReload: prepare,
+              ),
             _buildReceiptSection(context, receipt),
             _buildPaymentSection(context),
             _buildProductSection(context),
             _buildTotalsSection(context, receipt),
+            if (order.pendingPayment && paymentInfo?.qr == null)
+              PaymentQrCard(
+                orderId: order.id,
+                payment: paymentInfo,
+                preparing: preparing,
+                checking: reading,
+                onConfirmTransfer: confirmTransfer,
+                onReload: prepare,
+              ),
             TextButton.icon(
               onPressed: reading ? null : refresh,
               icon: const Icon(Icons.refresh),

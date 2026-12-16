@@ -1151,6 +1151,20 @@ class OrderTests(unittest.TestCase):
         self.assertEqual(self.find.return_value.TrangThaiThanhToan, 0)
         self.commit.assert_not_called()
 
+    def test_bank_webhook_credits_production_order_and_counter_auto_complete(self):
+        order = self.order(MoiTruongThanhToan='production')
+        order.KenhDatHang = True
+        order.DuLieuHoanTra = {'counter_request': {'auto_complete': True}}
+        self.find.return_value = order
+        with patch.dict(self.app.config, self.production_config()), \
+                patch('app.repositories.nguoi_dung_repository.lock_by_id') as lock_user, \
+                patch('app.services.counter_order_service.finish_paid') as finish_paid:
+            self.assertEqual(self.webhook().status_code, 200)
+            self.assertEqual((order.TrangThaiThanhToan, order.TrangThaiDonHang), (1, 1))
+            lock_user.assert_called_once_with(12)
+            finish_paid.assert_called_once_with(order)
+            self.commit.assert_called_once()
+
     def test_production_cannot_fallback_to_sandbox_keys(self):
         for change, expected in [
             ({'SEPAY_PRODUCTION_SECRET_KEY': ''}, 'GATEWAY_NOT_CONFIGURED'),

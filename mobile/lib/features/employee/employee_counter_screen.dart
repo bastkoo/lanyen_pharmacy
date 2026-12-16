@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/catalog.dart';
 import '../../models/counter_sale.dart';
+import '../../shared/payment_qr_card.dart';
 import '../auth/auth_controller.dart';
 import '../account/account_widgets.dart';
 import 'employee_counter_controller.dart';
@@ -140,11 +141,8 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
     if (state == AppLifecycleState.resumed) syncPayment();
   }
 
-  /// openQr: Mở liên kết QR theo cách điều hướng hiện có của nền tảng.
-  Future<void> openQr() async {
-    await controller.preparePayment();
-    final uri = controller.payment;
-    if (!mounted || uri == null) return;
+  /// launchPaymentUri: Mở liên kết thanh toán dự phòng khi máy chủ chưa trả ảnh QR trực tiếp.
+  Future<void> launchPaymentUri(Uri uri) async {
     try {
       final opened =
           await (widget.openPayment?.call(uri) ??
@@ -168,6 +166,34 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
           ),
         );
       }
+    }
+  }
+
+  /// openQr: Chuẩn bị QR thanh toán trong ứng dụng hoặc mở liên kết dự phòng nếu chưa có QR.
+  Future<void> openQr() async {
+    await controller.preparePayment();
+    final uri = controller.payment;
+    if (!mounted || uri == null || controller.paymentInfo?.qr != null) return;
+    await launchPaymentUri(uri);
+  }
+
+  /// confirmCounterTransfer: Kiểm tra lại trạng thái thanh toán thật từ Backend cho đơn tại quầy.
+  Future<void> confirmCounterTransfer() async {
+    await controller.readOrder();
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    if (controller.order?.paymentStatus == 1) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Đã xác nhận thanh toán thành công!')),
+      );
+    } else if (controller.error == null) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Chưa ghi nhận tiền về từ ngân hàng/SePay. Vui lòng kiểm tra lại sau.',
+          ),
+        ),
+      );
     }
   }
 
@@ -1091,22 +1117,14 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
       if (order.status == 0 &&
           order.paymentStatus == 0 &&
           order.paymentMethod == 1) ...[
-        const _Info(
-          'Chờ chuyển khoản',
-          'Đơn chưa được xác nhận thanh toán. Có thể tiếp tục thanh toán hoặc hủy đơn khi khách không mua.',
-        ),
-        const SizedBox(height: 16),
-        FilledButton.icon(
-          style: const ButtonStyle(
-            shape: WidgetStatePropertyAll(
-              RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(Radius.circular(24)),
-              ),
-            ),
-          ),
-          onPressed: blocked ? null : openQr,
-          icon: const Icon(Icons.open_in_new),
-          label: const Text('Tiếp tục thanh toán'),
+        PaymentQrCard(
+          orderId: order.id ?? '',
+          payment: state.paymentInfo,
+          preparing: state.busy && state.paymentInfo == null,
+          checking: state.busy,
+          onConfirmTransfer: confirmCounterTransfer,
+          onReload: blocked ? null : () => controller.preparePayment(),
+          onOpenFallback: blocked ? null : launchPaymentUri,
         ),
       ],
       if (order.status == 1 && order.paymentStatus == 1)

@@ -219,5 +219,9 @@ def counter_payment(order_id):
     order = don_hang_repository.find(order_id)
     if not order.KenhDatHang:
         raise AuthError('ORDER_NOT_FOUND', 404)
-    return jsonify(code='PAYMENT_LINK_CREATED', path='mobile/checkout/payment',
-        ticket=mobile_checkout_service.payment_ticket(order.MaNguoiMua, order_id))
+    payload = {'code': 'PAYMENT_LINK_CREATED', 'path': 'mobile/checkout/payment',
+               'ticket': mobile_checkout_service.payment_ticket(order.MaNguoiMua, order_id)}
+    qr = mobile_checkout_service.payment_qr(order_id)
+    if qr is not None:
+        payload['qr'] = qr
+    return jsonify(payload)

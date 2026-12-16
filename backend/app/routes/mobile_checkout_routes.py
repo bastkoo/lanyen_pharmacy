@@ -186,7 +186,11 @@ def reorder_checkout(order_id):
 def payment(order_id):
     """Chuẩn bị dữ liệu thanh toán cho đơn được phép thao tác."""
     body(Schema)
-    return jsonify(code='PAYMENT_LINK_CREATED', ticket=checkout.payment_ticket(g.mobile_checkout_user.MaNguoiDung, order_id), path='mobile/checkout/payment')
+    payload = {'code': 'PAYMENT_LINK_CREATED', 'ticket': checkout.payment_ticket(g.mobile_checkout_user.MaNguoiDung, order_id), 'path': 'mobile/checkout/payment'}
+    qr = checkout.payment_qr(order_id)
+    if qr is not None:
+        payload['qr'] = qr
+    return jsonify(payload)
 
 
 def page(content, script=''):

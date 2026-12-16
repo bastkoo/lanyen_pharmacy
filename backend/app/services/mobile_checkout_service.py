@@ -1,6 +1,7 @@
 """Checkout JWT dùng lại định giá/đặt hàng/SePay của Website, không đổi schema."""
 import hashlib
 import json
+from urllib.parse import urlencode
 
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 from flask import current_app
@@ -84,6 +85,31 @@ def payment_ticket(user_id, order_id):
     """Tạo ticket ngắn hạn để mở thanh toán mà không đưa JWT vào URL."""
     sepay_gateway_service.initialize(user_id, order_id, mobile=True)
     return signer().dumps({'owner': user_id, 'order': order_id})
+
+
+def payment_qr(order_id):
+    """Tạo thông tin VietQR hiển thị trong ứng dụng Mobile khi đã cấu hình tài khoản nhận."""
+    bank = current_app.config.get('SEPAY_BANK', '')
+    account = current_app.config.get('SEPAY_ACCOUNT_NUMBER', '')
+    if not bank or not account:
+        return None
+    order = orders.find(order_id)
+    if order is None:
+        return None
+    content = f'LYDH{order.MaDonHang}'
+    return {
+        'qr_url': 'https://qr.sepay.vn/img?' + urlencode({
+            'acc': account,
+            'bank': bank,
+            'amount': str(order.TongThanhToan),
+            'des': content,
+        }),
+        'bank': bank,
+        'account': account,
+        'holder': current_app.config.get('SEPAY_ACCOUNT_NAME', ''),
+        'amount': str(order.TongThanhToan),
+        'content': content,
+    }
 
 
 def payment_form(ticket):

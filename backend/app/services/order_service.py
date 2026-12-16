@@ -466,11 +466,29 @@ def webhook(authorization, data):
             raise ValueError()
     except (InvalidOperation, ValueError):
         raise AuthError('INVALID_REQUEST', 400) from None
-    order = orders.find(int(matches[0]), lock=True)
-    if (order is None or order.MoiTruongThanhToan is not None or order.PhuongThucThanhToan != 1 or order.TrangThaiThanhToan != 0
+    order_id = int(matches[0])
+    initial = orders.find(order_id)
+    snapshot = getattr(initial, 'DuLieuHoanTra', None)
+    auto_complete = (getattr(initial, 'KenhDatHang', False) and isinstance(snapshot, dict)
+                     and isinstance(snapshot.get('counter_request'), dict)
+                     and snapshot['counter_request'].get('auto_complete') is True)
+    if auto_complete:
+        from app.repositories import nguoi_dung_repository
+        nguoi_dung_repository.lock_by_id(initial.MaNguoiMua)
+    order = orders.find(order_id, lock=True)
+    production_ready = (current_app.config.get('SEPAY_ENV') == 'production'
+                        and current_app.config.get('SEPAY_PRODUCTION_ENABLED', False))
+    allowed_env = order is not None and (
+        order.MoiTruongThanhToan is None
+        or (order.MoiTruongThanhToan == 'production' and production_ready)
+    )
+    if (not allowed_env or order.PhuongThucThanhToan != 1 or order.TrangThaiThanhToan != 0
             or order.TrangThaiDonHang != 0 or amount < order.TongThanhToan):
         return
     # Row lock + payment flag make SePay retries idempotent without schema changes.
     order.TrangThaiThanhToan = 1
     order.TrangThaiDonHang = 1
+    if auto_complete:
+        from app.services.counter_order_service import finish_paid
+        finish_paid(order)
     db.session.commit()
