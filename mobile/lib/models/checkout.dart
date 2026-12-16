@@ -173,6 +173,35 @@ class OrderPage {
   final int processing, total;
 }
 
+/// Model PaymentQrInfo chứa thông tin VietQR hiển thị trong ứng dụng Mobile.
+class PaymentQrInfo {
+  /// Đọc thông tin QR chuyển khoản từ phản hồi máy chủ.
+  PaymentQrInfo.fromJson(Map<String, dynamic> data)
+    : qrUrl = catalogText(data['qr_url']),
+      bank = catalogText(data['bank']),
+      account = catalogText(data['account']),
+      holder = data['holder'] is String ? data['holder'] as String : '',
+      amount = _money(data['amount']),
+      content = catalogText(data['content']) {
+    final parsed = Uri.tryParse(qrUrl);
+    if (parsed == null || parsed.scheme != 'https' || parsed.host.isEmpty) {
+      throw const FormatException();
+    }
+  }
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
+  final String qrUrl, bank, account, holder, content;
+  final BigInt amount;
+}
+
+/// Model MobilePaymentInfo gộp liên kết thanh toán SePay và thông tin QR (nếu có).
+class MobilePaymentInfo {
+  /// Khởi tạo MobilePaymentInfo với liên kết cổng và dữ liệu QR tùy chọn.
+  const MobilePaymentInfo({required this.uri, this.qr});
+  // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
+  final Uri uri;
+  final PaymentQrInfo? qr;
+}
+
 /// Model ReorderSelection dùng cho model địa chỉ, báo giá, đơn hàng và lựa chọn mua lại.
 class ReorderSelection {
   /// Khởi tạo ReorderSelection với các dữ liệu và phụ thuộc được truyền vào.

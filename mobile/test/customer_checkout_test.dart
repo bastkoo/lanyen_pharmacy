@@ -18,6 +18,7 @@ import 'package:lan_yen_pharmacy/features/customer/customer_checkout_controller.
 import 'package:lan_yen_pharmacy/features/customer/customer_checkout_screen.dart';
 import 'package:lan_yen_pharmacy/features/customer/customer_order_screen.dart';
 import 'package:lan_yen_pharmacy/models/checkout.dart';
+import 'package:lan_yen_pharmacy/shared/payment_qr_card.dart';
 
 import 'auth_test_support.dart';
 
@@ -737,4 +738,64 @@ void main() {
     await capture('checkout-summary');
     await tester.pumpWidget(const SizedBox());
   });
+  testWidgets(
+    'Hiển thị mã QR ngay trong ứng dụng, nút tải xuống và xác nhận chuyển khoản',
+    (tester) async {
+      final transport = CheckoutStub()
+        ..order['PhuongThucThanhToan'] = 1
+        ..order['TrangThaiThanhToan'] = 0;
+      final auth = testController(transport);
+      addTearDown(auth.dispose);
+      await loginFixture(auth);
+      final qr = {
+        'qr_url': 'https://qr.sepay.vn/img?acc=0123456789&bank=MBBank&amount=50000&des=LYDH45',
+        'bank': 'MBBank',
+        'account': '0123456789',
+        'holder': 'LAN YEN PHARMACY',
+        'amount': '50000',
+        'content': 'LYDH45',
+      };
+      final paymentInfo = MobilePaymentInfo(
+        uri: Uri.parse(
+          'https://lanyenpharmacy-api.onrender.com/api/mobile/checkout/payment#ticket',
+        ),
+        qr: PaymentQrInfo.fromJson(qr),
+      );
+      var confirmed = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: PaymentQrCard(
+                orderId: '45',
+                payment: paymentInfo,
+                preparing: false,
+                checking: false,
+                onConfirmTransfer: () async {
+                  confirmed = true;
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byKey(const ValueKey('payment-qr-image')), findsOneWidget);
+      expect(find.byKey(const ValueKey('order-download-qr')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('order-confirm-transfer')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('order-open-payment')), findsNothing);
+      expect(find.text('MBBank'), findsOneWidget);
+      expect(find.text('LYDH45'), findsOneWidget);
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('order-confirm-transfer')),
+      );
+      await tester.tap(find.byKey(const ValueKey('order-confirm-transfer')));
+      await tester.pump();
+      expect(confirmed, true);
+    },
+  );
 }

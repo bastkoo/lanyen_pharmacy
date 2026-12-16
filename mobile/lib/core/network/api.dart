@@ -331,19 +331,29 @@ class EmployeeOrdersApi {
     ),
   );
 
-  /// counterPayment: Lấy ticket và tạo URL cầu nối thanh toán; không tự xác nhận đã trả tiền.
+  /// counterPaymentInfo: Lấy ticket, URL cầu nối và dữ liệu QR (nếu có) cho đơn tại quầy.
   /// API: POST /api/mobile/employee/counter/{id}/payment.
-  Future<Uri> counterPayment(
+  Future<MobilePaymentInfo> counterPaymentInfo(
     String id,
   ) => _counter('/$id/payment', 'PAYMENT_LINK_CREATED', (data) {
     if (data['path'] != 'mobile/checkout/payment' ||
         data['ticket'] is! String) {
       throw const FormatException();
     }
-    return Uri.parse(
+    final uri = Uri.parse(
       '${auth.client.baseUrl.replaceFirst(RegExp(r'/$'), '')}/mobile/checkout/payment',
-    ).replace(fragment: data['ticket']);
+    ).replace(fragment: data['ticket'] as String);
+    final rawQr = data['qr'];
+    return MobilePaymentInfo(
+      uri: uri,
+      qr: rawQr is Map<String, dynamic> ? PaymentQrInfo.fromJson(rawQr) : null,
+    );
   }, body: {});
+
+  /// counterPayment: Lấy ticket và tạo URL cầu nối thanh toán; không tự xác nhận đã trả tiền.
+  /// API: POST /api/mobile/employee/counter/{id}/payment.
+  Future<Uri> counterPayment(String id) async =>
+      (await counterPaymentInfo(id)).uri;
 
   /// returnDetail: Đọc món có thể trả, tiền hoàn và lịch sử.
   /// API: GET /api/mobile/employee/orders/{id}/returns.
@@ -1461,9 +1471,9 @@ class CheckoutApi {
     }
   }
 
-  /// payment: Lấy ticket cho URL /api/mobile/checkout/payment; trạng thái thanh toán vẫn do Backend quyết định.
+  /// paymentInfo: Lấy ticket, URL cầu nối và thông tin QR (nếu có); trạng thái thanh toán vẫn do Backend quyết định.
   /// API: POST /api/mobile/checkout/orders/{id}/payment.
-  Future<Uri> payment(String id) async {
+  Future<MobilePaymentInfo> paymentInfo(String id) async {
     final data = await _authorized(
       () => auth.client.post(
         'mobile/checkout/orders/$id/payment',
@@ -1476,10 +1486,19 @@ class CheckoutApi {
         data['ticket'] is! String) {
       throw const ApiException(ApiFailure.response);
     }
-    return Uri.parse(
+    final uri = Uri.parse(
       '${auth.client.baseUrl.replaceFirst(RegExp(r'/$'), '')}/mobile/checkout/payment',
     ).replace(fragment: data['ticket'] as String);
+    final rawQr = data['qr'];
+    return MobilePaymentInfo(
+      uri: uri,
+      qr: rawQr is Map<String, dynamic> ? PaymentQrInfo.fromJson(rawQr) : null,
+    );
   }
+
+  /// payment: Lấy ticket cho URL /api/mobile/checkout/payment; trạng thái thanh toán vẫn do Backend quyết định.
+  /// API: POST /api/mobile/checkout/orders/{id}/payment.
+  Future<Uri> payment(String id) async => (await paymentInfo(id)).uri;
 }
 
 // Chỉ retry khi Backend từ chối token trước xử lý; không retry lỗi mạng khi thêm giỏ.

@@ -8,6 +8,7 @@ import '../../core/network/api.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/catalog.dart';
 import '../../models/checkout.dart';
+import '../../shared/payment_qr_card.dart';
 import 'customer_orders_controller.dart';
 
 // ==================== BẢNG MÀU GIAO DIỆN ====================
@@ -601,14 +602,65 @@ class _OrderPayButton extends StatefulWidget {
 /// Trạng thái và vòng đời của widget OrderPayButton.
 class _OrderPayButtonState extends State<_OrderPayButton> {
   // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
-  late Future<Uri> request;
+  late Future<MobilePaymentInfo> request;
   DateTime prepared = DateTime.now();
   // ==================== VÒNG ĐỜI ====================
   /// initState: Khởi tạo state, controller hoặc listener khi widget được gắn lần đầu.
   @override
   void initState() {
     super.initState();
-    request = widget.api.payment(widget.orderId);
+    request = widget.api.paymentInfo(widget.orderId);
+  }
+
+  /// showQrSheet: Hiển thị mã QR thanh toán ngay trong ứng dụng khi có dữ liệu VietQR.
+  Future<void> showQrSheet(MobilePaymentInfo info) async {
+    var checking = false;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => SingleChildScrollView(
+          padding: const EdgeInsets.only(top: 16, bottom: 24),
+          child: PaymentQrCard(
+            orderId: widget.orderId,
+            payment: info,
+            preparing: false,
+            checking: checking,
+            onConfirmTransfer: () async {
+              setSheetState(() => checking = true);
+              try {
+                final detail = await widget.api.orderDetail(widget.orderId);
+                if (!sheetContext.mounted) return;
+                final messenger = ScaffoldMessenger.of(sheetContext);
+                if (detail.paymentStatus == 1) {
+                  Navigator.pop(sheetContext);
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Đã xác nhận thanh toán thành công!'),
+                      ),
+                    );
+                  }
+                } else {
+                  messenger.showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Chưa ghi nhận tiền về từ ngân hàng/SePay. Vui lòng thử lại sau.',
+                      ),
+                    ),
+                  );
+                }
+              } finally {
+                if (sheetContext.mounted) {
+                  setSheetState(() => checking = false);
+                }
+              }
+            },
+          ),
+        ),
+      ),
+    );
   }
 
   /// open: Mở trang, sheet hoặc liên kết của đối tượng được chọn.
@@ -642,7 +694,7 @@ class _OrderPayButtonState extends State<_OrderPayButton> {
   // ==================== GIAO DIỆN ====================
   /// build: Dựng giao diện Danh sách đơn hàng, lọc trạng thái, thanh toán và mua lại.
   @override
-  Widget build(BuildContext context) => FutureBuilder<Uri>(
+  Widget build(BuildContext context) => FutureBuilder<MobilePaymentInfo>(
     future: request,
     builder: (context, snapshot) {
       if (snapshot.hasError ||
@@ -650,7 +702,7 @@ class _OrderPayButtonState extends State<_OrderPayButton> {
         return TextButton(
           onPressed: () => setState(() {
             prepared = DateTime.now();
-            request = widget.api.payment(widget.orderId);
+            request = widget.api.paymentInfo(widget.orderId);
           }),
           child: const Text('Tải lại liên kết thanh toán'),
         );
@@ -663,14 +715,18 @@ class _OrderPayButtonState extends State<_OrderPayButton> {
         icon: const Icon(Icons.qr_code_scanner_outlined),
         label: Text(snapshot.hasData ? 'Thanh toán' : 'Đang chuẩn bị…'),
       );
+      final info = snapshot.data;
+      if (info?.qr != null) {
+        return button(() => showQrSheet(info!));
+      }
       if (kIsWeb && widget.openPayment == null) {
         return Link(
-          uri: snapshot.data,
+          uri: info?.uri,
           target: LinkTarget.blank,
           builder: (_, follow) => button(follow),
         );
       }
-      return button(snapshot.data == null ? null : () => open(snapshot.data!));
+      return button(info == null ? null : () => open(info.uri));
     },
   );
 }

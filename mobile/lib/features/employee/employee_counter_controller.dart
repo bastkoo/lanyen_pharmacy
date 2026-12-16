@@ -8,6 +8,7 @@ import '../../core/network/api.dart';
 import '../../core/network/api_exception.dart';
 import '../../models/counter_sale.dart';
 import '../../models/catalog.dart';
+import '../../models/checkout.dart';
 import '../../models/employee_order.dart';
 import '../auth/auth_controller.dart';
 
@@ -35,7 +36,8 @@ class EmployeeCounterController extends ChangeNotifier {
   final List<int> stepHistory = [];
   String search = '', name = '';
   String? error;
-  Uri? payment;
+  MobilePaymentInfo? paymentInfo;
+  Uri? get payment => paymentInfo?.uri;
   Map<String, dynamic>? submitted;
 
   /// active: Kiểm tra đối tượng còn hoạt động và thuộc đúng phiên, tài khoản hiện tại.
@@ -64,7 +66,7 @@ class EmployeeCounterController extends ChangeNotifier {
     pending = [];
     cart.clear();
     submitted = null;
-    payment = null;
+    paymentInfo = null;
     busy = false;
     emit();
   }
@@ -231,7 +233,7 @@ class EmployeeCounterController extends ChangeNotifier {
     final result = await api.counterCreate(submitted!);
     if (active) {
       order = result;
-      payment = null;
+      paymentInfo = null;
     }
   });
 
@@ -240,7 +242,7 @@ class EmployeeCounterController extends ChangeNotifier {
     final result = await api.counterRead(order!.id!);
     if (active) {
       order = result;
-      payment = null;
+      paymentInfo = null;
       verifyRequired = false;
     }
   });
@@ -250,7 +252,7 @@ class EmployeeCounterController extends ChangeNotifier {
     if (order?.canCancel != true || verifyRequired) return;
     // Chỉ mở thao tác khác sau khi đọc lại kết quả hủy từ máy chủ.
     verifyRequired = true;
-    payment = null;
+    paymentInfo = null;
     await api.cancel(order!);
     final result = await api.counterRead(order!.id!);
     if (active) {
@@ -259,11 +261,11 @@ class EmployeeCounterController extends ChangeNotifier {
     }
   });
 
-  /// preparePayment: Lấy liên kết thanh toán QR cho đơn tại quầy.
+  /// preparePayment: Lấy liên kết và dữ liệu QR thanh toán cho đơn tại quầy.
   Future<void> preparePayment() => run(() async {
     if (verifyRequired) return;
-    final result = await api.counterPayment(order!.id!);
-    if (active) payment = result;
+    final result = await api.counterPaymentInfo(order!.id!);
+    if (active) paymentInfo = result;
   });
 
   /// complete: Yêu cầu hoàn tất đơn tại quầy đủ điều kiện thanh toán.
@@ -272,7 +274,7 @@ class EmployeeCounterController extends ChangeNotifier {
     final result = await api.counterComplete(order!.id!);
     if (active) {
       order = result;
-      payment = null;
+      paymentInfo = null;
     }
   });
 
@@ -287,7 +289,7 @@ class EmployeeCounterController extends ChangeNotifier {
     final result = await api.counterRead(value.id!);
     if (active) {
       order = result;
-      payment = null;
+      paymentInfo = null;
     }
   });
 
@@ -297,7 +299,7 @@ class EmployeeCounterController extends ChangeNotifier {
     customer = null;
     order = null;
     submitted = null;
-    payment = null;
+    paymentInfo = null;
     quote = null;
     cart.clear();
     step = 0;
