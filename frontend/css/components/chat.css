@@ -1,9 +1,19 @@
-.customer-chat-button { --chat-button-background: color-mix(in srgb, var(--info-color) 55%, var(--text-color)); position: fixed; z-index: 40; right: 24px; bottom: 24px; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 18px 8px 8px; border: 1px solid var(--chat-button-background); border-radius: var(--radius-lg); background: var(--chat-button-background); color: var(--white-color); box-shadow: var(--shadow-sm); font-weight: 500; }
+.customer-chat-button { --chat-button-background: color-mix(in srgb, var(--info-color) 55%, var(--text-color)); position: fixed; z-index: 40; right: 24px; bottom: 24px; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 1px solid var(--chat-button-background); border-radius: 50%; background: var(--chat-button-background); color: var(--white-color); box-shadow: var(--shadow-md, 0 8px 20px rgba(0, 0, 0, .18)); transition: transform .2s ease, box-shadow .2s ease; }
+.customer-chat-button:hover { transform: translateY(-2px); }
+.customer-chat-button::before, .customer-chat-button::after { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--chat-button-background) 65%, transparent); pointer-events: none; animation: customer-chat-ripple 2.8s cubic-bezier(.22, .61, .36, 1) infinite; }
+.customer-chat-button::after { animation-delay: 1.4s; }
 .customer-chat-button[hidden], .customer-chat [hidden], .employee-chat-main [hidden], .employee-chat-queue [hidden] { display: none !important; }
-.customer-chat-button > svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.customer-chat-icons { position: relative; display: grid; place-items: center; width: 28px; height: 28px; }
+.customer-chat-icon { position: absolute; inset: 0; width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: opacity .45s cubic-bezier(.22, 1, .36, 1), transform .45s cubic-bezier(.22, 1, .36, 1); }
+.customer-chat-icon--chat { opacity: 1; transform: scale(1) rotate(0deg); }
+.customer-chat-icon--ai { opacity: 0; transform: scale(.7) rotate(14deg); }
+.customer-chat-button[data-icon="ai"] .customer-chat-icon--chat { opacity: 0; transform: scale(.7) rotate(-14deg); }
+.customer-chat-button[data-icon="ai"] .customer-chat-icon--ai { opacity: 1; transform: scale(1) rotate(0deg); }
+@keyframes customer-chat-ripple { 0% { transform: scale(1); opacity: .75; } 100% { transform: scale(1.65); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .customer-chat-button::before, .customer-chat-button::after { animation: none; opacity: 0; } .customer-chat-button, .customer-chat-icon { transition: none; } }
 .chat-avatar { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--primary-light); color: var(--primary-dark); }
 .chat-avatar svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.chat-unread { position: absolute; right: -6px; top: -8px; min-width: 24px; padding: 3px 6px; border-radius: 12px; background: var(--danger-color); color: var(--white-color); font-size: 12px; }
+.chat-unread { position: absolute; right: -2px; top: -4px; min-width: 22px; padding: 2px 6px; border-radius: 12px; background: var(--danger-color); color: var(--white-color); font-size: 12px; line-height: 1.3; }
 .customer-chat { position: fixed; z-index: 41; bottom: 24px; right: 24px; width: min(420px, calc(100vw - 48px)); height: min(700px, calc(100dvh - 48px)); display: flex; flex-direction: column; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--surface-color); color: var(--text-color); box-shadow: var(--shadow-lg); overflow: hidden; font-size: 14px; }
 .customer-chat[hidden] { display: none; }
 .chat-modes { display: flex; flex: none; gap: 4px; padding: 6px 12px; border-bottom: 1px solid var(--border-color); }

@@ -103,10 +103,22 @@ class PromotionProduct {
         : 'Còn $count sản phẩm hết hạn sau ${promotionCountLabel(days)} ngày';
   }
 
-  /// discountLabel: Định dạng mức giảm trực tiếp hoặc phần trăm.
+  /// discountLabel: Định dạng mức giảm trực tiếp (làm tròn không có phần thập phân) hoặc phần trăm.
   String get discountLabel => percent == true
       ? 'Giảm ${discount?.replaceFirst(RegExp(r'\.00$'), '')}%'
-      : 'Giảm ${discount?.replaceAll('.', ',')}đ';
+      : 'Giảm ${_roundMoneyLabel(discount)}đ';
+}
+
+/// _roundMoneyLabel: Làm tròn số tiền giảm trực tiếp theo chuỗi thập phân và phân cách hàng nghìn.
+String _roundMoneyLabel(String? raw) {
+  final text = (raw ?? '').trim();
+  if (text.isEmpty) return '0';
+  final parts = text.split('.');
+  final whole = int.tryParse(parts.first);
+  if (whole == null) return text;
+  final fraction = parts.length > 1 ? parts[1] : '';
+  final roundUp = fraction.isNotEmpty && fraction.codeUnitAt(0) >= 53;
+  return promotionCountLabel(whole + (roundUp ? 1 : 0));
 }
 
 /// Model PromotionPage dùng cho model chương trình và thuốc khuyến mãi dành cho quản lý.

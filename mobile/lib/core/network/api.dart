@@ -155,6 +155,15 @@ class ManagerApi {
     }
   }
 
+  /// deletePromotionProduct: Xóa thuốc khỏi chương trình khuyến mãi.
+  /// API: POST /api/mobile/manager/promotions/{promotionId}/items/{productId}/delete.
+  Future<void> deletePromotionProduct(int promotionId, int productId) =>
+      _promotionWrite(
+        'promotions/$promotionId/items/$productId/delete',
+        'PROMOTION_ITEM_DELETED',
+        const {},
+      );
+
   /// summary: Đọc chỉ số tổng quan theo kỳ.
   /// API: GET /api/mobile/manager/dashboard/summary?days={days}.
   Future<ManagerSummary> summary(int days) => _get(

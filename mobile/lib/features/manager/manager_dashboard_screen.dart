@@ -34,7 +34,7 @@ class ManagerDashboardColors {
   // Nhãn bộ lọc đang chọn.
   static const filterText = AppColors.primaryDark;
   // Biểu tượng và số cảnh báo kho.
-  static const warning = Color.fromARGB(255, 195, 19, 19);
+  static const warning = AppColors.warning;
   // Nền biểu tượng cảnh báo kho.
   static const warningBackground = AppColors.warningBackground;
   // Thông báo lỗi.
@@ -137,7 +137,6 @@ class ManagerDashboardScreen extends StatelessWidget {
               children: [
                 const _Heading('Doanh thu', small: true),
                 const SizedBox(height: 16),
-                const SizedBox(height: 20),
                 if (controller.revenueLoading)
                   const _Loading('Đang tải doanh thu…'),
                 if (controller.revenueError != null)
@@ -360,6 +359,7 @@ class _MetricCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final number = Text(
       value,
+      textAlign: compact ? TextAlign.end : TextAlign.start,
       style: TextStyle(
         fontSize: 28,
         fontWeight: FontWeight.w600,
@@ -686,11 +686,13 @@ class _ManagerInventoryScreenState extends State<ManagerInventoryScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: _padding(context),
           children: [
-            _Heading(
-              '$total ${widget.expiring ? 'lô' : 'thuốc'} cần theo dõi',
-              small: true,
-            ),
-            const SizedBox(height: 8),
+            if (!loading || items.isNotEmpty) ...[
+              _Heading(
+                '$total ${widget.expiring ? 'lô' : 'thuốc'} cần theo dõi',
+                small: true,
+              ),
+              const SizedBox(height: 8),
+            ],
             _Caption(
               widget.expiring
                   ? 'Các lô còn tồn, hết hạn trong 30 ngày, gồm hôm nay.'
