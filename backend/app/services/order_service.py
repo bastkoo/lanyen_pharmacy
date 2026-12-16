@@ -452,7 +452,9 @@ def webhook(authorization, data):
         raise AuthError('INVALID_WEBHOOK_KEY', 401)
     if not isinstance(data, dict):
         raise AuthError('INVALID_REQUEST', 400)
-    if data.get('transferType') != 'in' or data.get('accountNumber') != config['SEPAY_ACCOUNT_NUMBER']:
+    target_account = config['SEPAY_ACCOUNT_NUMBER']
+    if (data.get('transferType') != 'in'
+            or target_account not in (data.get('accountNumber'), data.get('subAccount'))):
         return
     # Reject ambiguous contents; never credit two orders from one transfer.
     matches = re.findall(r'(?<![A-Z0-9])LYDH([1-9][0-9]{0,18})(?![A-Z0-9])', str(data.get('content', '')).upper())

@@ -1165,6 +1165,14 @@ class OrderTests(unittest.TestCase):
             finish_paid.assert_called_once_with(order)
             self.commit.assert_called_once()
 
+    def test_bank_webhook_credits_production_order_via_va_subaccount(self):
+        order = self.order(MoiTruongThanhToan='production')
+        self.find.return_value = order
+        with patch.dict(self.app.config, self.production_config()):
+            self.assertEqual(self.webhook(accountNumber='8813122109', subAccount='123456').status_code, 200)
+            self.assertEqual((order.TrangThaiThanhToan, order.TrangThaiDonHang), (1, 1))
+            self.commit.assert_called_once()
+
     def test_production_cannot_fallback_to_sandbox_keys(self):
         for change, expected in [
             ({'SEPAY_PRODUCTION_SECRET_KEY': ''}, 'GATEWAY_NOT_CONFIGURED'),
