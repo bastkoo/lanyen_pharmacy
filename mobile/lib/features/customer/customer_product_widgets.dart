@@ -360,10 +360,10 @@ class CustomerPurchaseControlsState extends State<CustomerPurchaseControls> {
     final exhausted = product.hasOffer && (price?.quota ?? 0) <= 0;
     final label = product.upcomingOffer
         ? 'Sắp diễn ra'
-        : product.consultation
-        ? 'Nhắn tin'
         : !available
         ? 'Hết hàng'
+        : product.consultation
+        ? 'Nhắn tin'
         : exhausted
         ? 'Hết ưu đãi'
         : 'Chọn mua';
@@ -408,61 +408,47 @@ class CustomerPurchaseControlsState extends State<CustomerPurchaseControls> {
                 const SizedBox(height: 6),
               ],
             ],
-            if (widget.showDetails &&
-                !product.upcomingOffer &&
-                product.consultation &&
-                !available)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  'Hết hàng',
-                  style: TextStyle(
-                    color: AppColors.resolve(
-                      context,
-                      CustomerProductColors.productStock,
-                    ),
-                  ),
-                ),
-              ),
             if (widget.showAction)
               FilledButton(
-                style: (product.consultation && !product.upcomingOffer
-                        ? CustomerProductColors.consultStyle(context)
-                        : CustomerProductColors.purchaseStyle(context))
-                    .copyWith(
-                      minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
-                      padding: WidgetStatePropertyAll(
-                        EdgeInsets.symmetric(
-                          horizontal: widget.dense ? 2 : 6,
-                          vertical: 8,
+                style:
+                    (available && product.consultation && !product.upcomingOffer
+                            ? CustomerProductColors.consultStyle(context)
+                            : CustomerProductColors.purchaseStyle(context))
+                        .copyWith(
+                          minimumSize: const WidgetStatePropertyAll(
+                            Size(0, 48),
+                          ),
+                          padding: WidgetStatePropertyAll(
+                            EdgeInsets.symmetric(
+                              horizontal: widget.dense ? 2 : 6,
+                              vertical: 8,
+                            ),
+                          ),
+                          textStyle: WidgetStateProperty.resolveWith(
+                            (states) =>
+                                ((available &&
+                                                    product.consultation &&
+                                                    !product.upcomingOffer
+                                                ? CustomerProductColors.consultStyle(
+                                                    context,
+                                                  )
+                                                : CustomerProductColors.purchaseStyle(
+                                                    context,
+                                                  ))
+                                            .textStyle
+                                            ?.resolve(states) ??
+                                        Theme.of(context).textTheme.labelLarge!)
+                                    .copyWith(
+                                      fontSize: widget.dense ? 11 : 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                          ),
                         ),
-                      ),
-                      textStyle: WidgetStateProperty.resolveWith(
-                        (states) =>
-                            ((product.consultation && !product.upcomingOffer
-                                            ? CustomerProductColors.consultStyle(
-                                                context,
-                                              )
-                                            : CustomerProductColors.purchaseStyle(
-                                                context,
-                                              ))
-                                        .textStyle
-                                        ?.resolve(states) ??
-                                    Theme.of(context).textTheme.labelLarge!)
-                                .copyWith(
-                                  fontSize: widget.dense ? 11 : 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                      ),
-                    ),
-                onPressed: product.upcomingOffer
+                onPressed: product.upcomingOffer || !available
                     ? null
                     : product.consultation
                     ? widget.onConsult
-                    : !available ||
-                          exhausted ||
-                          product.upcomingOffer ||
-                          home.adding
+                    : exhausted || home.adding
                     ? null
                     : () async {
                         await home.addToCart(product, price!);
