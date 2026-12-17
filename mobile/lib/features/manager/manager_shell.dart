@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_roles.dart';
 import '../../core/theme/app_colors.dart';
+import '../../shared/widgets/brand_logo_button.dart';
 import '../auth/auth_controller.dart';
 import '../account/account_screen.dart';
 import 'manager_dashboard_controller.dart';
@@ -94,6 +95,9 @@ class _ManagerShellState extends State<ManagerShell> {
               ? null
               : AppBar(
                   automaticallyImplyLeading: false,
+                  leading: const BrandLogoButton(
+                    logoKey: ValueKey('manager-brand-logo'),
+                  ),
                   title: const Text('Dashboard'),
                   backgroundColor: AppColors.resolveHeader(
                     context,

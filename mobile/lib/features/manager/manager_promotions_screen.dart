@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../shared/widgets/brand_logo_button.dart';
 import '../../models/manager_promotion.dart';
 import '../../models/manager_dashboard.dart';
 import '../auth/auth_controller.dart';
@@ -170,7 +171,8 @@ class _ManagerPromotionsScreenState extends State<ManagerPromotionsScreen> {
         backgroundColor: _c(context, PromotionColors.background),
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          title: const Text('Chương trình khuyến mãi'),
+          leading: const BrandLogoButton(),
+          title: const Text('Khuyến mãi'),
           backgroundColor: AppColors.resolveHeader(
             context,
             PromotionColors.headerBackground,

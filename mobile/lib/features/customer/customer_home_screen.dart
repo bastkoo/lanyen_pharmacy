@@ -1407,10 +1407,11 @@ class _CategoriesSection extends StatelessWidget {
                       MediaQuery.textScalerOf(context).scale(16) > 24
                 ? 1
                 : 2;
-            final items = (home.expandedCategories
-                    ? home.categories
-                    : home.categories.take(6))
-                .toList();
+            final items =
+                (home.expandedCategories
+                        ? home.categories
+                        : home.categories.take(6))
+                    .toList();
             final rows = <Widget>[];
             for (var start = 0; start < items.length; start += columns) {
               final rowItems = items.sublist(
@@ -1629,7 +1630,10 @@ class _PromotionTab extends StatelessWidget {
                   context,
                   HomeColors.activeProgramSelectedBackground,
                 )
-              : AppColors.resolve(context, HomeColors.activeProgramBackground))
+              : AppColors.resolve(
+                  context,
+                  const Color.fromARGB(255, 255, 255, 255),
+                ))
         : (selected
               ? AppColors.resolve(
                   context,

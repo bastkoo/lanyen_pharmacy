@@ -5,6 +5,7 @@ import '../../core/constants/app_roles.dart';
 import '../../core/network/api.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
+import '../../shared/widgets/brand_logo_button.dart';
 import '../account/account_screen.dart';
 import '../auth/auth_controller.dart';
 import 'employee_home_screen.dart';
@@ -270,23 +271,16 @@ class _EmployeeShellState extends State<EmployeeShell> {
         ),
         appBar:
             destination == _EmployeeDestination.account ||
-                destination == _EmployeeDestination.orders ||
                 destination == _EmployeeDestination.createOrder ||
                 destination == _EmployeeDestination.returns
             ? null
             : AppBar(
                 automaticallyImplyLeading: false,
-                leading: destination == null
-                    ? Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 0, 12),
-                        child: Image.asset(
-                          'assets/images/logo.png',
-                          key: const ValueKey('employee-brand-logo'),
-                          fit: BoxFit.contain,
-                          excludeFromSemantics: true,
-                        ),
-                      )
-                    : null,
+                leading: BrandLogoButton(
+                  logoKey: destination == null
+                      ? const ValueKey('employee-brand-logo')
+                      : null,
+                ),
                 title: Text(destination?.label ?? 'Lan Yến Pharmacy'),
                 backgroundColor: AppColors.resolveHeader(
                   context,
@@ -298,7 +292,7 @@ class _EmployeeShellState extends State<EmployeeShell> {
                 ),
               ),
         body: SafeArea(
-          top: destination == _EmployeeDestination.orders,
+          top: false,
           bottom: false,
           child: content,
         ),

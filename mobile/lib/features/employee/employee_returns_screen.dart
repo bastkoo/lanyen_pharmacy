@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../shared/widgets/brand_logo_button.dart';
 import '../../models/catalog.dart';
 import '../../models/checkout.dart';
 import '../../models/employee_order.dart';
@@ -121,7 +122,10 @@ EdgeInsets _pagePadding(BuildContext context) {
 /// Thành phần EmployeeReturnsScreen dùng cho danh sách đơn, chi tiết trả từng món hoặc trả toàn bộ và lịch sử.
 class EmployeeReturnsScreen extends StatefulWidget {
   /// Khởi tạo EmployeeReturnsScreen với các dữ liệu và phụ thuộc được truyền vào.
-  const EmployeeReturnsScreen({super.key, required this.auth});
+  const EmployeeReturnsScreen({
+    super.key,
+    required this.auth,
+  });
   // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController auth;
 
@@ -172,7 +176,8 @@ class _EmployeeReturnsScreenState extends State<EmployeeReturnsScreen> {
       backgroundColor: _color(context, EmployeeReturnsColors.background),
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        titleSpacing: 16,
+        leading: const BrandLogoButton(),
+        titleSpacing: 8,
         toolbarHeight:
             64 +
             (MediaQuery.textScalerOf(context).scale(16) - 16).clamp(0, 32) * 2,
