@@ -143,3 +143,16 @@ class MobileChatTests(unittest.TestCase):
             for fragment in ('DUOC_SI', '"MaNhanVien" = 8', '"DaDoc" IS false', '"NguoiGui"'):
                 self.assertIn(fragment, sql)
             session.commit.assert_not_called()
+
+    def test_customer_send_product_card_with_text(self):
+        response = self.post('/messages', {
+            'request_id': '00000000-0000-4000-8000-000000000002',
+            'kind': 'product',
+            'text': 'Tôi cần tư vấn sản phẩm này',
+            'items': [{'MaThuoc': 7, 'MaDonGia': 3, 'SoLuong': 1}],
+        })
+        self.assertEqual(response.status_code, 200)
+        message = response.json['message']
+        self.assertEqual(message['kind'], 'product')
+        self.assertEqual(message['text'], 'Tôi cần tư vấn sản phẩm này')
+        self.assertEqual(len(message['items']), 1)
