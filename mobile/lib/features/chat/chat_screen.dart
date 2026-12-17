@@ -152,15 +152,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       ],
     });
     if (!mounted || !ok) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && scroll.hasClients) {
-        scroll.animateTo(
-          scroll.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
-        );
-      }
-    });
+    latest();
   }
 
   /// consult: Mở kênh tư vấn phù hợp với yêu cầu hiện tại.
