@@ -52,7 +52,7 @@ class HomeColors {
   static const countdownDigit = AppColors.primaryDark;
 
   // Màu nền của thẻ chương trình đang diễn ra chưa được chọn.
-  static const activeProgramBackground = AppColors.primaryLight;
+  static const activeProgramBackground = Color(0xFFD1FAE5);
 
   // Màu nền của thẻ chương trình đang diễn ra mà bạn đang chọn.
   static const activeProgramSelectedBackground = AppColors.primaryDark;

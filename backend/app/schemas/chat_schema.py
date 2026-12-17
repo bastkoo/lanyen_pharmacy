@@ -31,10 +31,15 @@ class ChatSendSchema(Schema):
     @validates_schema
     def content(self, data, **kwargs):
         """Kiểm tra và chuẩn hóa nội dung tin nhắn."""
-        expected = {'text': {'text'}, 'image': {'url'}, 'product': {'items'}, 'offer': {'items'}}[data['kind']]
-        if set(data) - {'kind', 'request_id'} != expected:
-            raise ValidationError('Invalid message content.')
-        if data['kind'] == 'text' and (not data['text'].strip() or '\0' in data['text']):
+        fields_set = set(data) - {'kind', 'request_id'}
+        if data['kind'] == 'product':
+            if fields_set not in ({'items'}, {'items', 'text'}):
+                raise ValidationError('Invalid message content.')
+        else:
+            expected = {'text': {'text'}, 'image': {'url'}, 'offer': {'items'}}[data['kind']]
+            if fields_set != expected:
+                raise ValidationError('Invalid message content.')
+        if 'text' in data and (not data['text'].strip() or '\0' in data['text']):
             raise ValidationError('Invalid text.')
         if 'items' in data and (len({line['MaDonGia'] for line in data['items']}) != len(data['items'])
                                or (data['kind'] == 'product' and len(data['items']) != 1)):
