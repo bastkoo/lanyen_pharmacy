@@ -1148,20 +1148,22 @@ class _PromotionsSection extends StatelessWidget {
         else ...[
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: home.promotions
-                  .map(
-                    (program) => Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: _PromotionTab(
-                        program: program,
-                        selected: home.selectedPromotion?.id == program.id,
-                        onTap: () => home.selectPromotion(program),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: home.promotions
+                    .map(
+                      (program) => Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: _PromotionTab(
+                          program: program,
+                          selected: home.selectedPromotion?.id == program.id,
+                          onTap: () => home.selectPromotion(program),
+                        ),
                       ),
-                    ),
-                  )
-                  .toList(),
+                    )
+                    .toList(),
+              ),
             ),
           ),
           if (home.selectedPromotion case final program?)
@@ -1405,25 +1407,39 @@ class _CategoriesSection extends StatelessWidget {
                       MediaQuery.textScalerOf(context).scale(16) > 24
                 ? 1
                 : 2;
-            final width = (constraints.maxWidth - (columns - 1) * 12) / columns;
-            final items = home.expandedCategories
-                ? home.categories
-                : home.categories.take(6);
-            return Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: items
-                  .map(
-                    (category) => SizedBox(
-                      width: width,
-                      child: _CategoryTile(
-                        category: category,
-                        onTap: () => onCategory(category),
-                      ),
-                    ),
-                  )
-                  .toList(),
-            );
+            final items = (home.expandedCategories
+                    ? home.categories
+                    : home.categories.take(6))
+                .toList();
+            final rows = <Widget>[];
+            for (var start = 0; start < items.length; start += columns) {
+              final rowItems = items.sublist(
+                start,
+                math.min(start + columns, items.length),
+              );
+              if (rows.isNotEmpty) rows.add(const SizedBox(height: 12));
+              rows.add(
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var i = 0; i < columns; i++) ...[
+                        if (i > 0) const SizedBox(width: 12),
+                        Expanded(
+                          child: i < rowItems.length
+                              ? _CategoryTile(
+                                  category: rowItems[i],
+                                  onTap: () => onCategory(rowItems[i]),
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              );
+            }
+            return Column(children: rows);
           },
         ),
       if (home.categories.length > 6 &&
@@ -1467,6 +1483,7 @@ class _CategoryTile extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
               _categoryIcon(category.name),
@@ -1476,6 +1493,8 @@ class _CategoryTile extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               category.name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: AppColors.resolve(context, HomeColors.categoryText),
@@ -1706,7 +1725,8 @@ class _PromotionTab extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const Spacer(),
+                  const SizedBox(height: 6),
                   Text(
                     program.dates,
                     maxLines: 2,

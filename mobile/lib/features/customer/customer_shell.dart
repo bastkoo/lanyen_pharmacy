@@ -229,9 +229,7 @@ class _CustomerShellState extends State<CustomerShell>
         ChatScreen(
           auth: widget.controller,
           initialAi: channel == SupportChannel.ai,
-          initialText: product == null
-              ? null
-              : 'Tôi cần tư vấn thuốc ${product.displayName}.',
+          initialProduct: product,
           onCartChanged: home.loadCart,
           onProductConsultation: openChatProduct,
           onBuyOffer: (id) async {

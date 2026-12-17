@@ -46,11 +46,20 @@ class CustomerProductColors {
   // Màu đường viền của dãy ô đơn vị tính Vỉ/Hộp/Viên.
   static const unitBorder = AppColors.border;
 
-  // Màu nền của nút Chọn mua/Nhắn tin của sản phẩm.
+  // Màu nền của nút Chọn mua sản phẩm.
   static const purchaseBackground = AppColors.primary;
 
-  // Màu chữ của nút Chọn mua/Nhắn tin của sản phẩm.
+  // Màu chữ của nút Chọn mua sản phẩm.
   static const purchaseText = AppColors.surface;
+
+  // Màu nền của nút Nhắn tin tư vấn sản phẩm.
+  static const consultBackground = Color(0xFFE0F2FE);
+
+  // Màu viền của nút Nhắn tin tư vấn sản phẩm.
+  static const consultBorder = Color(0xFF0EA5E9);
+
+  // Màu chữ của nút Nhắn tin tư vấn sản phẩm.
+  static const consultText = Color(0xFF0F172A);
 
   // Màu đường viền của ô đơn vị tính đang được chọn.
   static const unitSelectedBorder = AppColors.primaryDark;
@@ -193,6 +202,27 @@ class CustomerProductColors {
     overlay: purchaseOverlay,
     shadow: purchaseShadow,
     tint: purchaseSurfaceTint,
+  );
+
+  // Màu hiển thị riêng của nút Nhắn tin tư vấn sản phẩm.
+  /// consultStyle: Tạo kiểu nút nhắn tin màu xanh dương nhạt nổi bật tách biệt với nút chọn mua.
+  static ButtonStyle consultStyle(BuildContext context) => _colors(
+    _effectiveStyle(
+      const FilledButton(
+        onPressed: null,
+        child: SizedBox(),
+      ).defaultStyleOf(context),
+      Theme.of(context).filledButtonTheme.style,
+    ),
+    foreground: consultText,
+    background: consultBackground,
+    disabledText: purchaseDisabledText,
+    disabledBackground: purchaseDisabledBackground,
+    overlay: purchaseOverlay,
+    shadow: purchaseShadow,
+    tint: purchaseSurfaceTint,
+  ).copyWith(
+    side: const WidgetStatePropertyAll(BorderSide(color: consultBorder)),
   );
 }
 
@@ -396,25 +426,35 @@ class CustomerPurchaseControlsState extends State<CustomerPurchaseControls> {
               ),
             if (widget.showAction)
               FilledButton(
-                style: CustomerProductColors.purchaseStyle(context).copyWith(
-                  minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
-                  padding: WidgetStatePropertyAll(
-                    EdgeInsets.symmetric(
-                      horizontal: widget.dense ? 2 : 6,
-                      vertical: 8,
+                style: (product.consultation && !product.upcomingOffer
+                        ? CustomerProductColors.consultStyle(context)
+                        : CustomerProductColors.purchaseStyle(context))
+                    .copyWith(
+                      minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+                      padding: WidgetStatePropertyAll(
+                        EdgeInsets.symmetric(
+                          horizontal: widget.dense ? 2 : 6,
+                          vertical: 8,
+                        ),
+                      ),
+                      textStyle: WidgetStateProperty.resolveWith(
+                        (states) =>
+                            ((product.consultation && !product.upcomingOffer
+                                            ? CustomerProductColors.consultStyle(
+                                                context,
+                                              )
+                                            : CustomerProductColors.purchaseStyle(
+                                                context,
+                                              ))
+                                        .textStyle
+                                        ?.resolve(states) ??
+                                    Theme.of(context).textTheme.labelLarge!)
+                                .copyWith(
+                                  fontSize: widget.dense ? 11 : 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                      ),
                     ),
-                  ),
-                  textStyle: WidgetStateProperty.resolveWith(
-                    (states) =>
-                        (CustomerProductColors.purchaseStyle(context).textStyle
-                                    ?.resolve(states) ??
-                                Theme.of(context).textTheme.labelLarge!)
-                            .copyWith(
-                              fontSize: widget.dense ? 11 : 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                  ),
-                ),
                 onPressed: product.upcomingOffer
                     ? null
                     : product.consultation
