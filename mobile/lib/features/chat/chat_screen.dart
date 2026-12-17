@@ -59,6 +59,7 @@ class ChatScreen extends StatefulWidget {
     this.onBuyOffer,
     this.onCartChanged,
     this.initialText,
+    this.initialProduct,
     this.onProductConsultation,
   });
   // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
@@ -69,6 +70,7 @@ class ChatScreen extends StatefulWidget {
   final Future<void> Function(String)? onBuyOffer;
   final Future<void> Function()? onCartChanged;
   final String? initialText;
+  final CatalogProduct? initialProduct;
   final Future<String?> Function(int)? onProductConsultation;
 
   /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
@@ -83,7 +85,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     widget.auth,
     employee: widget.employee,
     initial: widget.initial,
-    ai: widget.initialText == null && widget.initialAi,
+    ai:
+        widget.initialText == null &&
+        widget.initialProduct == null &&
+        widget.initialAi,
   );
   final draft = TextEditingController();
   final scroll = ScrollController();
@@ -112,9 +117,50 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   /// initialize: Chuẩn bị dữ liệu và liên kết các thành phần khi bắt đầu chức năng.
   Future<void> initialize() async {
     await controller.load();
-    if (mounted && widget.initialText != null && !widget.employee) {
+    if (!mounted || widget.employee) return;
+    if (widget.initialProduct != null) {
+      await consultProduct(widget.initialProduct!);
+    } else if (widget.initialText != null) {
       await consult(widget.initialText!);
     }
+  }
+
+  /// consultProduct: Gửi thẻ sản phẩm cần tư vấn trực tiếp đến kênh dược sĩ.
+  Future<void> consultProduct(CatalogProduct product) async {
+    if (!mounted || !controller.active) return;
+    if (controller.busy || controller.pending != null) {
+      controller.showError(
+        'Hãy hoàn tất yêu cầu đang gửi trước khi gửi câu hỏi tư vấn mới.',
+      );
+      return;
+    }
+    if (controller.ai) {
+      drafts[true] = draft.text;
+      await controller.switchChannel();
+    }
+    if (!mounted || !controller.canSend) return;
+    final unit = product.displayPrice;
+    if (unit == null) {
+      await consult('Tôi cần tư vấn thuốc ${product.displayName}.');
+      return;
+    }
+    final ok = await controller.send({
+      'kind': 'product',
+      'text': 'Tôi cần tư vấn sản phẩm này',
+      'items': [
+        {'MaThuoc': product.id, 'MaDonGia': unit.id, 'SoLuong': 1},
+      ],
+    });
+    if (!mounted || !ok) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && scroll.hasClients) {
+        scroll.animateTo(
+          scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      }
+    });
   }
 
   /// consult: Mở kênh tư vấn phù hợp với yêu cầu hiện tại.
@@ -846,6 +892,8 @@ class _MessageBubble extends StatelessWidget {
                     color: AppColors.resolve(context, ChatColors.text),
                   ),
                 ),
+              if (message.text.isNotEmpty && message.products.isNotEmpty)
+                const SizedBox(height: 8),
               if (message.kind == 'image')
                 InkWell(
                   onTap: () => showDialog<void>(

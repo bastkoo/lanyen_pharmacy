@@ -46,11 +46,20 @@ class CustomerProductColors {
   // Màu đường viền của dãy ô đơn vị tính Vỉ/Hộp/Viên.
   static const unitBorder = AppColors.border;
 
-  // Màu nền của nút Chọn mua/Nhắn tin của sản phẩm.
+  // Màu nền của nút Chọn mua sản phẩm.
   static const purchaseBackground = AppColors.primary;
 
-  // Màu chữ của nút Chọn mua/Nhắn tin của sản phẩm.
+  // Màu chữ của nút Chọn mua sản phẩm.
   static const purchaseText = AppColors.surface;
+
+  // Màu nền của nút Nhắn tin tư vấn sản phẩm.
+  static const consultBackground = Color(0xFFE0F2FE);
+
+  // Màu viền của nút Nhắn tin tư vấn sản phẩm.
+  static const consultBorder = Color(0xFF0EA5E9);
+
+  // Màu chữ của nút Nhắn tin tư vấn sản phẩm.
+  static const consultText = Color(0xFF0F172A);
 
   // Màu đường viền của ô đơn vị tính đang được chọn.
   static const unitSelectedBorder = AppColors.primaryDark;
@@ -194,6 +203,27 @@ class CustomerProductColors {
     shadow: purchaseShadow,
     tint: purchaseSurfaceTint,
   );
+
+  // Màu hiển thị riêng của nút Nhắn tin tư vấn sản phẩm.
+  /// consultStyle: Tạo kiểu nút nhắn tin màu xanh dương nhạt nổi bật tách biệt với nút chọn mua.
+  static ButtonStyle consultStyle(BuildContext context) => _colors(
+    _effectiveStyle(
+      const FilledButton(
+        onPressed: null,
+        child: SizedBox(),
+      ).defaultStyleOf(context),
+      Theme.of(context).filledButtonTheme.style,
+    ),
+    foreground: consultText,
+    background: consultBackground,
+    disabledText: purchaseDisabledText,
+    disabledBackground: purchaseDisabledBackground,
+    overlay: purchaseOverlay,
+    shadow: purchaseShadow,
+    tint: purchaseSurfaceTint,
+  ).copyWith(
+    side: const WidgetStatePropertyAll(BorderSide(color: consultBorder)),
+  );
 }
 
 // Thẻ ảnh, tên, giá và nút thao tác của một sản phẩm.
@@ -330,10 +360,10 @@ class CustomerPurchaseControlsState extends State<CustomerPurchaseControls> {
     final exhausted = product.hasOffer && (price?.quota ?? 0) <= 0;
     final label = product.upcomingOffer
         ? 'Sắp diễn ra'
-        : product.consultation
-        ? 'Nhắn tin'
         : !available
         ? 'Hết hàng'
+        : product.consultation
+        ? 'Nhắn tin'
         : exhausted
         ? 'Hết ưu đãi'
         : 'Chọn mua';
@@ -378,51 +408,47 @@ class CustomerPurchaseControlsState extends State<CustomerPurchaseControls> {
                 const SizedBox(height: 6),
               ],
             ],
-            if (widget.showDetails &&
-                !product.upcomingOffer &&
-                product.consultation &&
-                !available)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  'Hết hàng',
-                  style: TextStyle(
-                    color: AppColors.resolve(
-                      context,
-                      CustomerProductColors.productStock,
-                    ),
-                  ),
-                ),
-              ),
             if (widget.showAction)
               FilledButton(
-                style: CustomerProductColors.purchaseStyle(context).copyWith(
-                  minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
-                  padding: WidgetStatePropertyAll(
-                    EdgeInsets.symmetric(
-                      horizontal: widget.dense ? 2 : 6,
-                      vertical: 8,
-                    ),
-                  ),
-                  textStyle: WidgetStateProperty.resolveWith(
-                    (states) =>
-                        (CustomerProductColors.purchaseStyle(context).textStyle
-                                    ?.resolve(states) ??
-                                Theme.of(context).textTheme.labelLarge!)
-                            .copyWith(
-                              fontSize: widget.dense ? 11 : 13,
-                              fontWeight: FontWeight.w600,
+                style:
+                    (available && product.consultation && !product.upcomingOffer
+                            ? CustomerProductColors.consultStyle(context)
+                            : CustomerProductColors.purchaseStyle(context))
+                        .copyWith(
+                          minimumSize: const WidgetStatePropertyAll(
+                            Size(0, 48),
+                          ),
+                          padding: WidgetStatePropertyAll(
+                            EdgeInsets.symmetric(
+                              horizontal: widget.dense ? 2 : 6,
+                              vertical: 8,
                             ),
-                  ),
-                ),
-                onPressed: product.upcomingOffer
+                          ),
+                          textStyle: WidgetStateProperty.resolveWith(
+                            (states) =>
+                                ((available &&
+                                                    product.consultation &&
+                                                    !product.upcomingOffer
+                                                ? CustomerProductColors.consultStyle(
+                                                    context,
+                                                  )
+                                                : CustomerProductColors.purchaseStyle(
+                                                    context,
+                                                  ))
+                                            .textStyle
+                                            ?.resolve(states) ??
+                                        Theme.of(context).textTheme.labelLarge!)
+                                    .copyWith(
+                                      fontSize: widget.dense ? 11 : 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                          ),
+                        ),
+                onPressed: product.upcomingOffer || !available
                     ? null
                     : product.consultation
                     ? widget.onConsult
-                    : !available ||
-                          exhausted ||
-                          product.upcomingOffer ||
-                          home.adding
+                    : exhausted || home.adding
                     ? null
                     : () async {
                         await home.addToCart(product, price!);
