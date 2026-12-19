@@ -292,7 +292,8 @@ class _EmployeeMessagesScreenState extends State<EmployeeMessagesScreen> {
         key: const ValueKey('employee-messages'),
         children: [
           _buildSearch(context, inbox),
-          if (inbox.loading) const LinearProgressIndicator(minHeight: 2),
+          if (inbox.loading && inbox.threads.isEmpty)
+            const LinearProgressIndicator(minHeight: 2),
           _buildConversationList(context, inbox),
         ],
       );

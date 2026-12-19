@@ -40,9 +40,10 @@ class ChatPickerColors {
 /// Thành phần ChatProductPicker dùng cho tìm thuốc, chọn đơn vị và số lượng gửi trong hội thoại.
 class ChatProductPicker extends StatefulWidget {
   /// Khởi tạo ChatProductPicker với các dữ liệu và phụ thuộc được truyền vào.
-  const ChatProductPicker({super.key, required this.api});
+  const ChatProductPicker({super.key, required this.api, this.initialSearch = ''});
   // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CatalogApi api;
+  final String initialSearch;
 
   /// createState: Tạo đối tượng State để giữ trạng thái và vòng đời của widget.
   @override
@@ -53,6 +54,7 @@ class ChatProductPicker extends StatefulWidget {
 class _ChatProductPickerState extends State<ChatProductPicker> {
   // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final search = TextEditingController();
+  final searchFocus = FocusNode();
   final selected = <int, Map<String, dynamic>>{};
   List<CatalogProduct> items = [];
   int page = 0, pages = 0, version = 0;
@@ -63,6 +65,7 @@ class _ChatProductPickerState extends State<ChatProductPicker> {
   @override
   void initState() {
     super.initState();
+    search.text = widget.initialSearch;
     load();
   }
 
@@ -71,6 +74,7 @@ class _ChatProductPickerState extends State<ChatProductPicker> {
   void dispose() {
     version++;
     search.dispose();
+    searchFocus.dispose();
     super.dispose();
   }
 
@@ -153,7 +157,7 @@ class _ChatProductPickerState extends State<ChatProductPicker> {
             20,
             12,
             20,
-            MediaQuery.viewInsetsOf(context).bottom + 12,
+            12,
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -188,7 +192,9 @@ class _ChatProductPickerState extends State<ChatProductPicker> {
                   ),
                   const SizedBox(height: 8),
                   TextField(
+                    key: const ValueKey('chat-product-search'),
                     controller: search,
+                    focusNode: searchFocus,
                     maxLength: 100,
                     textInputAction: TextInputAction.search,
                     onSubmitted: (_) {
@@ -200,15 +206,13 @@ class _ChatProductPickerState extends State<ChatProductPicker> {
                       counterText: '',
                       suffixIcon: IconButton(
                         tooltip: 'Tìm kiếm',
-                        onPressed: () {
-                          FocusScope.of(context).unfocus();
-                          load();
-                        },
+                        onPressed: load,
                         icon: const Icon(Icons.search),
                       ),
                     ),
                   ),
-                  if (loading) const LinearProgressIndicator(),
+                  if (loading && items.isEmpty)
+                    const LinearProgressIndicator(),
                   if (error != null)
                     Text(
                       error!,
@@ -223,7 +227,8 @@ class _ChatProductPickerState extends State<ChatProductPicker> {
                     _products(false)
                   else
                     Expanded(child: _products(true)),
-                  if (MediaQuery.viewInsetsOf(context).bottom == 0) ...[
+                  if (!scrollable ||
+                      MediaQuery.viewInsetsOf(context).bottom == 0) ...[
                     const SizedBox(height: 12),
                     _SelectedProducts(
                       selected: selected,
@@ -325,7 +330,13 @@ class _PickerProductCard extends StatelessWidget {
     final button = OutlinedButton.icon(
       key: ValueKey('chat-add-product-${product.id}'),
       onPressed: onAdd,
-      icon: const Icon(Icons.add_rounded, size: 18),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(0, 38),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        visualDensity: VisualDensity.compact,
+        textStyle: const TextStyle(fontSize: 13),
+      ),
+      icon: const Icon(Icons.add_rounded, size: 17),
       label: const Text('Thêm'),
     );
     return Container(

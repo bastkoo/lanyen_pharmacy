@@ -73,6 +73,7 @@
 .chat-product-image { width: 48px; height: 56px; font-size: 10px; }
 .chat-product-image img { width: 100%; height: 100%; object-fit: contain; }
 .chat-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.chat-product-reply-actions { justify-content: flex-end; }
 .chat-purchase-actions { justify-content: flex-end; }
 .chat-card-actions .button { min-height: 44px; padding: 8px 12px; font-size: 13px; }
 .chat-help { font-size: 12px; margin-top: 10px; }

@@ -108,6 +108,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     timer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (foreground &&
           (ModalRoute.of(context)?.isCurrent ?? true) &&
+          !picking &&
           !controller.busy) {
         controller.load();
       }
@@ -280,7 +281,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   /// products: Mở danh sách thuốc hoặc dựng vùng chọn thuốc của chức năng.
-  Future<void> products() async {
+  Future<void> products({String initialSearch = ''}) async {
     if (picking ||
         controller.busy ||
         !controller.canSend ||
@@ -292,8 +293,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) =>
-          ChatProductPicker(api: CatalogApi(widget.auth.api.client)),
+      builder: (_) => ChatProductPicker(
+        api: CatalogApi(widget.auth.api.client),
+        initialSearch: initialSearch,
+      ),
     );
     if (!mounted) return;
     setState(() => picking = false);
@@ -540,6 +543,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                               !widget.employee &&
                               message.role == 'DUOC_SI' &&
                               message.kind == 'offer',
+                          canReplyWithProduct: widget.employee &&
+                              controller.assigned &&
+                              message.role == 'KHACH_HANG' &&
+                              message.kind == 'product',
+                          onReplyWithProduct: products,
                           busy:
                               offerBusy != null ||
                               uncertainOffers.contains(message.id),
@@ -816,15 +824,18 @@ class _MessageBubble extends StatelessWidget {
     required this.message,
     required this.own,
     required this.canPurchase,
+    required this.canReplyWithProduct,
     required this.busy,
     this.onProduct,
+    this.onReplyWithProduct,
     required this.onAdd,
     required this.onBuy,
   });
   // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final ChatMessage message;
-  final bool own, canPurchase, busy;
+  final bool own, canPurchase, canReplyWithProduct, busy;
   final Future<void> Function(int)? onProduct;
+  final Future<void> Function({String initialSearch})? onReplyWithProduct;
   final VoidCallback onAdd, onBuy;
   // ==================== GIAO DIỆN ====================
   /// build: Dựng giao diện Giao diện tư vấn AI hoặc dược sĩ, tin chữ, ảnh và đề xuất thuốc.
@@ -923,6 +934,27 @@ class _MessageBubble extends StatelessWidget {
                       ? null
                       : () => onProduct!(product.id),
                 ),
+              if (canReplyWithProduct && message.products.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: OutlinedButton.icon(
+                    onPressed: busy
+                        ? null
+                        : () => onReplyWithProduct!(
+                              initialSearch: message.products.first.name,
+                            ),
+                    icon: const Icon(Icons.reply_rounded, size: 18),
+                    label: const Text('Gửi sản phẩm này'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 38),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      visualDensity: VisualDensity.compact,
+                      textStyle: const TextStyle(fontSize: 13),
+                    ),
+                  ),
+                ),
+              ],
               if (canPurchase) ...[
                 const SizedBox(height: 8),
                 Text(

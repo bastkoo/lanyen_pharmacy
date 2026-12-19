@@ -130,8 +130,9 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
     if (controller.active &&
         !controller.busy &&
         controller.order?.paymentMethod == 1 &&
+        controller.order?.paymentStatus == 0 &&
         [0, 1].contains(controller.order?.status)) {
-      controller.readOrder();
+      controller.syncOrderSilently();
     }
   }
 
@@ -1123,7 +1124,9 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
           preparing: state.busy && state.paymentInfo == null,
           checking: state.busy,
           onConfirmTransfer: confirmCounterTransfer,
-          onReload: blocked ? null : () => controller.preparePayment(),
+          onReload: blocked
+              ? null
+              : () => controller.preparePayment(reload: true),
           onOpenFallback: blocked ? null : launchPaymentUri,
         ),
       ],
