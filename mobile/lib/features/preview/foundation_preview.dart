@@ -132,6 +132,7 @@ class _RoleIntroduction extends StatelessWidget {
       Text(
         'DEMO LOCAL / ${role.label}',
         style: Theme.of(context).textTheme.labelLarge?.copyWith(
+          // Màu chữ trên vùng nhấn.
           color: AppColors.resolve(context, PreviewColors.brandText),
         ),
       ),
@@ -165,6 +166,7 @@ class _BrandSpecimen extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(AppSpacing.lg),
     decoration: BoxDecoration(
+      // Màu vùng nhấn thương hiệu.
       color: AppColors.resolve(context, PreviewColors.brandSurface),
       borderRadius: BorderRadius.circular(AppRadius.lg),
     ),
@@ -174,6 +176,7 @@ class _BrandSpecimen extends StatelessWidget {
         Text(
           'Green 1.0',
           style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+            // Màu chữ trên vùng nhấn.
             color: AppColors.resolve(context, PreviewColors.brandText),
           ),
         ),
@@ -259,21 +262,25 @@ class _StatusSpecimen extends StatelessWidget {
       const SizedBox(height: AppSpacing.md),
       _StatusLine(
         icon: Icons.check_circle_outline,
+        // Màu thông báo trạng thái thành công.
         color: AppColors.resolve(context, PreviewColors.success),
         text: 'Thành công · Mẫu phản hồi cục bộ',
       ),
       _StatusLine(
         icon: Icons.info_outline,
+        // Màu thông tin thường.
         color: AppColors.resolve(context, PreviewColors.information),
         text: 'Thông tin · Chế độ trình diễn',
       ),
       _StatusLine(
         icon: Icons.warning_amber_outlined,
+        // Màu thông báo trạng thái cảnh báo.
         color: AppColors.resolve(context, PreviewColors.warning),
         text: 'Chưa triển khai · Kết nối Backend',
       ),
       _StatusLine(
         icon: Icons.error_outline,
+        // Màu thông báo trạng thái lỗi.
         color: AppColors.resolve(context, PreviewColors.error),
         text: 'Lỗi mẫu · Có hướng dẫn thử lại',
       ),

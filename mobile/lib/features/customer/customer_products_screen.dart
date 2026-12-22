@@ -126,19 +126,25 @@ class _CustomerProductsScreenState extends State<CustomerProductsScreen> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: updates,
     builder: (context, _) => Scaffold(
+      // Nền toàn trang kết quả tìm kiếm/danh mục.
       backgroundColor: AppColors.resolve(
         context,
+        // Nền toàn trang kết quả tìm kiếm/danh mục.
         CustomerProductsColors.background,
       ),
       appBar: AppBar(
         toolbarHeight: 56,
         clipBehavior: Clip.antiAlias,
+        // Nền thanh tiêu đề có nút Trang chủ và Giỏ hàng.
         backgroundColor: AppColors.resolveHeader(
           context,
+          // Nền thanh tiêu đề có nút Trang chủ và Giỏ hàng.
           CustomerProductsColors.appBarBackground,
         ),
+        // Tên danh mục hiện tại ở giữa thanh tiêu đề.
         foregroundColor: AppColors.resolveHeader(
           context,
+          // Tên danh mục hiện tại ở giữa thanh tiêu đề.
           CustomerProductsColors.appBarForeground,
         ),
         leading: IconButton(
@@ -147,8 +153,10 @@ class _CustomerProductsScreenState extends State<CustomerProductsScreen> {
           onPressed: widget.onHome,
           icon: Icon(
             Icons.home_outlined,
+            // Biểu tượng ngôi nhà bên trái thanh tiêu đề.
             color: AppColors.resolveHeader(
               context,
+              // Biểu tượng ngôi nhà bên trái thanh tiêu đề.
               CustomerProductsColors.homeIcon,
             ),
           ),
@@ -203,8 +211,10 @@ class _CustomerProductsScreenState extends State<CustomerProductsScreen> {
               Text(
                 '${controller.total} sản phẩm phù hợp',
                 style: TextStyle(
+                  // Chữ số lượng kết quả và từ khóa đang áp dụng.
                   color: AppColors.resolve(
                     context,
+                    // Chữ số lượng kết quả và từ khóa đang áp dụng.
                     CustomerProductsColors.resultCount,
                   ),
                 ),
@@ -216,8 +226,10 @@ class _CustomerProductsScreenState extends State<CustomerProductsScreen> {
                     'Từ khóa: ${controller.search}',
                     style: TextStyle(
                       fontSize: 14,
+                      // Chữ số lượng kết quả và từ khóa đang áp dụng.
                       color: AppColors.resolve(
                         context,
+                        // Chữ số lượng kết quả và từ khóa đang áp dụng.
                         CustomerProductsColors.resultCount,
                       ),
                     ),
@@ -271,8 +283,10 @@ class _ProductsSearch extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
+                    // Nhãn thường trực của ô tìm kiếm, đọc rõ trên nền AppBar.
                     color: AppColors.resolveHeader(
                       context,
+                      // Nhãn thường trực của ô tìm kiếm, đọc rõ trên nền AppBar.
                       CustomerProductsColors.searchLabel,
                     ),
                   ),
@@ -288,15 +302,19 @@ class _ProductsSearch extends StatelessWidget {
                 textInputAction: TextInputAction.search,
                 onSubmitted: onSearch,
                 style: TextStyle(
+                  // Chữ đang nhập/tên lựa chọn trong các ô tìm kiếm và lọc.
                   color: AppColors.resolve(
                     context,
+                    // Chữ đang nhập/tên lựa chọn trong các ô tìm kiếm và lọc.
                     CustomerProductsColors.fieldText,
                   ),
                 ),
                 decoration: InputDecoration(
                   filled: true,
+                  // Nền trắng của ô tìm kiếm và ô chọn bộ lọc.
                   fillColor: AppColors.resolve(
                     context,
+                    // Nền trắng của ô tìm kiếm và ô chọn bộ lọc.
                     CustomerProductsColors.fieldBackground,
                   ),
                   contentPadding: const EdgeInsets.symmetric(
@@ -306,16 +324,20 @@ class _ProductsSearch extends StatelessWidget {
                   counterText: '',
                   hintText: 'Tên, danh mục hoặc mô tả',
                   hintStyle: TextStyle(
+                    // Gợi ý Tên, danh mục hoặc mô tả trong ô tìm kiếm.
                     color: AppColors.resolve(
                       context,
+                      // Gợi ý Tên, danh mục hoặc mô tả trong ô tìm kiếm.
                       CustomerProductsColors.searchHint,
                     ),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(100),
                     borderSide: BorderSide(
+                      // Viền ô nhập khi chưa nhận focus.
                       color: AppColors.resolve(
                         context,
+                        // Viền ô nhập khi chưa nhận focus.
                         CustomerProductsColors.fieldBorder,
                       ),
                     ),
@@ -323,8 +345,10 @@ class _ProductsSearch extends StatelessWidget {
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(100),
                     borderSide: BorderSide(
+                      // Viền xanh đậm khi đang nhập hoặc chọn bộ lọc.
                       color: AppColors.resolve(
                         context,
+                        // Viền xanh đậm khi đang nhập hoặc chọn bộ lọc.
                         CustomerProductsColors.fieldFocus,
                       ),
                       width: 2,
@@ -332,8 +356,10 @@ class _ProductsSearch extends StatelessWidget {
                   ),
                   prefixIcon: Icon(
                     Icons.search,
+                    // Kính lúp, nút gửi và nút xóa từ khóa trong thanh tìm kiếm.
                     color: AppColors.resolve(
                       context,
+                      // Kính lúp, nút gửi và nút xóa từ khóa trong thanh tìm kiếm.
                       CustomerProductsColors.searchIcon,
                     ),
                   ),
@@ -349,8 +375,10 @@ class _ProductsSearch extends StatelessWidget {
                           },
                           icon: Icon(
                             Icons.close,
+                            // Kính lúp, nút gửi và nút xóa từ khóa trong thanh tìm kiếm.
                             color: AppColors.resolve(
                               context,
+                              // Kính lúp, nút gửi và nút xóa từ khóa trong thanh tìm kiếm.
                               CustomerProductsColors.searchIcon,
                             ),
                           ),
@@ -360,8 +388,10 @@ class _ProductsSearch extends StatelessWidget {
                         onPressed: () => onSearch(search.text),
                         icon: Icon(
                           Icons.arrow_forward,
+                          // Kính lúp, nút gửi và nút xóa từ khóa trong thanh tìm kiếm.
                           color: AppColors.resolve(
                             context,
+                            // Kính lúp, nút gửi và nút xóa từ khóa trong thanh tìm kiếm.
                             CustomerProductsColors.searchIcon,
                           ),
                         ),
@@ -402,19 +432,25 @@ class _CartAction extends StatelessWidget {
             : 'Giỏ hàng, $count sản phẩm',
         child: Badge(
           isLabelVisible: failed || (count ?? 0) > 0,
+          // Nền huy hiệu đếm sản phẩm trên biểu tượng giỏ hàng.
           backgroundColor: AppColors.resolve(
             context,
+            // Nền huy hiệu đếm sản phẩm trên biểu tượng giỏ hàng.
             CustomerProductsColors.cartBadgeBackground,
           ),
+          // Chữ số hoặc dấu cảnh báo trong huy hiệu giỏ hàng.
           textColor: AppColors.resolve(
             context,
+            // Chữ số hoặc dấu cảnh báo trong huy hiệu giỏ hàng.
             CustomerProductsColors.cartBadgeText,
           ),
           label: Text(failed ? '!' : '$count'),
           child: Icon(
             Icons.shopping_cart_outlined,
+            // Biểu tượng giỏ hàng bên phải thanh tiêu đề.
             color: AppColors.resolveHeader(
               context,
+              // Biểu tượng giỏ hàng bên phải thanh tiêu đề.
               CustomerProductsColors.cartIcon,
             ),
           ),
@@ -437,11 +473,14 @@ class _FilterPanel extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
+      // Nền khối chứa hai bộ lọc.
       color: AppColors.resolve(context, CustomerProductsColors.filterPanel),
       borderRadius: BorderRadius.circular(12),
       border: Border.all(
+        // Viền nhẹ quanh khối bộ lọc, không thay viền của control bên trong.
         color: AppColors.resolve(
           context,
+          // Viền nhẹ quanh khối bộ lọc, không thay viền của control bên trong.
           CustomerProductsColors.filterPanelBorder,
         ),
       ),
@@ -460,8 +499,10 @@ class _FilterPanel extends StatelessWidget {
                 Icon(
                   Icons.tune,
                   size: 20,
+                  // Biểu tượng bộ lọc cạnh chữ Bộ lọc sản phẩm.
                   color: AppColors.resolve(
                     context,
+                    // Biểu tượng bộ lọc cạnh chữ Bộ lọc sản phẩm.
                     CustomerProductsColors.filterIcon,
                   ),
                 ),
@@ -469,8 +510,10 @@ class _FilterPanel extends StatelessWidget {
                 Text(
                   'Bộ lọc sản phẩm',
                   style: TextStyle(
+                    // Chữ Bộ lọc sản phẩm phía trên hai ô lựa chọn.
                     color: AppColors.resolve(
                       context,
+                      // Chữ Bộ lọc sản phẩm phía trên hai ô lựa chọn.
                       CustomerProductsColors.filterHeading,
                     ),
                     fontSize: 14,
@@ -482,8 +525,10 @@ class _FilterPanel extends StatelessWidget {
             TextButton(
               onPressed: controller.hasFilters ? controller.clearFilters : null,
               style: TextButton.styleFrom(
+                // Chữ nút Xóa bộ lọc, giữ màu disabled do SDK điều khiển.
                 foregroundColor: AppColors.resolve(
                   context,
+                  // Chữ nút Xóa bộ lọc, giữ màu disabled do SDK điều khiển.
                   CustomerProductsColors.filterReset,
                 ),
               ),
@@ -503,17 +548,20 @@ class _FilterPanel extends StatelessWidget {
 InputDecoration _field(BuildContext context, String label) => InputDecoration(
   labelText: label,
   filled: true,
+  // Nền trắng của ô tìm kiếm và ô chọn bộ lọc.
   fillColor: AppColors.resolve(context, CustomerProductsColors.fieldBackground),
   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
   enabledBorder: OutlineInputBorder(
     borderRadius: BorderRadius.circular(8),
     borderSide: BorderSide(
+      // Viền ô nhập khi chưa nhận focus.
       color: AppColors.resolve(context, CustomerProductsColors.fieldBorder),
     ),
   ),
   focusedBorder: OutlineInputBorder(
     borderRadius: BorderRadius.circular(8),
     borderSide: BorderSide(
+      // Viền xanh đậm khi đang nhập hoặc chọn bộ lọc.
       color: AppColors.resolve(context, CustomerProductsColors.fieldFocus),
       width: 2,
     ),
@@ -572,8 +620,10 @@ class _ProductFilters extends StatelessWidget {
             decoration: _field(context, 'Danh mục thuốc'),
             isExpanded: true,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              // Chữ đang nhập/tên lựa chọn trong các ô tìm kiếm và lọc.
               color: AppColors.resolve(
                 context,
+                // Chữ đang nhập/tên lựa chọn trong các ô tìm kiếm và lọc.
                 CustomerProductsColors.fieldText,
               ),
               fontSize: 14,
@@ -587,8 +637,10 @@ class _ProductFilters extends StatelessWidget {
             initialValue: controller.prescription?.toString() ?? 'all',
             isExpanded: true,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              // Chữ đang nhập/tên lựa chọn trong các ô tìm kiếm và lọc.
               color: AppColors.resolve(
                 context,
+                // Chữ đang nhập/tên lựa chọn trong các ô tìm kiếm và lọc.
                 CustomerProductsColors.fieldText,
               ),
               fontSize: 14,

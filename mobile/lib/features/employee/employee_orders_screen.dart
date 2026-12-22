@@ -128,11 +128,13 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
 
   /// Dựng ô tìm kiếm và hai bộ lọc đơn chờ xử lý, đang giao.
   Widget _buildFilters(BuildContext context) => Material(
+    // Nền nhóm trạng thái chưa chọn.
     color: AppColors.resolve(context, EmployeeOrdersColors.filterBackground),
     child: Container(
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
+            // Đường viền thẻ đơn hàng.
             color: AppColors.resolve(context, EmployeeOrdersColors.cardBorder),
           ),
         ),
@@ -154,8 +156,10 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
                   widget.onSearch?.call(value);
                 },
                 style: TextStyle(
+                  // Nội dung và nhãn ô tìm kiếm.
                   color: AppColors.resolve(
                     context,
+                    // Nội dung và nhãn ô tìm kiếm.
                     EmployeeOrdersColors.searchText,
                   ),
                 ),
@@ -163,21 +167,27 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
                   labelText: 'SĐT, tên khách hoặc mã đơn',
                   counterText: '',
                   filled: true,
+                  // Nền ô tìm kiếm đơn hàng.
                   fillColor: AppColors.resolve(
                     context,
+                    // Nền ô tìm kiếm đơn hàng.
                     EmployeeOrdersColors.searchBackground,
                   ),
                   labelStyle: TextStyle(
+                    // Nội dung và nhãn ô tìm kiếm.
                     color: AppColors.resolve(
                       context,
+                      // Nội dung và nhãn ô tìm kiếm.
                       EmployeeOrdersColors.searchText,
                     ),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(28),
                     borderSide: BorderSide(
+                      // Viền và biểu tượng ô tìm kiếm.
                       color: AppColors.resolve(
                         context,
+                        // Viền và biểu tượng ô tìm kiếm.
                         EmployeeOrdersColors.searchBorder,
                       ),
                     ),
@@ -185,8 +195,10 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(28),
                     borderSide: BorderSide(
+                      // Viền khi đang nhập tìm kiếm.
                       color: AppColors.resolve(
                         context,
+                        // Viền khi đang nhập tìm kiếm.
                         EmployeeOrdersColors.searchFocus,
                       ),
                       width: 2,
@@ -200,8 +212,10 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
                     },
                     icon: Icon(
                       Icons.search,
+                      // Viền và biểu tượng ô tìm kiếm.
                       color: AppColors.resolve(
                         context,
+                        // Viền và biểu tượng ô tìm kiếm.
                         EmployeeOrdersColors.searchBorder,
                       ),
                     ),
@@ -221,10 +235,13 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
                             border: Border(
                               bottom: BorderSide(
                                 width: 2,
+                                // Nhãn và viền nhóm trạng thái đang chọn.
                                 color: AppColors.resolve(
                                   context,
                                   group == value
+                                      // Nhãn và viền nhóm trạng thái đang chọn.
                                       ? EmployeeOrdersColors.filterAccent
+                                      // Viền nhóm chưa chọn, tách nhẹ khỏi nhóm đang chọn.
                                       : EmployeeOrdersColors.filterBorder,
                                 ),
                               ),
@@ -248,10 +265,13 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
                                   horizontal: 8,
                                 ),
                                 shape: const RoundedRectangleBorder(),
+                                // Nhãn và viền nhóm trạng thái đang chọn.
                                 foregroundColor: AppColors.resolve(
                                   context,
                                   group == value
+                                      // Nhãn và viền nhóm trạng thái đang chọn.
                                       ? EmployeeOrdersColors.filterAccent
+                                      // Nhãn nhóm chưa chọn.
                                       : EmployeeOrdersColors.filterText,
                                 ),
                               ),
@@ -279,6 +299,7 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
     List<EmployeeOrderPreview>? orders,
   ) => Expanded(
     child: RefreshIndicator(
+      // Chỉ báo tải danh sách và kéo làm mới.
       color: AppColors.resolve(context, EmployeeOrdersColors.readProgress),
       onRefresh: widget.onRefresh ?? () async {},
       child: ListView(
@@ -300,8 +321,10 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
                         child: Text(
                           widget.actionMessage!,
                           style: TextStyle(
+                            // Tiêu đề và tên khách trên thẻ.
                             color: AppColors.resolve(
                               context,
+                              // Tiêu đề và tên khách trên thẻ.
                               EmployeeOrdersColors.heading,
                             ),
                           ),
@@ -318,8 +341,10 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
                         style: TextStyle(
                           fontSize: 12,
                           letterSpacing: .4,
+                          // Mô tả, thời gian và thông tin thanh toán.
                           color: AppColors.resolve(
                             context,
+                            // Mô tả, thời gian và thông tin thanh toán.
                             EmployeeOrdersColors.supporting,
                           ),
                         ),
@@ -334,8 +359,10 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
                   const SizedBox(height: 12),
                   if (widget.loading)
                     LinearProgressIndicator(
+                      // Chỉ báo tải danh sách và kéo làm mới.
                       color: AppColors.resolve(
                         context,
+                        // Chỉ báo tải danh sách và kéo làm mới.
                         EmployeeOrdersColors.readProgress,
                       ),
                     ),
@@ -345,8 +372,10 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
                       child: Text(
                         widget.error!,
                         style: TextStyle(
+                          // Lỗi đọc danh sách đơn từ máy chủ.
                           color: AppColors.resolve(
                             context,
+                            // Lỗi đọc danh sách đơn từ máy chủ.
                             EmployeeOrdersColors.readError,
                           ),
                         ),
@@ -429,6 +458,7 @@ class _OrderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     /// color: Lấy màu hiển thị tương ứng với Theme hiện hành.
+    // Màu này thể hiện thành phần giao diện này.
     Color color(Color value) => AppColors.resolve(context, value);
     final name = order.customerName.isEmpty
         ? 'Chưa có tên khách hàng'
@@ -457,6 +487,7 @@ class _OrderCard extends StatelessWidget {
           height: 52,
           alignment: Alignment.center,
           decoration: BoxDecoration(
+            // Nền và chữ ảnh đại diện viết tắt của khách.
             color: color(EmployeeOrdersColors.avatarBackground),
             borderRadius: BorderRadius.circular(14),
           ),
@@ -465,6 +496,7 @@ class _OrderCard extends StatelessWidget {
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w500,
+              // Màu này thể hiện nội dung chữ.
               color: color(EmployeeOrdersColors.avatarText),
             ),
           ),
@@ -480,6 +512,7 @@ class _OrderCard extends StatelessWidget {
                   fontSize: 17,
                   height: 1.4,
                   fontWeight: FontWeight.w600,
+                  // Tiêu đề và tên khách trên thẻ.
                   color: color(EmployeeOrdersColors.heading),
                 ),
               ),
@@ -490,6 +523,7 @@ class _OrderCard extends StatelessWidget {
                   Icon(
                     Icons.phone_outlined,
                     size: 15,
+                    // Biểu tượng thông tin đơn hàng.
                     color: color(EmployeeOrdersColors.metadataIcon),
                   ),
                   const SizedBox(width: 6),
@@ -500,6 +534,7 @@ class _OrderCard extends StatelessWidget {
                           : displayPhone,
                       style: TextStyle(
                         fontSize: 13,
+                        // Mô tả, thời gian và thông tin thanh toán.
                         color: color(EmployeeOrdersColors.supporting),
                       ),
                     ),
@@ -519,6 +554,7 @@ class _OrderCard extends StatelessWidget {
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w600,
+            // Số tiền thanh toán trên thẻ.
             color: color(EmployeeOrdersColors.amount),
           ),
         ),
@@ -527,15 +563,18 @@ class _OrderCard extends StatelessWidget {
           order.paymentLabel,
           style: TextStyle(
             fontSize: 13,
+            // Mô tả, thời gian và thông tin thanh toán.
             color: color(EmployeeOrdersColors.supporting),
           ),
         ),
       ],
     );
     return Material(
+      // Nền thẻ đơn hàng.
       color: color(EmployeeOrdersColors.card),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
+        // Đường viền thẻ đơn hàng.
         side: BorderSide(color: color(EmployeeOrdersColors.cardBorder)),
       ),
       clipBehavior: Clip.antiAlias,
@@ -556,6 +595,7 @@ class _OrderCard extends StatelessWidget {
                     '#${order.reference.replaceFirst(RegExp(r"^#"), "")}',
                     style: TextStyle(
                       fontSize: 13,
+                      // Mã đơn và mũi tên mở chi tiết.
                       color: color(EmployeeOrdersColors.reference),
                     ),
                   ),
@@ -563,6 +603,7 @@ class _OrderCard extends StatelessWidget {
                     order.placedAtLabel,
                     style: TextStyle(
                       fontSize: 12,
+                      // Mô tả, thời gian và thông tin thanh toán.
                       color: color(EmployeeOrdersColors.supporting),
                     ),
                   ),
@@ -606,7 +647,9 @@ class _OrderCard extends StatelessWidget {
                             size: 8,
                             color: color(
                               order.paymentStatus == 1
+                                  // Chữ trạng thái đã thanh toán.
                                   ? EmployeeOrdersColors.paymentPaid
+                                  // Chữ trạng thái chưa thanh toán.
                                   : EmployeeOrdersColors.paymentUnpaid,
                             ),
                           ),
@@ -619,7 +662,9 @@ class _OrderCard extends StatelessWidget {
                               fontSize: 13,
                               color: color(
                                 order.paymentStatus == 1
+                                    // Chữ trạng thái đã thanh toán.
                                     ? EmployeeOrdersColors.paymentPaid
+                                    // Chữ trạng thái chưa thanh toán.
                                     : EmployeeOrdersColors.paymentUnpaid,
                               ),
                             ),
@@ -637,6 +682,7 @@ class _OrderCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
+                          // Mã đơn và mũi tên mở chi tiết.
                           color: color(EmployeeOrdersColors.reference),
                         ),
                       ),
@@ -668,8 +714,10 @@ class _EmptyOrders extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
+            // Nền biểu tượng danh sách chưa có dữ liệu.
             color: AppColors.resolve(
               context,
+              // Nền biểu tượng danh sách chưa có dữ liệu.
               EmployeeOrdersColors.emptyBackground,
             ),
             shape: BoxShape.circle,
@@ -679,6 +727,7 @@ class _EmptyOrders extends StatelessWidget {
                 ? Icons.local_shipping_outlined
                 : Icons.receipt_long_outlined,
             size: 32,
+            // Biểu tượng danh sách chưa có dữ liệu.
             color: AppColors.resolve(context, EmployeeOrdersColors.emptyIcon),
           ),
         ),
@@ -692,6 +741,7 @@ class _EmptyOrders extends StatelessWidget {
           textAlign: TextAlign.center,
           style: TextStyle(
             fontWeight: FontWeight.w600,
+            // Tiêu đề và tên khách trên thẻ.
             color: AppColors.resolve(context, EmployeeOrdersColors.heading),
           ),
         ),
@@ -702,6 +752,7 @@ class _EmptyOrders extends StatelessWidget {
           style: TextStyle(
             fontSize: 14,
             height: 1.6,
+            // Mô tả, thời gian và thông tin thanh toán.
             color: AppColors.resolve(context, EmployeeOrdersColors.supporting),
           ),
         ),

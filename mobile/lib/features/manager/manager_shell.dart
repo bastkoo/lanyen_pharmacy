@@ -87,8 +87,10 @@ class _ManagerShellState extends State<ManagerShell> {
         },
         child: Scaffold(
           key: const ValueKey('manager-shell'),
+          // Nền không gian quản lý.
           backgroundColor: AppColors.resolve(
             context,
+            // Nền không gian quản lý.
             ManagerShellColors.background,
           ),
           appBar: selected != 1
@@ -99,12 +101,16 @@ class _ManagerShellState extends State<ManagerShell> {
                     logoKey: ValueKey('manager-brand-logo'),
                   ),
                   title: const Text('Dashboard'),
+                  // Nền appbar quản lý.
                   backgroundColor: AppColors.resolveHeader(
                     context,
+                    // Nền appbar quản lý.
                     ManagerShellColors.headerBackground,
                   ),
+                  // Chữ appbar quản lý.
                   foregroundColor: AppColors.resolveHeader(
                     context,
+                    // Chữ appbar quản lý.
                     ManagerShellColors.headerText,
                   ),
                 ),
@@ -125,16 +131,20 @@ class _ManagerShellState extends State<ManagerShell> {
             ),
           ),
           bottomNavigationBar: Material(
+            // Nền thanh điều hướng.
             color: AppColors.resolve(
               context,
+              // Nền thanh điều hướng.
               ManagerShellColors.navigationBackground,
             ),
             child: Container(
               decoration: BoxDecoration(
                 border: Border(
                   top: BorderSide(
+                    // Viền thanh điều hướng.
                     color: AppColors.resolve(
                       context,
+                      // Viền thanh điều hướng.
                       ManagerShellColors.navigationBorder,
                     ),
                   ),
@@ -165,10 +175,13 @@ class _ManagerShellState extends State<ManagerShell> {
                                 visited.add(entry.key);
                               }),
                               style: TextButton.styleFrom(
+                                // Nhãn và icon mục đã chọn.
                                 foregroundColor: AppColors.resolve(
                                   context,
                                   selected == entry.key
+                                      // Nhãn và icon mục đã chọn.
                                       ? ManagerShellColors.navigationSelected
+                                      // Nhãn và icon mục chưa chọn.
                                       : ManagerShellColors.navigationText,
                                 ),
                                 padding: const EdgeInsets.symmetric(
@@ -186,6 +199,7 @@ class _ManagerShellState extends State<ManagerShell> {
                                     ),
                                     decoration: BoxDecoration(
                                       color: entry.key == selected
+                                          // Màu này thể hiện thành phần giao diện này.
                                           ? AppColors.resolve(
                                               context,
                                               ManagerShellColors

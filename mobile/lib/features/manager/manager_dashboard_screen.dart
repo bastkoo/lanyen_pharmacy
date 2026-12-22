@@ -55,6 +55,7 @@ class ManagerDashboardColors {
 
 /// _c: Ánh xạ slot màu màn hình theo Theme hiện tại.
 Color _c(BuildContext context, Color value) =>
+    // Màu này thể hiện thành phần giao diện này.
     AppColors.resolve(context, value);
 
 /// _padding: Tính khoảng đệm theo chiều rộng khả dụng của màn hình.
@@ -111,17 +112,21 @@ class ManagerDashboardScreen extends StatelessWidget {
                     color: _c(
                       context,
                       controller.days == entry.key
+                          // Nhãn bộ lọc đang chọn.
                           ? ManagerDashboardColors.filterText
+                          // Khoảng ngày, đơn vị và chú thích.
                           : ManagerDashboardColors.caption,
                     ),
                   ),
                   checkmarkColor: _c(
                     context,
+                    // Nhãn bộ lọc đang chọn.
                     ManagerDashboardColors.filterText,
                   ),
                   selected: controller.days == entry.key,
                   selectedColor: _c(
                     context,
+                    // Nền bộ lọc đang chọn.
                     ManagerDashboardColors.filterBackground,
                   ),
                   onSelected: (_) => controller.loadRevenue(entry.key),
@@ -175,6 +180,7 @@ class ManagerDashboardScreen extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: _c(
                                 context,
+                                // Nền biểu tượng cảnh báo kho.
                                 ManagerDashboardColors.warningBackground,
                               ),
                               borderRadius: BorderRadius.circular(12),
@@ -185,6 +191,7 @@ class ManagerDashboardScreen extends StatelessWidget {
                                   : Icons.inventory_2_outlined,
                               color: _c(
                                 context,
+                                // Biểu tượng và số cảnh báo kho.
                                 ManagerDashboardColors.warning,
                               ),
                             ),
@@ -363,6 +370,7 @@ class _MetricCard extends StatelessWidget {
       style: TextStyle(
         fontSize: 28,
         fontWeight: FontWeight.w600,
+        // Tổng doanh thu và đường biểu đồ.
         color: _c(context, ManagerDashboardColors.revenue),
       ),
     );
@@ -372,13 +380,16 @@ class _MetricCard extends StatelessWidget {
         fontSize: 14,
         height: 1.5,
         fontWeight: FontWeight.w600,
+        // Tiêu đề và tên thuốc.
         color: _c(context, ManagerDashboardColors.title),
       ),
     );
     return Material(
+      // Bề mặt biểu đồ và nhóm cảnh báo.
       color: _c(context, ManagerDashboardColors.surface),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
+        // Đường lưới và viền nội dung.
         side: BorderSide(color: _c(context, ManagerDashboardColors.border)),
       ),
       child: Padding(
@@ -388,6 +399,7 @@ class _MetricCard extends StatelessWidget {
                 children: [
                   Icon(
                     icon,
+                    // Tổng doanh thu và đường biểu đồ.
                     color: _c(context, ManagerDashboardColors.revenue),
                   ),
                   const SizedBox(width: 12),
@@ -411,6 +423,7 @@ class _MetricCard extends StatelessWidget {
                   Icon(
                     icon,
                     size: 22,
+                    // Tổng doanh thu và đường biểu đồ.
                     color: _c(context, ManagerDashboardColors.revenue),
                   ),
                   const SizedBox(height: 12),
@@ -449,6 +462,7 @@ class _RevenueView extends StatelessWidget {
           style: TextStyle(
             fontSize: 30,
             fontWeight: FontWeight.w600,
+            // Tổng doanh thu và đường biểu đồ.
             color: _c(context, ManagerDashboardColors.revenue),
           ),
         ),
@@ -471,8 +485,11 @@ class _RevenueView extends StatelessWidget {
             child: CustomPaint(
               painter: _RevenuePainter(
                 data.points,
+                // Tổng doanh thu và đường biểu đồ.
                 line: _c(context, ManagerDashboardColors.revenue),
+                // Phần tô dưới biểu đồ doanh thu.
                 fill: _c(context, ManagerDashboardColors.chartFill),
+                // Đường lưới và viền nội dung.
                 grid: _c(context, ManagerDashboardColors.border),
               ),
             ),
@@ -668,15 +685,20 @@ class _ManagerInventoryScreenState extends State<ManagerInventoryScreen> {
   Widget build(BuildContext context) {
     if (!active) return const SizedBox.shrink();
     return Scaffold(
+      // Nền chung các màn quản lý.
       backgroundColor: _c(context, ManagerDashboardColors.background),
       appBar: AppBar(
         title: Text(widget.expiring ? 'Lô sắp hết hạn' : 'Thuốc tồn kho thấp'),
+        // Nền thanh ứng dụng.
         backgroundColor: AppColors.resolveHeader(
           context,
+          // Nền thanh ứng dụng.
           ManagerDashboardColors.headerBackground,
         ),
+        // Tiêu đề thanh ứng dụng.
         foregroundColor: AppColors.resolveHeader(
           context,
+          // Tiêu đề thanh ứng dụng.
           ManagerDashboardColors.headerText,
         ),
       ),
@@ -741,8 +763,10 @@ class _StockRow extends StatelessWidget {
       height: 68,
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
+        // Nền khung ảnh thuốc.
         color: _c(context, ManagerDashboardColors.imageBackground),
         borderRadius: BorderRadius.circular(10),
+        // Đường lưới và viền nội dung.
         border: Border.all(color: _c(context, ManagerDashboardColors.border)),
       ),
       child: uri?.scheme == 'https' && uri!.host.isNotEmpty
@@ -752,6 +776,7 @@ class _StockRow extends StatelessWidget {
               semanticLabel: 'Ảnh ${item.name}',
               errorBuilder: (_, _, _) => Icon(
                 Icons.medication_outlined,
+                // Biểu tượng ảnh chưa khả dụng.
                 color: _c(context, ManagerDashboardColors.imagePlaceholder),
               ),
             )
@@ -759,6 +784,7 @@ class _StockRow extends StatelessWidget {
               label: 'Chưa có ảnh ${item.name}',
               child: Icon(
                 Icons.medication_outlined,
+                // Biểu tượng ảnh chưa khả dụng.
                 color: _c(context, ManagerDashboardColors.imagePlaceholder),
               ),
             ),
@@ -767,8 +793,10 @@ class _StockRow extends StatelessWidget {
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
+        // Nền các dòng thuốc/lô để phân biệt từng mục.
         color: _c(context, ManagerDashboardColors.rowBackground),
         borderRadius: BorderRadius.circular(12),
+        // Đường lưới và viền nội dung.
         border: Border.all(color: _c(context, ManagerDashboardColors.border)),
       ),
       child: Column(
@@ -789,6 +817,7 @@ class _StockRow extends StatelessWidget {
                         fontSize: 15,
                         height: 1.5,
                         fontWeight: FontWeight.w600,
+                        // Tiêu đề và tên thuốc.
                         color: _c(context, ManagerDashboardColors.title),
                       ),
                     ),
@@ -806,6 +835,7 @@ class _StockRow extends StatelessWidget {
                               fontWeight: FontWeight.w600,
                               color: _c(
                                 context,
+                                // Biểu tượng và số cảnh báo kho.
                                 ManagerDashboardColors.warning,
                               ),
                             ),
@@ -833,6 +863,7 @@ class _StockRow extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: _c(
                       context,
+                      // Nền biểu tượng cảnh báo kho.
                       ManagerDashboardColors.warningBackground,
                     ),
                     borderRadius: BorderRadius.circular(8),
@@ -842,6 +873,7 @@ class _StockRow extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
+                      // Biểu tượng và số cảnh báo kho.
                       color: _c(context, ManagerDashboardColors.warning),
                     ),
                   ),
@@ -909,6 +941,7 @@ void _showDailyRevenue(
                           style: TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.w600,
+                            // Tổng doanh thu và đường biểu đồ.
                             color: _c(context, ManagerDashboardColors.revenue),
                           ),
                         ),
@@ -927,6 +960,7 @@ void _showDailyRevenue(
                       itemCount: data.points.length,
                       separatorBuilder: (_, _) => Divider(
                         height: 1,
+                        // Đường lưới và viền nội dung.
                         color: _c(context, ManagerDashboardColors.border),
                       ),
                       itemBuilder: (context, index) {
@@ -946,6 +980,7 @@ void _showDailyRevenue(
                                   fontWeight: FontWeight.w600,
                                   color: _c(
                                     context,
+                                    // Tiêu đề và tên thuốc.
                                     ManagerDashboardColors.title,
                                   ),
                                 ),
@@ -974,9 +1009,11 @@ class _Panel extends StatelessWidget {
   /// build: Dựng giao diện Khung nhóm nội dung theo thiết kế của màn hình.
   @override
   Widget build(BuildContext context) => Material(
+    // Bề mặt biểu đồ và nhóm cảnh báo.
     color: _c(context, ManagerDashboardColors.surface),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16),
+      // Đường lưới và viền nội dung.
       side: BorderSide(color: _c(context, ManagerDashboardColors.border)),
     ),
     clipBehavior: Clip.antiAlias,
@@ -1002,6 +1039,7 @@ class _Heading extends StatelessWidget {
         fontSize: small ? 20 : 26,
         height: 1.4,
         fontWeight: FontWeight.w600,
+        // Tiêu đề và tên thuốc.
         color: _c(context, ManagerDashboardColors.title),
       ),
     ),
@@ -1022,6 +1060,7 @@ class _Caption extends StatelessWidget {
     style: TextStyle(
       fontSize: 14,
       height: 1.5,
+      // Khoảng ngày, đơn vị và chú thích.
       color: _c(context, ManagerDashboardColors.caption),
     ),
   );
@@ -1042,6 +1081,7 @@ class _Loading extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         LinearProgressIndicator(
+          // Chỉ báo tải dữ liệu.
           color: _c(context, ManagerDashboardColors.progress),
         ),
         const SizedBox(height: 8),
@@ -1068,6 +1108,7 @@ class _Error extends StatelessWidget {
         liveRegion: true,
         child: Text(
           text,
+          // Thông báo lỗi.
           style: TextStyle(color: _c(context, ManagerDashboardColors.error)),
         ),
       ),

@@ -265,8 +265,10 @@ class _EmployeeShellState extends State<EmployeeShell> {
       },
       child: Scaffold(
         key: const ValueKey('employee-shell'),
+        // Nền các màn làm việc của nhân viên.
         backgroundColor: AppColors.resolve(
           context,
+          // Nền các màn làm việc của nhân viên.
           EmployeeShellColors.background,
         ),
         appBar:
@@ -282,12 +284,16 @@ class _EmployeeShellState extends State<EmployeeShell> {
                       : null,
                 ),
                 title: Text(destination?.label ?? 'Lan Yến Pharmacy'),
+                // Nền thanh tiêu đề nhận diện nhà thuốc.
                 backgroundColor: AppColors.resolveHeader(
                   context,
+                  // Nền thanh tiêu đề nhận diện nhà thuốc.
                   EmployeeShellColors.headerBackground,
                 ),
+                // Chữ trên thanh tiêu đề.
                 foregroundColor: AppColors.resolveHeader(
                   context,
+                  // Chữ trên thanh tiêu đề.
                   EmployeeShellColors.headerForeground,
                 ),
               ),
@@ -471,8 +477,10 @@ class _EmployeeLiveOrderDetailState extends State<_EmployeeLiveOrderDetail> {
           children: [
             if (error == null)
               CircularProgressIndicator(
+                // Vòng chờ tải chi tiết đơn.
                 color: AppColors.resolve(
                   context,
+                  // Vòng chờ tải chi tiết đơn.
                   EmployeeShellColors.readProgress,
                 ),
               ),
@@ -480,10 +488,13 @@ class _EmployeeLiveOrderDetailState extends State<_EmployeeLiveOrderDetail> {
             Text(
               error ?? 'Đang tải chi tiết đơn hàng…',
               style: TextStyle(
+                // Nội dung mô tả màn tính năng.
                 color: AppColors.resolve(
                   context,
                   error == null
+                      // Nội dung mô tả màn tính năng.
                       ? EmployeeShellColors.workspaceDescription
+                      // Lỗi tải chi tiết đơn từ máy chủ.
                       : EmployeeShellColors.readError,
                 ),
               ),
@@ -527,8 +538,10 @@ class _EmployeeWorkspace extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
+                  // Nền biểu tượng chức năng.
                   color: AppColors.resolve(
                     context,
+                    // Nền biểu tượng chức năng.
                     EmployeeShellColors.workspaceIconBackground,
                   ),
                   borderRadius: BorderRadius.circular(16),
@@ -536,8 +549,10 @@ class _EmployeeWorkspace extends StatelessWidget {
                 child: Icon(
                   icon,
                   size: 40,
+                  // Biểu tượng chức năng.
                   color: AppColors.resolve(
                     context,
+                    // Biểu tượng chức năng.
                     EmployeeShellColors.workspaceIcon,
                   ),
                 ),
@@ -551,8 +566,10 @@ class _EmployeeWorkspace extends StatelessWidget {
                     fontSize: 24,
                     height: 1.35,
                     fontWeight: FontWeight.w600,
+                    // Tiêu đề màn tính năng đang chuẩn bị.
                     color: AppColors.resolve(
                       context,
+                      // Tiêu đề màn tính năng đang chuẩn bị.
                       EmployeeShellColors.workspaceTitle,
                     ),
                   ),
@@ -563,8 +580,10 @@ class _EmployeeWorkspace extends StatelessWidget {
                 description,
                 style: TextStyle(
                   height: 1.6,
+                  // Nội dung mô tả màn tính năng.
                   color: AppColors.resolve(
                     context,
+                    // Nội dung mô tả màn tính năng.
                     EmployeeShellColors.workspaceDescription,
                   ),
                 ),
@@ -574,8 +593,10 @@ class _EmployeeWorkspace extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
+                    // Nền ghi chú trạng thái tính năng.
                     color: AppColors.resolve(
                       context,
+                      // Nền ghi chú trạng thái tính năng.
                       EmployeeShellColors.preparationBackground,
                     ),
                     borderRadius: BorderRadius.circular(12),
@@ -586,8 +607,10 @@ class _EmployeeWorkspace extends StatelessWidget {
                       Icon(
                         Icons.info_outline,
                         size: 20,
+                        // Biểu tượng thông báo tính năng đang chuẩn bị.
                         color: AppColors.resolve(
                           context,
+                          // Biểu tượng thông báo tính năng đang chuẩn bị.
                           EmployeeShellColors.preparationIcon,
                         ),
                       ),
@@ -597,8 +620,10 @@ class _EmployeeWorkspace extends StatelessWidget {
                           'Tính năng đang được chuẩn bị.',
                           style: TextStyle(
                             fontSize: 14,
+                            // Nội dung thông báo tính năng đang chuẩn bị.
                             color: AppColors.resolve(
                               context,
+                              // Nội dung thông báo tính năng đang chuẩn bị.
                               EmployeeShellColors.preparationText,
                             ),
                           ),
@@ -632,6 +657,7 @@ class _EmployeeNavigation extends StatelessWidget {
   /// build: Dựng giao diện Khung điều hướng nhân viên và các trang công việc.
   @override
   Widget build(BuildContext context) => Material(
+    // Nền thanh điều hướng dưới.
     color: AppColors.resolve(context, EmployeeShellColors.navigationBackground),
     child: SafeArea(
       top: false,
@@ -639,8 +665,10 @@ class _EmployeeNavigation extends StatelessWidget {
         decoration: BoxDecoration(
           border: Border(
             top: BorderSide(
+              // Viền trên thanh điều hướng dưới.
               color: AppColors.resolve(
                 context,
+                // Viền trên thanh điều hướng dưới.
                 EmployeeShellColors.navigationBorder,
               ),
             ),
@@ -703,12 +731,16 @@ class _EmployeeNavigationItem extends StatelessWidget {
     final icon = Icon(
       selected ? destination.selectedIcon : destination.icon,
       size: 24,
+      // Biểu tượng tạo đơn trên nền xanh.
       color: AppColors.resolve(
         context,
         create
+            // Biểu tượng tạo đơn trên nền xanh.
             ? EmployeeShellColors.createIcon
             : selected
+            // Biểu tượng mục điều hướng đang chọn.
             ? EmployeeShellColors.navigationSelectedIcon
+            // Biểu tượng mục điều hướng chưa chọn.
             : EmployeeShellColors.navigationIcon,
       ),
     );
@@ -735,25 +767,33 @@ class _EmployeeNavigationItem extends StatelessWidget {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(create ? 12 : 20),
                     color: create
+                        // Nền thao tác Tạo đơn ở chính giữa.
                         ? AppColors.resolve(
                             context,
+                            // Nền thao tác Tạo đơn ở chính giữa.
                             EmployeeShellColors.createBackground,
                           )
                         : selected
+                        // Nền biểu tượng mục điều hướng đang chọn.
                         ? AppColors.resolve(
                             context,
+                            // Nền biểu tượng mục điều hướng đang chọn.
                             EmployeeShellColors.navigationSelectedBackground,
                           )
                         : null,
                   ),
                   child: Badge(
                     isLabelVisible: count != null && count! > 0,
+                    // Nền huy hiệu số đơn/tin nhắn mới.
                     backgroundColor: AppColors.resolve(
                       context,
+                      // Nền huy hiệu số đơn/tin nhắn mới.
                       EmployeeShellColors.badgeBackground,
                     ),
+                    // Chữ huy hiệu số đơn/tin nhắn mới.
                     textColor: AppColors.resolve(
                       context,
+                      // Chữ huy hiệu số đơn/tin nhắn mới.
                       EmployeeShellColors.badgeText,
                     ),
                     label: Text(
@@ -770,10 +810,13 @@ class _EmployeeNavigationItem extends StatelessWidget {
                     fontSize: 11,
                     height: 1.4,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    // Nhãn mục điều hướng đang chọn.
                     color: AppColors.resolve(
                       context,
                       selected
+                          // Nhãn mục điều hướng đang chọn.
                           ? EmployeeShellColors.navigationSelectedLabel
+                          // Nhãn mục điều hướng chưa chọn.
                           : EmployeeShellColors.navigationLabel,
                     ),
                   ),

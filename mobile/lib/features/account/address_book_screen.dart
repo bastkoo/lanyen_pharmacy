@@ -77,16 +77,19 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true,
+        // Nền từng địa chỉ và form.
         backgroundColor: AppColors.resolve(context, AddressBookColors.surface),
         title: Text(
           'Xóa địa chỉ?',
           style: TextStyle(
+            // Địa chỉ chính và nội dung nhập liệu.
             color: AppColors.resolve(context, AddressBookColors.text),
           ),
         ),
         content: Text(
           address.full,
           style: TextStyle(
+            // Chú thích và địa chỉ mặc định.
             color: AppColors.resolve(context, AddressBookColors.secondary),
           ),
         ),
@@ -113,15 +116,20 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
     listenable: controller,
     builder: (context, _) => Scaffold(
       key: const ValueKey('account-addresses'),
+      // Nền quản lý địa chỉ.
       backgroundColor: AppColors.resolve(context, AddressBookColors.background),
       appBar: AppBar(
         title: const Text('Quản lý địa chỉ'),
+        // Appbar nhận diện Lan Yến.
         backgroundColor: AppColors.resolveHeader(
           context,
+          // Appbar nhận diện Lan Yến.
           AddressBookColors.header,
         ),
+        // Chữ và mũi tên Appbar.
         foregroundColor: AppColors.resolveHeader(
           context,
+          // Chữ và mũi tên Appbar.
           AddressBookColors.headerText,
         ),
       ),
@@ -129,6 +137,7 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
         onRefresh: () async {
           await controller.load();
         },
+        // Thao tác sửa, thêm, chọn mặc định.
         color: AppColors.resolve(context, AddressBookColors.primary),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -146,12 +155,14 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
             const SizedBox(height: 20),
             if (controller.loading)
               LinearProgressIndicator(
+                // Thao tác sửa, thêm, chọn mặc định.
                 color: AppColors.resolve(context, AddressBookColors.primary),
               ),
             if (controller.error != null) ...[
               Text(
                 controller.error!,
                 style: TextStyle(
+                  // Lỗi dữ liệu hoặc thao tác ghi.
                   color: AppColors.resolve(context, AddressBookColors.error),
                 ),
               ),
@@ -171,8 +182,10 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
                   'Bạn chưa có địa chỉ đã lưu.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
+                    // Chú thích và địa chỉ mặc định.
                     color: AppColors.resolve(
                       context,
+                      // Chú thích và địa chỉ mặc định.
                       AddressBookColors.secondary,
                     ),
                   ),
@@ -184,6 +197,7 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
                 padding: const EdgeInsets.all(16),
                 margin: const EdgeInsets.only(bottom: 12),
                 decoration: BoxDecoration(
+                  // Nền từng địa chỉ và form.
                   color: AppColors.resolve(context, AddressBookColors.surface),
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -195,8 +209,10 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
                       children: [
                         Icon(
                           Icons.location_on_outlined,
+                          // Thao tác sửa, thêm, chọn mặc định.
                           color: AppColors.resolve(
                             context,
+                            // Thao tác sửa, thêm, chọn mặc định.
                             AddressBookColors.primary,
                           ),
                         ),
@@ -205,8 +221,10 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
                           child: Text(
                             address.full,
                             style: TextStyle(
+                              // Địa chỉ chính và nội dung nhập liệu.
                               color: AppColors.resolve(
                                 context,
+                                // Địa chỉ chính và nội dung nhập liệu.
                                 AddressBookColors.text,
                               ),
                               fontWeight: FontWeight.w600,
@@ -226,8 +244,10 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
+                            // Nền nhãn địa chỉ mặc định.
                             color: AppColors.resolve(
                               context,
+                              // Nền nhãn địa chỉ mặc định.
                               AddressBookColors.selected,
                             ),
                             borderRadius: BorderRadius.circular(8),
@@ -235,8 +255,10 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
                           child: Text(
                             'Địa chỉ mặc định',
                             style: TextStyle(
+                              // Thao tác sửa, thêm, chọn mặc định.
                               color: AppColors.resolve(
                                 context,
+                                // Thao tác sửa, thêm, chọn mặc định.
                                 AddressBookColors.primary,
                               ),
                               fontSize: 12,
@@ -339,18 +361,24 @@ class _AddressEditorState extends State<_AddressEditor> {
     builder: (context, _) => PopScope(
       canPop: !widget.controller.busy,
       child: Scaffold(
+        // Nền quản lý địa chỉ.
         backgroundColor: AppColors.resolve(
           context,
+          // Nền quản lý địa chỉ.
           AddressBookColors.background,
         ),
         appBar: AppBar(
           title: Text(widget.address == null ? 'Thêm địa chỉ' : 'Sửa địa chỉ'),
+          // Appbar nhận diện Lan Yến.
           backgroundColor: AppColors.resolveHeader(
             context,
+            // Appbar nhận diện Lan Yến.
             AddressBookColors.header,
           ),
+          // Chữ và mũi tên Appbar.
           foregroundColor: AppColors.resolveHeader(
             context,
+            // Chữ và mũi tên Appbar.
             AddressBookColors.headerText,
           ),
         ),
@@ -362,6 +390,7 @@ class _AddressEditorState extends State<_AddressEditor> {
               Text(
                 'Địa chỉ nhận hàng',
                 style: TextStyle(
+                  // Địa chỉ chính và nội dung nhập liệu.
                   color: AppColors.resolve(context, AddressBookColors.text),
                   fontSize: 20,
                   fontWeight: FontWeight.w600,
@@ -371,8 +400,10 @@ class _AddressEditorState extends State<_AddressEditor> {
               Text(
                 'Chọn tỉnh/thành phố và phường/xã, sau đó nhập số nhà để nhà thuốc giao hàng chính xác.',
                 style: TextStyle(
+                  // Chú thích và địa chỉ mặc định.
                   color: AppColors.resolve(
                     context,
+                    // Chú thích và địa chỉ mặc định.
                     AddressBookColors.secondary,
                   ),
                   height: 1.5,
@@ -432,6 +463,7 @@ class _AddressEditorState extends State<_AddressEditor> {
                 Text(
                   locations.error!,
                   style: TextStyle(
+                    // Lỗi dữ liệu hoặc thao tác ghi.
                     color: AppColors.resolve(context, AddressBookColors.error),
                   ),
                 ),
@@ -448,8 +480,10 @@ class _AddressEditorState extends State<_AddressEditor> {
                   child: Text(
                     'Đã lưu: ${widget.address!.full}. Bạn có thể giữ địa chỉ này hoặc chọn lại theo danh mục hiện tại.',
                     style: TextStyle(
+                      // Chú thích và địa chỉ mặc định.
                       color: AppColors.resolve(
                         context,
+                        // Chú thích và địa chỉ mặc định.
                         AddressBookColors.secondary,
                       ),
                       height: 1.5,
@@ -467,6 +501,7 @@ class _AddressEditorState extends State<_AddressEditor> {
                     enabled:
                         !widget.controller.busy && !widget.controller.uncertain,
                     style: TextStyle(
+                      // Địa chỉ chính và nội dung nhập liệu.
                       color: AppColors.resolve(context, AddressBookColors.text),
                     ),
                     decoration: InputDecoration(labelText: field.$2),
@@ -484,8 +519,10 @@ class _AddressEditorState extends State<_AddressEditor> {
                   child: Text(
                     widget.controller.error!,
                     style: TextStyle(
+                      // Lỗi dữ liệu hoặc thao tác ghi.
                       color: AppColors.resolve(
                         context,
+                        // Lỗi dữ liệu hoặc thao tác ghi.
                         AddressBookColors.error,
                       ),
                     ),
@@ -529,6 +566,7 @@ Future<AddressLocation?> chooseLocation(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
+  // Nền từng địa chỉ và form.
   backgroundColor: AppColors.resolve(context, AddressBookColors.surface),
   showDragHandle: true,
   builder: (_) =>
@@ -571,6 +609,7 @@ class _LocationField extends StatelessWidget {
             errorText: state.errorText,
             suffixIcon: Icon(
               Icons.keyboard_arrow_down,
+              // Chú thích và địa chỉ mặc định.
               color: AppColors.resolve(context, AddressBookColors.secondary),
             ),
           ),
@@ -580,7 +619,9 @@ class _LocationField extends StatelessWidget {
                 : value,
             style: TextStyle(
               color: value.isEmpty
+                  // Chú thích và địa chỉ mặc định.
                   ? AppColors.resolve(context, AddressBookColors.secondary)
+                  // Địa chỉ chính và nội dung nhập liệu.
                   : AppColors.resolve(context, AddressBookColors.text),
               height: 1.5,
             ),
@@ -635,8 +676,10 @@ class _LocationSheetState extends State<_LocationSheet> {
                       child: Text(
                         widget.title,
                         style: TextStyle(
+                          // Địa chỉ chính và nội dung nhập liệu.
                           color: AppColors.resolve(
                             context,
+                            // Địa chỉ chính và nội dung nhập liệu.
                             AddressBookColors.text,
                           ),
                           fontSize: 18,
@@ -649,8 +692,10 @@ class _LocationSheetState extends State<_LocationSheet> {
                       onPressed: () => Navigator.pop(context),
                       icon: Icon(
                         Icons.close,
+                        // Chú thích và địa chỉ mặc định.
                         color: AppColors.resolve(
                           context,
+                          // Chú thích và địa chỉ mặc định.
                           AddressBookColors.secondary,
                         ),
                       ),
@@ -679,8 +724,10 @@ class _LocationSheetState extends State<_LocationSheet> {
                   child: Text(
                     'Không tìm thấy địa chỉ phù hợp.',
                     style: TextStyle(
+                      // Chú thích và địa chỉ mặc định.
                       color: AppColors.resolve(
                         context,
+                        // Chú thích và địa chỉ mặc định.
                         AddressBookColors.secondary,
                       ),
                     ),
@@ -696,6 +743,7 @@ class _LocationSheetState extends State<_LocationSheet> {
                   title: Text(
                     item.name,
                     style: TextStyle(
+                      // Địa chỉ chính và nội dung nhập liệu.
                       color: AppColors.resolve(context, AddressBookColors.text),
                     ),
                   ),
@@ -703,8 +751,10 @@ class _LocationSheetState extends State<_LocationSheet> {
                     item.name == widget.selected
                         ? Icons.check_circle
                         : Icons.radio_button_unchecked,
+                    // Thao tác sửa, thêm, chọn mặc định.
                     color: AppColors.resolve(
                       context,
+                      // Thao tác sửa, thêm, chọn mặc định.
                       AddressBookColors.primary,
                     ),
                   ),

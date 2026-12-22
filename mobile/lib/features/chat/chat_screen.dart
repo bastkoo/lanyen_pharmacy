@@ -376,15 +376,23 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     builder: (context, _) {
       if (!controller.active) {
         return Scaffold(
+          // Nền này phủ toàn bộ màn hình khi phiên chat không còn khả dụng.
+          // Nền màn hội thoại và ảnh dự phòng.
           backgroundColor: AppColors.resolve(context, ChatColors.background),
           appBar: AppBar(
             title: const Text('Tin nhắn'),
+            // Nền thanh tiêu đề.
             backgroundColor: AppColors.resolveHeader(
               context,
+              // Nền này phân biệt thanh tiêu đề với nội dung chat.
+              // Nền thanh tiêu đề.
               ChatColors.header,
             ),
+            // Tiêu đề và nút trên thanh tiêu đề.
             foregroundColor: AppColors.resolveHeader(
               context,
+              // Màu chữ và biểu tượng này tạo tương phản trên AppBar.
+              // Tiêu đề và nút trên thanh tiêu đề.
               ChatColors.headerText,
             ),
           ),
@@ -394,6 +402,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               child: Text(
                 'Phiên trò chuyện không còn khả dụng. Vui lòng quay lại và xác thực tài khoản.',
                 style: TextStyle(
+                  // Màu phụ này giảm nhấn cho thời gian, trạng thái và hướng dẫn.
+                  // Thời gian, nhãn người gửi và hướng dẫn.
                   color: AppColors.resolve(context, ChatColors.secondary),
                 ),
               ),
@@ -420,11 +430,18 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           : 'Kênh tư vấn của nhà thuốc';
       return Scaffold(
         key: const ValueKey('chat-screen'),
+        // Nền này phủ toàn bộ màn hình hội thoại.
+        // Nền màn hội thoại và ảnh dự phòng.
         backgroundColor: AppColors.resolve(context, ChatColors.background),
         appBar: AppBar(
+          // Màu nền này xác định vùng tiêu đề màn hình chat.
+          // Nền thanh tiêu đề.
           backgroundColor: AppColors.resolveHeader(context, ChatColors.header),
+          // Tiêu đề và nút trên thanh tiêu đề.
           foregroundColor: AppColors.resolveHeader(
             context,
+            // Màu chữ và biểu tượng này tạo tương phản trên AppBar.
+            // Tiêu đề và nút trên thanh tiêu đề.
             ChatColors.headerText,
           ),
           title: Text(
@@ -452,6 +469,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           children: [
             Container(
               width: double.infinity,
+              // Màu bề mặt này phân tách vùng nội dung, bong bóng nhận và thanh soạn tin.
+              // Nền tin nhắn nhận và thanh nhập.
               color: AppColors.resolve(context, ChatColors.surface),
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
               child: Wrap(
@@ -464,12 +483,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                         ? Icons.auto_awesome_outlined
                         : Icons.support_agent_rounded,
                     size: 18,
+                    // Màu nhấn này làm nổi biểu tượng và trạng thái tư vấn.
+                    // Biểu tượng tư vấn, đường dẫn và giá.
                     color: AppColors.resolve(context, ChatColors.accent),
                   ),
                   Text(
                     status,
                     style: TextStyle(
                       fontSize: 12,
+                      // Màu phụ này giảm nhấn cho thời gian, trạng thái và hướng dẫn.
+                      // Thời gian, nhãn người gửi và hướng dẫn.
                       color: AppColors.resolve(context, ChatColors.secondary),
                     ),
                   ),
@@ -478,6 +501,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                       widget.initial!.phone,
                       style: TextStyle(
                         fontSize: 12,
+                        // Màu phụ này giảm nhấn cho thời gian, trạng thái và hướng dẫn.
+                        // Thời gian, nhãn người gửi và hướng dẫn.
                         color: AppColors.resolve(context, ChatColors.secondary),
                       ),
                     ),
@@ -489,6 +514,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             if (controller.error != null)
               Container(
                 width: double.infinity,
+// Nền lỗi này tách thông báo lỗi khỏi nội dung hội thoại.
+                // Nền thông báo lỗi.
                 color: AppColors.resolve(context, ChatColors.errorBackground),
                 padding: const EdgeInsets.all(12),
                 child: Semantics(
@@ -497,6 +524,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                     controller.error!,
                     style: TextStyle(
                       fontSize: 13,
+                      // Màu lỗi này làm rõ thông báo thao tác thất bại.
+                      // Lỗi gửi và tải tin nhắn.
                       color: AppColors.resolve(context, ChatColors.error),
                     ),
                   ),
@@ -568,6 +597,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   Widget _composer(BuildContext context) {
     final enabled = controller.canSend && !controller.busy && !picking;
     return Material(
+      // Màu bề mặt này phân tách vùng nội dung, bong bóng nhận và thanh soạn tin.
+      // Nền tin nhắn nhận và thanh nhập.
       color: AppColors.resolve(context, ChatColors.surface),
       child: SafeArea(
         top: false,
@@ -576,6 +607,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           decoration: BoxDecoration(
             border: Border(
               top: BorderSide(
+                // Màu viền này phân định thanh nhập với nội dung hội thoại.
+                // Viền thẻ sản phẩm và thanh nhập.
                 color: AppColors.resolve(context, ChatColors.border),
               ),
             ),
@@ -584,6 +617,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               ? Text(
                   'Cuộc trò chuyện không còn khả dụng.',
                   style: TextStyle(
+                    // Màu phụ này giảm nhấn cho thời gian, trạng thái và hướng dẫn.
+                    // Thời gian, nhãn người gửi và hướng dẫn.
                     color: AppColors.resolve(context, ChatColors.secondary),
                   ),
                 )
@@ -615,8 +650,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                             notice!,
                             style: TextStyle(
                               fontSize: 12,
+                              // Màu nhấn giúp thông báo ngắn nổi trên thanh soạn.
+                              // Biểu tượng tư vấn, đường dẫn và giá.
                               color: AppColors.resolve(
                                 context,
+                                // Biểu tượng tư vấn, đường dẫn và giá.
                                 ChatColors.accent,
                               ),
                             ),
@@ -659,8 +697,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                             icon: Icon(
                               Icons.add_photo_alternate_outlined,
                               color: enabled
+                                  // Biểu tượng tư vấn, đường dẫn và giá.
                                   ? AppColors.resolve(
+                                      // Màu nhấn đánh dấu thao tác gửi ảnh khả dụng.
                                       context,
+                                      // Biểu tượng tư vấn, đường dẫn và giá.
                                       ChatColors.accent,
                                     )
                                   : null,
@@ -691,19 +732,25 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                             maxLines: 4,
                             maxLength: controller.ai ? 2000 : 4000,
                             style: TextStyle(
+                              // Chữ nội dung tin nhắn.
+                              // Chữ nội dung tin nhắn.
                               color: AppColors.resolve(
                                 context,
+                                // Chữ nội dung tin nhắn.
                                 ChatColors.text,
                               ),
                             ),
                             decoration: InputDecoration(
                               hintText: controller.ai
-                                  ? 'Hỏi trợ lý AI…'
+                                  ? 'Hỏi trợ lý AI⬦'
                                   : 'Nhập tin nhắn…',
                               counterText: '',
                               filled: true,
+                              // Nền này làm rõ vùng nhập liệu.
+                              // Nền màn hội thoại và ảnh dự phòng.
                               fillColor: AppColors.resolve(
                                 context,
+                                // Nền màn hội thoại và ảnh dự phòng.
                                 ChatColors.background,
                               ),
                               border: OutlineInputBorder(
@@ -717,8 +764,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(24),
                                 borderSide: BorderSide(
+                                  // Viền nhấn cho biết ô nhập đang được focus.
+                                  // Biểu tượng tư vấn, đường dẫn và giá.
                                   color: AppColors.resolve(
                                     context,
+                                    // Biểu tượng tư vấn, đường dẫn và giá.
                                     ChatColors.accent,
                                   ),
                                 ),
@@ -733,12 +783,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                               ? 'Gửi lại cùng yêu cầu'
                               : 'Gửi tin nhắn',
                           style: IconButton.styleFrom(
+                            // Nền và biểu tượng tương phản để nhận diện nút gửi.
+                            // Nền nút gửi và tiếp nhận.
                             backgroundColor: AppColors.resolve(
                               context,
+                              // Nền nút gửi và tiếp nhận.
                               ChatColors.sendBackground,
                             ),
+                            // Biểu tượng trên nút gửi.
                             foregroundColor: AppColors.resolve(
                               context,
+                              // Biểu tượng trên nút gửi.
                               ChatColors.sendForeground,
                             ),
                             minimumSize: const Size(48, 48),
@@ -781,6 +836,8 @@ class _ChatEmpty extends StatelessWidget {
         Icon(
           ai ? Icons.auto_awesome_outlined : Icons.forum_outlined,
           size: 48,
+          // Màu nhấn này làm nổi biểu tượng và trạng thái tư vấn.
+          // Biểu tượng tư vấn, đường dẫn và giá.
           color: AppColors.resolve(context, ChatColors.accent),
         ),
         const SizedBox(height: 16),
@@ -796,6 +853,8 @@ class _ChatEmpty extends StatelessWidget {
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w600,
+            // Màu chữ này giữ nội dung tin nhắn dễ đọc trên bề mặt tương ứng.
+            // Chữ nội dung tin nhắn.
             color: AppColors.resolve(context, ChatColors.text),
           ),
         ),
@@ -809,6 +868,8 @@ class _ChatEmpty extends StatelessWidget {
           textAlign: TextAlign.center,
           style: TextStyle(
             height: 1.6,
+            // Màu phụ này giảm nhấn cho thời gian, trạng thái và hướng dẫn.
+            // Thời gian, nhãn người gửi và hướng dẫn.
             color: AppColors.resolve(context, ChatColors.secondary),
           ),
         ),
@@ -845,7 +906,7 @@ class _MessageBubble extends StatelessWidget {
         ? message.at.add(const Duration(hours: 7))
         : message.at;
     final label =
-        '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')} · ${time.day}/${time.month}';
+        '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')} Â· ${time.day}/${time.month}';
     return Align(
       alignment: own ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
@@ -858,8 +919,11 @@ class _MessageBubble extends StatelessWidget {
           ),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
+            // Nền khác nhau phân biệt tin của mình và tin nhận được.
+            // Nền tin nhắn của người đang đăng nhập.
             color: AppColors.resolve(
               context,
+              // Nền tin nhắn của người đang đăng nhập.
               own ? ChatColors.outgoing : ChatColors.surface,
             ),
             borderRadius: BorderRadius.only(
@@ -882,6 +946,8 @@ class _MessageBubble extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
+                    // Màu nhấn này làm nổi biểu tượng và trạng thái tư vấn.
+                    // Biểu tượng tư vấn, đường dẫn và giá.
                     color: AppColors.resolve(context, ChatColors.accent),
                   ),
                 ),
@@ -892,6 +958,8 @@ class _MessageBubble extends StatelessWidget {
                   message.text,
                   style: TextStyle(
                     height: 1.6,
+                    // Màu chữ này giữ nội dung tin nhắn dễ đọc trên bề mặt tương ứng.
+                    // Chữ nội dung tin nhắn.
                     color: AppColors.resolve(context, ChatColors.text),
                   ),
                 ),
@@ -961,6 +1029,8 @@ class _MessageBubble extends StatelessWidget {
                   'Giá và tồn kho được kiểm tra lại khi mua.',
                   style: TextStyle(
                     fontSize: 11,
+                    // Màu phụ này giảm nhấn cho thời gian, trạng thái và hướng dẫn.
+                    // Thời gian, nhãn người gửi và hướng dẫn.
                     color: AppColors.resolve(context, ChatColors.secondary),
                   ),
                 ),
@@ -1006,6 +1076,8 @@ class _MessageBubble extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: 10,
+                  // Màu phụ này giảm nhấn cho thời gian, trạng thái và hướng dẫn.
+                  // Thời gian, nhãn người gửi và hướng dẫn.
                   color: AppColors.resolve(context, ChatColors.secondary),
                 ),
               ),
@@ -1032,8 +1104,12 @@ class _CompactChatProduct extends StatelessWidget {
     margin: const EdgeInsets.only(top: 8),
     padding: const EdgeInsets.all(10),
     decoration: BoxDecoration(
+      // Màu bề mặt này phân tách vùng nội dung, bong bóng nhận và thanh soạn tin.
+      // Nền tin nhắn nhận và thanh nhập.
       color: AppColors.resolve(context, ChatColors.surface),
       borderRadius: BorderRadius.circular(12),
+      // Màu viền này phân định thanh nhập với nội dung hội thoại.
+      // Viền thẻ sản phẩm và thanh nhập.
       border: Border.all(color: AppColors.resolve(context, ChatColors.border)),
     ),
     child: LayoutBuilder(
@@ -1051,6 +1127,8 @@ class _CompactChatProduct extends StatelessWidget {
                 fontSize: 13,
                 height: 1.4,
                 fontWeight: FontWeight.w600,
+                // Màu chữ này giữ nội dung tin nhắn dễ đọc trên bề mặt tương ứng.
+                // Chữ nội dung tin nhắn.
                 color: AppColors.resolve(context, ChatColors.text),
               ),
             ),
@@ -1061,6 +1139,8 @@ class _CompactChatProduct extends StatelessWidget {
                   '${product.quantity} ${product.unit}',
                   style: TextStyle(
                     fontSize: 11,
+                    // Màu phụ này giảm nhấn cho thời gian, trạng thái và hướng dẫn.
+                    // Thời gian, nhãn người gửi và hướng dẫn.
                     color: AppColors.resolve(context, ChatColors.secondary),
                   ),
                 ),
@@ -1072,6 +1152,8 @@ class _CompactChatProduct extends StatelessWidget {
                   'Giá tư vấn: ${formatVnd(product.price!)}',
                   style: TextStyle(
                     fontSize: 12,
+                    // Màu nhấn này làm nổi biểu tượng và trạng thái tư vấn.
+                    // Biểu tượng tư vấn, đường dẫn và giá.
                     color: AppColors.resolve(context, ChatColors.accent),
                   ),
                 ),
@@ -1127,6 +1209,8 @@ class ChatImage extends StatelessWidget {
         child: Icon(
           Icons.image_outlined,
           size: 32,
+          // Màu phụ này giảm nhấn cho thời gian, trạng thái và hướng dẫn.
+          // Thời gian, nhãn người gửi và hướng dẫn.
           color: AppColors.resolve(context, ChatColors.secondary),
         ),
       ),

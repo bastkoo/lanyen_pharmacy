@@ -34,6 +34,7 @@ class HomeColors {
   static const promotionTitle = AppColors.textPrimary;
 
   // Màu đường viền của khung Ưu đãi từ Lan Yến.
+  // Màu này thể hiện thành phần giao diện này.
   static final promotionBorder = AppColors.primaryDark.withValues(alpha: .24);
 
   // Màu biểu tượng của khung Ưu đãi từ Lan Yến.
@@ -244,6 +245,7 @@ class HomeColors {
   // Lời nhắn ngắn bên dưới thông điệp chính.
   static const brandSupporting = AppColors.textSecondary;
   // Đường viền nhẹ của khối lời chào.
+  // Màu này thể hiện thành phần giao diện này.
   static final brandBorder = AppColors.primaryDark.withValues(alpha: .12);
   // Nền tròn nâng ảnh dược sĩ khỏi khối lời chào.
   static const brandPortraitBackground = AppColors.surface;
@@ -427,6 +429,7 @@ class HomeColors {
       ).defaultStyleOf(context),
       Theme.of(context).textButtonTheme.style,
     ),
+    // Màu này thể hiện thành phần giao diện này.
     foreground: AppColors.resolve(context, ordersText),
     background: ordersBackground,
     disabledText: ordersDisabledText,
@@ -563,7 +566,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         ],
         body: RefreshIndicator(
           onRefresh: widget.home.load,
+          // Vòng xanh xuất hiện khi kéo trang chủ xuống để tải lại dữ liệu.
           color: AppColors.resolve(context, HomeColors.homeRefreshForeground),
+          // Màu này thể hiện nền.
           backgroundColor: HomeColors.homeRefreshBackground,
           child: ListView(
             key: const ValueKey('customer-home-content'),
@@ -622,6 +627,7 @@ class _BrandHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.titleLarge!.copyWith(
       fontSize: 22,
+      // Chữ tiêu đề của cụm logo và tên nhà thuốc ở đầu trang.
       color: AppColors.resolve(context, HomeColors.headerTitle),
       fontWeight: FontWeight.w600,
     );
@@ -631,6 +637,7 @@ class _BrandHeader extends StatelessWidget {
       textScaler: MediaQuery.textScalerOf(context),
     )..layout();
     return ColoredBox(
+      // Màu nền của cụm logo và tên nhà thuốc ở đầu trang.
       color: AppColors.resolve(context, HomeColors.headerBackground),
       child: Center(
         child: FittedBox(
@@ -661,8 +668,10 @@ class _BrandHeader extends StatelessWidget {
                           fontSize: 11,
                           letterSpacing: 2.4,
                           fontWeight: FontWeight.w600,
+                          // Chữ PHARMACY ngay dưới Lan Yến trong cụm nhận diện ở chính giữa.
                           color: AppColors.resolve(
                             context,
+                            // Chữ PHARMACY ngay dưới Lan Yến trong cụm nhận diện ở chính giữa.
                             HomeColors.headerSubtitle,
                           ),
                         ),
@@ -730,6 +739,7 @@ class _SearchBar extends StatelessWidget {
   /// build: Dựng giao diện chủ khách hàng với tìm kiếm, danh mục, ưu đãi và tư vấn.
   @override
   Widget build(BuildContext context) => Material(
+    // Màu hiển thị của thanh tìm kiếm ở đầu trang.
     color: AppColors.resolve(context, HomeColors.searchContainer),
     shape: Theme.of(context).appBarTheme.shape,
     clipBehavior: Clip.antiAlias,
@@ -754,10 +764,13 @@ class _SearchBar extends StatelessWidget {
                 child: TextField(
                   key: const ValueKey('home-search'),
                   style: TextStyle(
+                    // Màu chữ của thanh tìm kiếm ở đầu trang.
                     color: AppColors.resolve(context, HomeColors.searchText),
                   ),
+                  // Con trỏ nhập chữ của thanh tìm kiếm ở đầu trang.
                   cursorColor: AppColors.resolve(
                     context,
+                    // Con trỏ nhập chữ của thanh tìm kiếm ở đầu trang.
                     HomeColors.searchCursor,
                   ),
                   controller: search,
@@ -766,26 +779,34 @@ class _SearchBar extends StatelessWidget {
                   onSubmitted: onSearch,
                   decoration: InputDecoration(
                     labelText: 'Tìm thông tin thuốc',
+                    // Màu này thể hiện biểu tượng.
                     prefixIconColor: HomeColors.searchPrefixIcon,
                     labelStyle: WidgetStateTextStyle.resolveWith(
                       (states) => TextStyle(
                         color: states.contains(WidgetState.error)
+                            // Màu lỗi của thanh tìm kiếm ở đầu trang.
                             ? AppColors.resolve(context, HomeColors.searchError)
                             : states.contains(WidgetState.focused)
+                            // Màu nhãn của thanh tìm kiếm ở đầu trang.
                             ? AppColors.resolve(
                                 context,
+                                // Màu nhãn của thanh tìm kiếm ở đầu trang.
                                 HomeColors.searchFocusedLabel,
                               )
+                            // Màu nhãn của thanh tìm kiếm ở đầu trang.
                             : AppColors.resolve(
                                 context,
+                                // Màu nhãn của thanh tìm kiếm ở đầu trang.
                                 HomeColors.searchLabel,
                               ),
                       ),
                     ),
                     counterText: '',
                     filled: true,
+                    // Màu nền của nút mũi tên đóng tìm kiếm.
                     fillColor: AppColors.resolve(
                       context,
+                      // Màu nền của nút mũi tên đóng tìm kiếm.
                       HomeColors.searchBackground,
                     ),
                     border: OutlineInputBorder(
@@ -794,8 +815,10 @@ class _SearchBar extends StatelessWidget {
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(100),
                       borderSide: BorderSide(
+                        // Màu đường viền của thanh tìm kiếm ở đầu trang.
                         color: AppColors.resolve(
                           context,
+                          // Màu đường viền của thanh tìm kiếm ở đầu trang.
                           HomeColors.searchBorder,
                         ),
                       ),
@@ -803,8 +826,10 @@ class _SearchBar extends StatelessWidget {
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(100),
                       borderSide: BorderSide(
+                        // Màu đường viền của thanh tìm kiếm ở đầu trang.
                         color: AppColors.resolve(
                           context,
+                          // Màu đường viền của thanh tìm kiếm ở đầu trang.
                           HomeColors.searchFocusBorder,
                         ),
                         width: 2,
@@ -812,6 +837,7 @@ class _SearchBar extends StatelessWidget {
                     ),
                     prefixIcon: browsing
                         ? IconButton(
+                            // Màu này thể hiện màu chữ và nền của nút thao tác.
                             style: HomeColors.searchBackStyle(context),
                             onPressed: onBack,
                             tooltip: 'Đóng tìm kiếm',
@@ -819,6 +845,7 @@ class _SearchBar extends StatelessWidget {
                           )
                         : const Icon(Icons.search),
                     suffixIcon: IconButton(
+                      // Màu này thể hiện màu chữ và nền của nút thao tác.
                       style: HomeColors.searchActionStyle(context),
                       tooltip: 'Tìm kiếm',
                       icon: const Icon(Icons.arrow_forward),
@@ -854,15 +881,18 @@ class _Greeting extends StatelessWidget {
             : 'Xin chào, $name',
         style: Theme.of(context).textTheme.titleMedium?.copyWith(
           fontWeight: FontWeight.w600,
+          // Màu chữ của dòng Xin chào tên khách hàng.
           color: AppColors.resolve(context, HomeColors.greetingText),
         ),
       );
       final orders = TextButton.icon(
+        // Màu này thể hiện màu chữ và nền của nút thao tác.
         style: HomeColors.ordersStyle(context),
         onPressed: onOrders,
         icon: Icon(
           Icons.receipt_long_outlined,
           size: 20,
+          // Màu biểu tượng của nút Đơn của tôi.
           color: AppColors.resolve(context, HomeColors.ordersIcon),
         ),
         label: const Text('Đơn của tôi'),
@@ -896,9 +926,11 @@ class _BrandBanner extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
+      // Màu nền của banner lời chào của nhà thuốc.
       color: AppColors.resolve(context, HomeColors.brandBackground),
       borderRadius: BorderRadius.circular(16),
       border: Border.all(
+        // Màu này thể hiện thành phần giao diện này.
         color: AppColors.resolve(context, HomeColors.brandBorder),
       ),
     ),
@@ -913,6 +945,7 @@ class _BrandBanner extends StatelessWidget {
             Text(
               'DƯỢC SĨ LAN YẾN',
               style: TextStyle(
+                // Nhãn dược sĩ phía trên lời chào.
                 color: AppColors.resolve(context, HomeColors.brandEyebrow),
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
@@ -923,6 +956,7 @@ class _BrandBanner extends StatelessWidget {
             Text(
               'Chút quan tâm.\nThêm an tâm.',
               style: TextStyle(
+                // Chữ thông điệp của banner lời chào của nhà thuốc.
                 color: AppColors.resolve(context, HomeColors.brandMessage),
                 fontSize: stacked ? 23 : 21,
                 height: 1.35,
@@ -934,6 +968,7 @@ class _BrandBanner extends StatelessWidget {
         final supporting = Text(
           'Chăm sóc bắt đầu\ntừ sự lắng nghe.',
           style: TextStyle(
+            // Lời nhắn ngắn bên dưới thông điệp chính.
             color: AppColors.resolve(context, HomeColors.brandSupporting),
             fontSize: 13,
             height: 1.6,
@@ -992,8 +1027,10 @@ class _PharmacistIllustration extends StatelessWidget {
           width: size,
           height: size,
           decoration: BoxDecoration(
+            // Nền tròn nâng ảnh dược sĩ khỏi khối lời chào.
             color: AppColors.resolve(
               context,
+              // Nền tròn nâng ảnh dược sĩ khỏi khối lời chào.
               HomeColors.brandPortraitBackground,
             ),
             shape: BoxShape.circle,
@@ -1021,12 +1058,17 @@ class _ConsultBanner extends StatelessWidget {
   /// build: Dựng giao diện chủ khách hàng với tìm kiếm, danh mục, ưu đãi và tư vấn.
   @override
   Widget build(BuildContext context) => Material(
+    // Màu nền của khối bấm vào Tư vấn thuốc.
     color: AppColors.resolve(context, HomeColors.consultBackground),
     borderRadius: BorderRadius.circular(12),
     child: InkWell(
+      // Màu này thể hiện viền nhấn khi mục được chọn bằng bàn phím.
       focusColor: HomeColors.consultFocus,
+      // Màu này thể hiện lớp phủ khi con trỏ trỏ lên mục.
       hoverColor: HomeColors.consultHover,
+      // Màu này thể hiện màu làm nổi mục đang tương tác.
       highlightColor: HomeColors.consultHighlight,
+      // Màu này thể hiện lớp phủ khi người dùng nhấn mục.
       splashColor: HomeColors.consultPressed,
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -1036,8 +1078,10 @@ class _ConsultBanner extends StatelessWidget {
           children: [
             Icon(
               Icons.support_agent,
+              // Màu biểu tượng của khối bấm vào Tư vấn thuốc.
               color: AppColors.resolve(
                 context,
+                // Màu biểu tượng của khối bấm vào Tư vấn thuốc.
                 HomeColors.consultPharmacistIcon,
               ),
               size: 30,
@@ -1051,8 +1095,10 @@ class _ConsultBanner extends StatelessWidget {
                     'Tư vấn thuốc',
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
+                      // Chữ tiêu đề của khối bấm vào Tư vấn thuốc.
                       color: AppColors.resolve(
                         context,
+                        // Chữ tiêu đề của khối bấm vào Tư vấn thuốc.
                         HomeColors.consultTitle,
                       ),
                     ),
@@ -1060,8 +1106,10 @@ class _ConsultBanner extends StatelessWidget {
                   Text(
                     'Dược sĩ đồng hành cùng bạn',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      // Màu hiển thị của khối bấm vào Tư vấn thuốc.
                       color: AppColors.resolve(
                         context,
+                        // Màu hiển thị của khối bấm vào Tư vấn thuốc.
                         HomeColors.consultSubtitle,
                       ),
                     ),
@@ -1072,6 +1120,7 @@ class _ConsultBanner extends StatelessWidget {
             const SizedBox(width: 4),
             Icon(
               Icons.forum_outlined,
+              // Màu biểu tượng của khối bấm vào Tư vấn thuốc.
               color: AppColors.resolve(context, HomeColors.consultChatIcon),
               size: 24,
             ),
@@ -1105,9 +1154,11 @@ class _PromotionsSection extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
+      // Màu nền của khung Ưu đãi từ Lan Yến.
       color: AppColors.resolve(context, HomeColors.promotionBackground),
       borderRadius: BorderRadius.circular(16),
       border: Border.all(
+        // Màu này thể hiện thành phần giao diện này.
         color: AppColors.resolve(context, HomeColors.promotionBorder),
       ),
     ),
@@ -1120,6 +1171,7 @@ class _PromotionsSection extends StatelessWidget {
             children: [
               Icon(
                 Icons.local_offer_rounded,
+                // Màu biểu tượng của khung Ưu đãi từ Lan Yến.
                 color: AppColors.resolve(context, HomeColors.promotionIcon),
                 size: 24,
               ),
@@ -1127,6 +1179,7 @@ class _PromotionsSection extends StatelessWidget {
               Expanded(
                 child: CustomerHeading(
                   'Ưu đãi từ Lan Yến',
+                  // Chữ tiêu đề của khung Ưu đãi từ Lan Yến.
                   color: AppColors.resolve(context, HomeColors.promotionTitle),
                 ),
               ),
@@ -1239,6 +1292,7 @@ class _PromotionClock extends StatelessWidget {
                   ? 'Kết thúc sau'
                   : 'Đã kết thúc',
               style: TextStyle(
+                // Màu nhãn của đồng hồ Bắt đầu sau/Kết thúc sau.
                 color: AppColors.resolve(context, HomeColors.countdownLabel),
                 fontWeight: FontWeight.w600,
                 fontSize: 13,
@@ -1262,8 +1316,10 @@ class _PromotionClock extends StatelessWidget {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
+                          // Màu nền của ô số của đồng hồ đếm ngược.
                           color: AppColors.resolve(
                             context,
+                            // Màu nền của ô số của đồng hồ đếm ngược.
                             HomeColors.countdownCellBackground,
                           ),
                           borderRadius: BorderRadius.circular(6),
@@ -1274,8 +1330,10 @@ class _PromotionClock extends StatelessWidget {
                             Text(
                               parts[index].toString().padLeft(2, '0'),
                               style: TextStyle(
+                                // Màu chữ số của đồng hồ Bắt đầu sau/Kết thúc sau.
                                 color: AppColors.resolve(
                                   context,
+                                  // Màu chữ số của đồng hồ Bắt đầu sau/Kết thúc sau.
                                   HomeColors.countdownDigit,
                                 ),
                                 fontWeight: FontWeight.w600,
@@ -1286,8 +1344,10 @@ class _PromotionClock extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 10,
                                 height: 1.2,
+                                // Chữ ngày/giờ/phút/giây nằm dưới từng ô số đếm ngược.
                                 color: AppColors.resolve(
                                   context,
+                                  // Chữ ngày/giờ/phút/giây nằm dưới từng ô số đếm ngược.
                                   HomeColors.countdownUnit,
                                 ),
                               ),
@@ -1383,6 +1443,7 @@ class _CategoriesSection extends StatelessWidget {
     children: [
       CustomerHeading(
         'Danh mục sản phẩm',
+        // Chữ tiêu đề của khối danh mục sản phẩm.
         color: AppColors.resolve(context, HomeColors.categoryTitle),
       ),
       const SizedBox(height: 12),
@@ -1447,6 +1508,7 @@ class _CategoriesSection extends StatelessWidget {
           !home.categoriesLoading &&
           home.categoriesError == null)
         TextButton(
+          // Màu này thể hiện màu chữ và nền của nút thao tác.
           style: HomeColors.expandStyle(context),
           key: const ValueKey('expand-categories'),
           onPressed: home.toggleCategories,
@@ -1472,12 +1534,17 @@ class _CategoryTile extends StatelessWidget {
   /// build: Dựng giao diện Một mục danh mục với biểu tượng và tên.
   @override
   Widget build(BuildContext context) => Material(
+    // Màu nền của khối danh mục sản phẩm.
     color: AppColors.resolve(context, HomeColors.categoryBackground),
     borderRadius: BorderRadius.circular(12),
     child: InkWell(
+      // Màu này thể hiện viền nhấn khi mục được chọn bằng bàn phím.
       focusColor: HomeColors.categoryFocus,
+      // Màu này thể hiện lớp phủ khi con trỏ trỏ lên mục.
       hoverColor: HomeColors.categoryHover,
+      // Màu này thể hiện màu làm nổi mục đang tương tác.
       highlightColor: HomeColors.categoryHighlight,
+      // Màu này thể hiện lớp phủ khi người dùng nhấn mục.
       splashColor: HomeColors.categoryPressed,
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -1489,6 +1556,7 @@ class _CategoryTile extends StatelessWidget {
             Icon(
               _categoryIcon(category.name),
               size: 32,
+              // Màu biểu tượng của khối danh mục sản phẩm.
               color: AppColors.resolve(context, HomeColors.categoryIcon),
             ),
             const SizedBox(height: 12),
@@ -1498,6 +1566,7 @@ class _CategoryTile extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: TextStyle(
+                // Màu chữ của khối danh mục sản phẩm.
                 color: AppColors.resolve(context, HomeColors.categoryText),
               ),
             ),
@@ -1537,6 +1606,7 @@ class _BrandQuestions extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      // Đường phân cách của khối thông điệp nhà thuốc cuối trang.
       Divider(color: AppColors.resolve(context, HomeColors.footerDivider)),
       const SizedBox(height: 24),
       Row(
@@ -1545,6 +1615,7 @@ class _BrandQuestions extends StatelessWidget {
           Icon(
             Icons.spa_outlined,
             size: 40,
+            // Màu biểu tượng của khối thông điệp nhà thuốc cuối trang.
             color: AppColors.resolve(context, HomeColors.footerLeafIcon),
           ),
           const SizedBox(width: 16),
@@ -1557,6 +1628,7 @@ class _BrandQuestions extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     letterSpacing: 1.5,
+                    // Chữ LAN YẾN PHARMACY nhỏ của khối thông điệp nhà thuốc cuối trang.
                     color: AppColors.resolve(context, HomeColors.footerEyebrow),
                     fontWeight: FontWeight.w600,
                   ),
@@ -1565,6 +1637,7 @@ class _BrandQuestions extends StatelessWidget {
                 Text(
                   'Trao sự tận tâm,\ngửi trọn an tâm.',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    // Màu hiển thị của khối thông điệp nhà thuốc cuối trang.
                     color: AppColors.resolve(context, HomeColors.footerHeading),
                   ),
                 ),
@@ -1572,6 +1645,7 @@ class _BrandQuestions extends StatelessWidget {
                 Text(
                   'Mỗi câu hỏi đều xứng đáng được lắng nghe. Mỗi lựa chọn sức khỏe đều cần sự thấu hiểu.',
                   style: TextStyle(
+                    // Màu hiển thị của khối thông điệp nhà thuốc cuối trang.
                     color: AppColors.resolve(context, HomeColors.footerBody),
                   ),
                 ),
@@ -1585,6 +1659,7 @@ class _BrandQuestions extends StatelessWidget {
         children: [
           Icon(
             Icons.favorite_outline,
+            // Màu biểu tượng của khối thông điệp nhà thuốc cuối trang.
             color: AppColors.resolve(context, HomeColors.footerHeartIcon),
             size: 20,
           ),
@@ -1594,6 +1669,7 @@ class _BrandQuestions extends StatelessWidget {
               'Quan tâm mỗi ngày. An tâm mỗi lựa chọn.',
               style: TextStyle(
                 fontSize: 14,
+                // Chữ câu nói cuối trang của khối thông điệp nhà thuốc cuối trang.
                 color: AppColors.resolve(context, HomeColors.footerTagline),
               ),
             ),
@@ -1626,61 +1702,86 @@ class _PromotionTab extends StatelessWidget {
     final active = program.active;
     final background = active
         ? (selected
+              // Màu nền của thẻ chương trình đang diễn ra mà bạn đang chọn.
               ? AppColors.resolve(
                   context,
+                  // Màu nền của thẻ chương trình đang diễn ra mà bạn đang chọn.
                   HomeColors.activeProgramSelectedBackground,
                 )
+              // Màu nền của thẻ chương trình sắp diễn ra mà bạn đang chọn.
               : AppColors.resolve(
                   context,
                   const Color.fromARGB(255, 255, 255, 255),
                 ))
         : (selected
+              // Màu nền của thẻ chương trình sắp diễn ra mà bạn đang chọn.
               ? AppColors.resolve(
                   context,
+                  // Màu nền của thẻ chương trình sắp diễn ra mà bạn đang chọn.
                   HomeColors.upcomingProgramSelectedBackground,
                 )
+              // Màu nền của thẻ chương trình sắp diễn ra chưa được chọn.
               : AppColors.resolve(
                   context,
+                  // Màu nền của thẻ chương trình sắp diễn ra chưa được chọn.
                   HomeColors.upcomingProgramBackground,
                 ));
     final title = active
         ? (selected
+              // Chữ tiêu đề của thẻ chương trình đang diễn ra mà bạn đang chọn.
               ? AppColors.resolve(
                   context,
+                  // Chữ tiêu đề của thẻ chương trình đang diễn ra mà bạn đang chọn.
                   HomeColors.activeProgramSelectedTitle,
                 )
+              // Chữ tiêu đề của thẻ chương trình đang diễn ra chưa được chọn.
               : AppColors.resolve(context, HomeColors.activeProgramTitle))
         : (selected
+              // Chữ tiêu đề của thẻ chương trình sắp diễn ra mà bạn đang chọn.
               ? AppColors.resolve(
                   context,
+                  // Chữ tiêu đề của thẻ chương trình sắp diễn ra mà bạn đang chọn.
                   HomeColors.upcomingProgramSelectedTitle,
                 )
+              // Chữ tiêu đề của thẻ chương trình sắp diễn ra chưa được chọn.
               : AppColors.resolve(context, HomeColors.upcomingProgramTitle));
     final dates = active
         ? (selected
+              // Chữ khoảng ngày áp dụng của thẻ chương trình đang diễn ra mà bạn đang chọn.
               ? AppColors.resolve(
                   context,
+                  // Chữ khoảng ngày áp dụng của thẻ chương trình đang diễn ra mà bạn đang chọn.
                   HomeColors.activeProgramSelectedDates,
                 )
+              // Chữ khoảng ngày áp dụng của thẻ chương trình đang diễn ra chưa được chọn.
               : AppColors.resolve(context, HomeColors.activeProgramDates))
         : (selected
+              // Chữ khoảng ngày áp dụng của thẻ chương trình sắp diễn ra mà bạn đang chọn.
               ? AppColors.resolve(
                   context,
+                  // Chữ khoảng ngày áp dụng của thẻ chương trình sắp diễn ra mà bạn đang chọn.
                   HomeColors.upcomingProgramSelectedDates,
                 )
+              // Chữ khoảng ngày áp dụng của thẻ chương trình sắp diễn ra chưa được chọn.
               : AppColors.resolve(context, HomeColors.upcomingProgramDates));
     final status = active
         ? (selected
+              // Chữ Đang diễn ra/Sắp diễn ra của thẻ chương trình đang diễn ra mà bạn đang chọn.
               ? AppColors.resolve(
                   context,
+                  // Chữ Đang diễn ra/Sắp diễn ra của thẻ chương trình đang diễn ra mà bạn đang chọn.
                   HomeColors.activeProgramSelectedStatus,
                 )
+              // Chữ Đang diễn ra/Sắp diễn ra của thẻ chương trình đang diễn ra chưa được chọn.
               : AppColors.resolve(context, HomeColors.activeProgramStatus))
         : (selected
+              // Chữ Đang diễn ra/Sắp diễn ra của thẻ chương trình sắp diễn ra mà bạn đang chọn.
               ? AppColors.resolve(
                   context,
+                  // Chữ Đang diễn ra/Sắp diễn ra của thẻ chương trình sắp diễn ra mà bạn đang chọn.
                   HomeColors.upcomingProgramSelectedStatus,
                 )
+              // Chữ Đang diễn ra/Sắp diễn ra của thẻ chương trình sắp diễn ra chưa được chọn.
               : AppColors.resolve(context, HomeColors.upcomingProgramStatus));
     return SizedBox(
       width: scale > 1.4 ? 292 : 230,
@@ -1694,12 +1795,15 @@ class _PromotionTab extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             side: BorderSide(
               width: selected ? 2 : 1,
+              // Viền chương trình đang diễn ra được chọn.
               color: AppColors.resolve(
                 context,
                 selected
                     ? (active
+                          // Viền chương trình đang diễn ra được chọn.
                           ? HomeColors.activeProgramBorder
                           : const Color.fromARGB(255, 234, 232, 228))
+                    // Viền chương trình chưa chọn.
                     : HomeColors.programBorder,
               ),
             ),
@@ -1707,6 +1811,7 @@ class _PromotionTab extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(10),
+            // Màu này thể hiện thành phần giao diện này.
             overlayColor: HomeColors.programOverlay(context),
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -1714,7 +1819,9 @@ class _PromotionTab extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Tooltip(
+                    // Màu này thể hiện thành phần giao diện này.
                     decoration: HomeColors.programTooltipDecoration(context),
+                    // Màu này thể hiện màu chữ và nền của nút thao tác.
                     textStyle: HomeColors.programTooltipTextStyle(context),
                     message: program.name,
                     child: Text(

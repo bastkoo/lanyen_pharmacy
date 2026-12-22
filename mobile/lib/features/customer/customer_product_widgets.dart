@@ -161,10 +161,14 @@ class CustomerProductColors {
           Theme.of(context).textButtonTheme.style,
         ),
         foreground: selected
+            // Màu này thể hiện thành phần giao diện này.
             ? AppColors.resolve(context, unitSelectedText)
+            // Màu này thể hiện thành phần giao diện này.
             : AppColors.resolve(context, unitText),
         background: selected
+            // Màu này thể hiện thành phần giao diện này.
             ? AppColors.resolve(context, unitSelectedBackground)
+            // Màu này thể hiện thành phần giao diện này.
             : AppColors.resolve(context, unitBackground),
         disabledText: unitDisabledText,
         disabledBackground: unitDisabledBackground,
@@ -179,7 +183,9 @@ class CustomerProductColors {
         side: WidgetStatePropertyAll(
           BorderSide(
             color: selected
+                // Màu này thể hiện thành phần giao diện này.
                 ? AppColors.resolve(context, unitSelectedBorder)
+                // Màu này thể hiện thành phần giao diện này.
                 : AppColors.resolve(context, unitBorder),
           ),
         ),
@@ -195,7 +201,9 @@ class CustomerProductColors {
       ).defaultStyleOf(context),
       Theme.of(context).filledButtonTheme.style,
     ),
+    // Màu này thể hiện thành phần giao diện này.
     foreground: AppColors.resolve(context, purchaseText),
+    // Màu này thể hiện thành phần giao diện này.
     background: AppColors.resolve(context, purchaseBackground),
     disabledText: purchaseDisabledText,
     disabledBackground: purchaseDisabledBackground,
@@ -249,6 +257,7 @@ class CustomerProductCard extends StatelessWidget {
   /// build: Dựng giao diện Thẻ thuốc, ảnh, giá, chọn đơn vị và điều khiển mua dùng chung.
   @override
   Widget build(BuildContext context) => Material(
+    // Màu nền của thông tin trên thẻ sản phẩm.
     color: AppColors.resolve(context, CustomerProductColors.productBackground),
     borderRadius: BorderRadius.circular(12),
     child: Padding(
@@ -257,9 +266,13 @@ class CustomerProductCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           InkWell(
+            // Màu này thể hiện viền nhấn khi mục được chọn bằng bàn phím.
             focusColor: CustomerProductColors.productFocus,
+            // Màu này thể hiện lớp phủ khi con trỏ trỏ lên mục.
             hoverColor: CustomerProductColors.productHover,
+            // Màu này thể hiện màu làm nổi mục đang tương tác.
             highlightColor: CustomerProductColors.productHighlight,
+            // Màu này thể hiện lớp phủ khi người dùng nhấn mục.
             splashColor: CustomerProductColors.productPressed,
             onTap: onTap,
             borderRadius: BorderRadius.circular(8),
@@ -279,6 +292,7 @@ class CustomerProductCard extends StatelessWidget {
                     overflow: compact ? TextOverflow.ellipsis : null,
                     style: TextStyle(
                       fontSize: dense ? 12 : 13,
+                      // Màu này thể hiện thành phần giao diện này.
                       color: AppColors.resolve(
                         context,
                         const Color.fromARGB(255, 54, 36, 41),
@@ -387,8 +401,10 @@ class CustomerPurchaseControlsState extends State<CustomerPurchaseControls> {
                       : 'Còn ${price.quota} ${price.unit} ưu đãi',
                   style: TextStyle(
                     fontSize: widget.dense ? 10 : 12,
+                    // Chữ số lượng ưu đãi còn lại/dự kiến của thông tin trên thẻ sản phẩm.
                     color: AppColors.resolve(
                       context,
+                      // Chữ số lượng ưu đãi còn lại/dự kiến của thông tin trên thẻ sản phẩm.
                       CustomerProductColors.productQuota,
                     ),
                   ),
@@ -412,7 +428,9 @@ class CustomerPurchaseControlsState extends State<CustomerPurchaseControls> {
               FilledButton(
                 style:
                     (available && product.consultation && !product.upcomingOffer
+                            // Màu này thể hiện màu chữ và nền của nút thao tác.
                             ? CustomerProductColors.consultStyle(context)
+                            // Màu này thể hiện màu chữ và nền của nút thao tác.
                             : CustomerProductColors.purchaseStyle(context))
                         .copyWith(
                           minimumSize: const WidgetStatePropertyAll(
@@ -429,9 +447,11 @@ class CustomerPurchaseControlsState extends State<CustomerPurchaseControls> {
                                 ((available &&
                                                     product.consultation &&
                                                     !product.upcomingOffer
+                                                // Màu này thể hiện màu chữ và nền của nút thao tác.
                                                 ? CustomerProductColors.consultStyle(
                                                     context,
                                                   )
+                                                // Màu này thể hiện màu chữ và nền của nút thao tác.
                                                 : CustomerProductColors.purchaseStyle(
                                                     context,
                                                   ))
@@ -460,6 +480,7 @@ class CustomerPurchaseControlsState extends State<CustomerPurchaseControls> {
                               home.purchaseMessage ??
                                   'Vui lòng kiểm tra giỏ hàng.',
                               style: const TextStyle(
+                                // Màu này thể hiện nội dung chữ.
                                 color: CustomerProductColors.snackbarText,
                               ),
                             ),
@@ -508,6 +529,7 @@ class _UnitOptions extends StatelessWidget {
                 child: TextButton(
                   key: ValueKey('unit-option-${unit.id}'),
                   style:
+                      // Màu này thể hiện màu chữ và nền của nút thao tác.
                       CustomerProductColors.unitButtonStyle(
                         context,
                         selectedId == unit.id,
@@ -523,6 +545,7 @@ class _UnitOptions extends StatelessWidget {
                         ),
                         textStyle: WidgetStateProperty.resolveWith(
                           (states) =>
+                              // Màu này thể hiện màu chữ và nền của nút thao tác.
                               (CustomerProductColors.unitButtonStyle(
                                         context,
                                         selectedId == unit.id,
@@ -569,8 +592,10 @@ class CustomerProductImage extends StatelessWidget {
       child: Icon(
         Icons.medication_outlined,
         size: 44,
+        // Màu hiển thị của vùng ảnh sản phẩm.
         color: AppColors.resolve(
           context,
+          // Màu hiển thị của vùng ảnh sản phẩm.
           CustomerProductColors.productImagePlaceholder,
         ),
       ),
@@ -597,8 +622,10 @@ class CustomerProductImage extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
+                // Màu nền của nhãn phần trăm/Ưu đãi trên ảnh sản phẩm.
                 color: AppColors.resolve(
                   context,
+                  // Màu nền của nhãn phần trăm/Ưu đãi trên ảnh sản phẩm.
                   CustomerProductColors.productBadgeBackground,
                 ),
                 borderRadius: BorderRadius.circular(6),
@@ -606,8 +633,10 @@ class CustomerProductImage extends StatelessWidget {
               child: Text(
                 product.offerBadge!,
                 style: TextStyle(
+                  // Màu chữ của nhãn phần trăm/Ưu đãi trên ảnh sản phẩm.
                   color: AppColors.resolve(
                     context,
+                    // Màu chữ của nhãn phần trăm/Ưu đãi trên ảnh sản phẩm.
                     CustomerProductColors.productBadgeText,
                   ),
                   fontSize: dense ? 9 : 11,
@@ -637,8 +666,10 @@ class _PriceLabel extends StatelessWidget {
       return Text(
         'Cần dược sĩ tư vấn',
         style: TextStyle(
+          // Màu hiển thị của thông tin trên thẻ sản phẩm.
           color: AppColors.resolve(
             context,
+            // Màu hiển thị của thông tin trên thẻ sản phẩm.
             CustomerProductColors.productConsultation,
           ),
           fontWeight: FontWeight.w600,
@@ -650,6 +681,7 @@ class _PriceLabel extends StatelessWidget {
       return Text(
         'Chưa công bố giá',
         style: TextStyle(
+          // Màu hiển thị của thông tin trên thẻ sản phẩm.
           color: AppColors.resolve(context, CustomerProductColors.productStock),
         ),
       );
@@ -665,8 +697,10 @@ class _PriceLabel extends StatelessWidget {
         Text(
           '${formatVnd(discounted ? price.sale! : price.original)} / ${price.unit}',
           style: TextStyle(
+            // Chữ giá bán của thông tin trên thẻ sản phẩm.
             color: AppColors.resolve(
               context,
+              // Chữ giá bán của thông tin trên thẻ sản phẩm.
               CustomerProductColors.productPrice,
             ),
             fontWeight: FontWeight.w600,
@@ -678,12 +712,16 @@ class _PriceLabel extends StatelessWidget {
             semanticsLabel: 'Giá gốc ${formatVnd(price.original)}',
             style: TextStyle(
               decoration: TextDecoration.lineThrough,
+              // Giá gốc gạch ngang của giá gốc bị gạch ngang trên thẻ sản phẩm.
               color: AppColors.resolve(
                 context,
+                // Giá gốc gạch ngang của giá gốc bị gạch ngang trên thẻ sản phẩm.
                 CustomerProductColors.productOriginalPrice,
               ),
+              // Giá gốc gạch ngang của giá gốc bị gạch ngang trên thẻ sản phẩm.
               decorationColor: AppColors.resolve(
                 context,
+                // Giá gốc gạch ngang của giá gốc bị gạch ngang trên thẻ sản phẩm.
                 CustomerProductColors.productOriginalPrice,
               ),
             ),
@@ -693,8 +731,10 @@ class _PriceLabel extends StatelessWidget {
             'Giá ưu đãi dự kiến',
             style: TextStyle(
               fontSize: 12,
+              // Màu hiển thị của thông tin trên thẻ sản phẩm.
               color: AppColors.resolve(
                 context,
+                // Màu hiển thị của thông tin trên thẻ sản phẩm.
                 CustomerProductColors.productOfferCaption,
               ),
             ),

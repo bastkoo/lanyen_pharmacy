@@ -163,18 +163,24 @@ class PharmacyInformationScreen extends StatelessWidget {
   /// build: Dựng giao diện Các trang thông tin, hướng dẫn và chính sách nhà thuốc.
   @override
   Widget build(BuildContext context) => Scaffold(
+    // Nền trang nội dung nhà thuốc.
     backgroundColor: AppColors.resolve(
       context,
+      // Nền trang nội dung nhà thuốc.
       PharmacyInformationColors.background,
     ),
     appBar: AppBar(
       title: Text(document.title),
+      // Nền và chữ của Appbar.
       backgroundColor: AppColors.resolveHeader(
         context,
+        // Nền và chữ của Appbar.
         PharmacyInformationColors.header,
       ),
+      // Chữ và nút quay lại trên Appbar.
       foregroundColor: AppColors.resolveHeader(
         context,
+        // Chữ và nút quay lại trên Appbar.
         PharmacyInformationColors.headerText,
       ),
     ),
@@ -187,16 +193,20 @@ class PharmacyInformationScreen extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
+                // Nền biểu tượng đầu bài.
                 color: AppColors.resolve(
                   context,
+                  // Nền biểu tượng đầu bài.
                   PharmacyInformationColors.iconBackground,
                 ),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Icon(
                 document.icon,
+                // Biểu tượng đầu bài.
                 color: AppColors.resolve(
                   context,
+                  // Biểu tượng đầu bài.
                   PharmacyInformationColors.icon,
                 ),
                 size: 28,
@@ -207,8 +217,10 @@ class PharmacyInformationScreen extends StatelessWidget {
           Text(
             document.description,
             style: TextStyle(
+              // Tiêu đề từng mục.
               color: AppColors.resolve(
                 context,
+                // Tiêu đề từng mục.
                 PharmacyInformationColors.title,
               ),
               fontSize: 18,
@@ -220,6 +232,7 @@ class PharmacyInformationScreen extends StatelessWidget {
           Text(
             'Cập nhật ngày 29/11/2026 · Lan Yến Pharmacy',
             style: TextStyle(
+              // Nội dung và ngày cập nhật.
               color: AppColors.resolve(context, PharmacyInformationColors.body),
               fontSize: 12,
             ),
@@ -228,8 +241,10 @@ class PharmacyInformationScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
+              // Nền nội dung bài viết.
               color: AppColors.resolve(
                 context,
+                // Nền nội dung bài viết.
                 PharmacyInformationColors.surface,
               ),
               borderRadius: BorderRadius.circular(16),
@@ -247,8 +262,10 @@ class PharmacyInformationScreen extends StatelessWidget {
                       padding: EdgeInsets.symmetric(vertical: 20),
                       child: Divider(
                         height: 1,
+                        // Đường phân cách các mục.
                         color: AppColors.resolve(
                           context,
+                          // Đường phân cách các mục.
                           PharmacyInformationColors.divider,
                         ),
                       ),
@@ -258,8 +275,10 @@ class PharmacyInformationScreen extends StatelessWidget {
                     child: Text(
                       document.sections[index].$1,
                       style: TextStyle(
+                        // Tiêu đề từng mục.
                         color: AppColors.resolve(
                           context,
+                          // Tiêu đề từng mục.
                           PharmacyInformationColors.title,
                         ),
                         fontSize: 16,
@@ -272,8 +291,10 @@ class PharmacyInformationScreen extends StatelessWidget {
                   Text(
                     document.sections[index].$2,
                     style: TextStyle(
+                      // Nội dung và ngày cập nhật.
                       color: AppColors.resolve(
                         context,
+                        // Nội dung và ngày cập nhật.
                         PharmacyInformationColors.body,
                       ),
                       fontSize: 14,

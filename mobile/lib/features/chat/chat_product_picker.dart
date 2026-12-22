@@ -149,6 +149,7 @@ class _ChatProductPickerState extends State<ChatProductPicker> {
   Widget build(BuildContext context) => SizedBox(
     height: MediaQuery.sizeOf(context).height * .88,
     child: Material(
+      // Nền bảng chọn sản phẩm.
       color: AppColors.resolve(context, ChatPickerColors.background),
       child: SafeArea(
         top: false,
@@ -176,8 +177,10 @@ class _ChatProductPickerState extends State<ChatProductPicker> {
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w600,
+                            // Tên sản phẩm và nội dung nhập.
                             color: AppColors.resolve(
                               context,
+                              // Tên sản phẩm và nội dung nhập.
                               ChatPickerColors.text,
                             ),
                           ),
@@ -217,8 +220,10 @@ class _ChatProductPickerState extends State<ChatProductPicker> {
                     Text(
                       error!,
                       style: TextStyle(
+                        // Lỗi tìm kiếm hoặc chọn số lượng.
                         color: AppColors.resolve(
                           context,
+                          // Lỗi tìm kiếm hoặc chọn số lượng.
                           ChatPickerColors.error,
                         ),
                       ),
@@ -239,8 +244,10 @@ class _ChatProductPickerState extends State<ChatProductPicker> {
                       'Giá và số lượng còn hàng được kiểm tra lại trước khi gửi.',
                       style: TextStyle(
                         fontSize: 12,
+                        // Nhãn đơn vị, số lượng và mô tả.
                         color: AppColors.resolve(
                           context,
+                          // Nhãn đơn vị, số lượng và mô tả.
                           ChatPickerColors.secondary,
                         ),
                       ),
@@ -293,6 +300,7 @@ class _PickerImage extends StatelessWidget {
     final fallback = Icon(
       Icons.medication_outlined,
       size: 28,
+      // Biểu tượng khi thiếu ảnh sản phẩm.
       color: AppColors.resolve(context, ChatPickerColors.imagePlaceholder),
     );
     return Container(
@@ -300,6 +308,7 @@ class _PickerImage extends StatelessWidget {
       height: size,
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
+        // Nền ảnh sản phẩm.
         color: AppColors.resolve(context, ChatPickerColors.imageBackground),
         borderRadius: BorderRadius.circular(12),
       ),
@@ -346,6 +355,7 @@ class _PickerProductCard extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
+          // Viền thẻ sản phẩm và khay đã chọn.
           color: AppColors.resolve(context, ChatPickerColors.border),
         ),
       ),
@@ -369,8 +379,10 @@ class _PickerProductCard extends StatelessWidget {
                         fontSize: 14,
                         height: 1.5,
                         fontWeight: FontWeight.w600,
+                        // Tên sản phẩm và nội dung nhập.
                         color: AppColors.resolve(
                           context,
+                          // Tên sản phẩm và nội dung nhập.
                           ChatPickerColors.text,
                         ),
                       ),
@@ -383,10 +395,13 @@ class _PickerProductCard extends StatelessWidget {
                         fontWeight: available
                             ? FontWeight.w400
                             : FontWeight.w600,
+                        // Nhãn đơn vị, số lượng và mô tả.
                         color: AppColors.resolve(
                           context,
                           available
+                              // Nhãn đơn vị, số lượng và mô tả.
                               ? ChatPickerColors.secondary
+                              // Chữ báo sản phẩm hết hàng.
                               : ChatPickerColors.outOfStock,
                         ),
                       ),
@@ -433,9 +448,11 @@ class _SelectedProducts extends StatelessWidget {
     key: const ValueKey('chat-selected-products'),
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
+      // Nền khay sản phẩm đã chọn.
       color: AppColors.resolve(context, ChatPickerColors.selectionBackground),
       borderRadius: BorderRadius.circular(16),
       border: Border.all(
+        // Viền thẻ sản phẩm và khay đã chọn.
         color: AppColors.resolve(context, ChatPickerColors.border),
       ),
     ),
@@ -450,6 +467,7 @@ class _SelectedProducts extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
+                  // Tên sản phẩm và nội dung nhập.
                   color: AppColors.resolve(context, ChatPickerColors.text),
                 ),
               ),
@@ -458,8 +476,10 @@ class _SelectedProducts extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
+                // Nền huy hiệu số lượng đã chọn.
                 color: AppColors.resolve(
                   context,
+                  // Nền huy hiệu số lượng đã chọn.
                   ChatPickerColors.selectionBadge,
                 ),
                 borderRadius: BorderRadius.circular(20),
@@ -469,6 +489,7 @@ class _SelectedProducts extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
+                  // Biểu tượng thuốc và mục đã chọn.
                   color: AppColors.resolve(context, ChatPickerColors.selected),
                 ),
               ),
@@ -482,6 +503,7 @@ class _SelectedProducts extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               height: 1.5,
+              // Nhãn đơn vị, số lượng và mô tả.
               color: AppColors.resolve(context, ChatPickerColors.secondary),
             ),
           )
@@ -517,8 +539,10 @@ class _SelectedProducts extends StatelessWidget {
                                   fontSize: 13,
                                   height: 1.5,
                                   fontWeight: FontWeight.w600,
+                                  // Tên sản phẩm và nội dung nhập.
                                   color: AppColors.resolve(
                                     context,
+                                    // Tên sản phẩm và nội dung nhập.
                                     ChatPickerColors.text,
                                   ),
                                 ),
@@ -528,8 +552,10 @@ class _SelectedProducts extends StatelessWidget {
                                 'Số lượng: ${entry.value['SoLuong']} ${entry.value['unit']}',
                                 style: TextStyle(
                                   fontSize: 12,
+                                  // Nhãn đơn vị, số lượng và mô tả.
                                   color: AppColors.resolve(
                                     context,
+                                    // Nhãn đơn vị, số lượng và mô tả.
                                     ChatPickerColors.secondary,
                                   ),
                                 ),
@@ -539,8 +565,10 @@ class _SelectedProducts extends StatelessWidget {
                                 '${formatVnd(entry.value['price'] as BigInt)} / ${entry.value['unit']}',
                                 style: TextStyle(
                                   fontSize: 12,
+                                  // Giá tham khảo trong khay đã chọn.
                                   color: AppColors.resolve(
                                     context,
+                                    // Giá tham khảo trong khay đã chọn.
                                     ChatPickerColors.selectionPrice,
                                   ),
                                 ),
@@ -637,6 +665,7 @@ class _ProductSelectionDialogState extends State<_ProductSelectionDialog> {
             Text(
               'Đơn giá tham khảo: ${formatVnd(unit.original)}',
               style: TextStyle(
+                // Nhãn đơn vị, số lượng và mô tả.
                 color: AppColors.resolve(context, ChatPickerColors.secondary),
               ),
             ),
