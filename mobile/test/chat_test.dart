@@ -58,6 +58,7 @@ Map<String, dynamic> chatFixture(
 };
 
 class ChatStub extends AccountStub {
+  Object? lastProductItems;
   ChatStub({super.role});
   final thread = <String, dynamic>{
     'id': '7',
@@ -179,6 +180,9 @@ class ChatStub extends AccountStub {
       });
     }
     sends++;
+    if (body?['kind'] == 'product') {
+      lastProductItems = body?['items'];
+    }
     if (sendHold != null) await sendHold!.future;
     final requestId = body!['request_id'] as String;
     sentIds.add(requestId);
@@ -288,8 +292,12 @@ void main() {
       expect(transport.sends, 1);
       expect(
         transport.messages.last['text'],
-        'Tôi cần tư vấn thuốc Sản phẩm kiểm thử 1.',
+        'Tôi cần tư vấn sản phẩm này',
       );
+      expect(transport.messages.last['kind'], 'product');
+      expect(transport.lastProductItems, [
+        {'MaThuoc': 1, 'MaDonGia': 101, 'SoLuong': 1},
+      ]);
       await tester.pageBack();
       await tester.pumpAndSettle();
       await tester.pageBack();

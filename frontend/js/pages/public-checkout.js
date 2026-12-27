@@ -149,7 +149,7 @@ function paymentDiagnostic(operation, error) {
     console.warn('QR payment request failed', { operation, status: Number.isInteger(error.status) ? error.status : 0, code });
 }
 
-/** openPayment: Khởi tạo thanh toán và gửi biểu mẫu sang SePay. */
+/** openPayment: Khởi tạo thanh toán và gửi biểu mẫu đến cổng thanh toán. */
 async function openPayment() {
     if (openingPayment || !order || !user) return;
     openingPayment = true; $('checkout-open-payment').disabled = true;

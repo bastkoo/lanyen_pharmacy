@@ -2,6 +2,32 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
+
+test('customer footers link to Android download with a manual fallback', () => {
+    const pages = new URL('../../frontend/pages/customer/', import.meta.url);
+    for (const name of readdirSync(pages).filter(name => name.endsWith('.html'))) {
+        const html = readFileSync(new URL(name, pages), 'utf8');
+        if (html.includes('class="site-footer"')) {
+            assert.match(html, /<footer[^>]*>[\s\S]*href="download.html">Tải ứng dụng<\/a>[\s\S]*<\/footer>/, name);
+        }
+    }
+    const page = readFileSync(new URL('download.html', pages), 'utf8');
+    assert.ok(page.includes('href="https://github.com/bastkoo/lanyen_pharmacy/releases/latest/download/LanYenPharmacy.apk"'));
+    const script = readFileSync(new URL('../../js/pages/download.js', pages), 'utf8');
+    for (const [userAgent, type, expected] of [
+        ['Android 10', 'navigate', 1], ['Android', 'reload', 0],
+        ['Android', 'back_forward', 0], ['Windows', 'navigate', 0], ['iPhone', 'navigate', 0],
+    ]) {
+        let clicks = 0;
+        runInNewContext(script, {
+            navigator: { userAgent },
+            performance: { getEntriesByType: () => [{ type }] },
+            document: { getElementById: id => id === 'download-apk' ? { click: () => clicks++ } : {} },
+        });
+        assert.equal(clicks, expected);
+    }
+});
 
 test('local API preserves the storefront hostname for session cookies; deployed hosts use HTTPS Render API', async () => {
     const previous = globalThis.location;
