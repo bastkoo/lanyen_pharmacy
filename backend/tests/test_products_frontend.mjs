@@ -36,6 +36,15 @@ test('product API query contracts, JSON payload and multipart CSRF use shared se
     globalThis.fetch = async (url, options) => { calls.push({ url, options }); return { ok: true, text: async () => JSON.stringify({ csrf_token: 'fresh' }) }; };
     await api.getProducts({ search: 'A & B', category_id: 1, phan_loai: 'false', page: 2, per_page: 10, sort_by: 'TenThuoc', sort_order: 'asc' });
     await api.getProduct(7); await api.createProduct(validateProduct(valid).data); await api.updateProduct(7, validateProduct(valid).data); await api.deleteProduct(7);
+    await api.discontinueProduct(7);
+    const discontinue = calls.at(-1);
+    assert.ok(discontinue.url.endsWith('/products/7/discontinue'));
+    assert.equal(discontinue.options.method, 'POST');
+    assert.equal(discontinue.options.headers['X-CSRF-Token'], 'fresh');
+    await api.reactivateProduct(7);
+    assert.ok(calls.at(-1).url.endsWith('/products/7/reactivate'));
+    assert.equal(calls.at(-1).options.method, 'POST');
+    assert.equal(calls.at(-1).options.headers['X-CSRF-Token'], 'fresh');
     const file = new File(['image'], 'test.png', { type: 'image/png' }); await api.uploadProductImage(file);
     const query = new URL(calls[0].url).searchParams;
     assert.equal(query.get('phan_loai'), 'false'); assert.equal(query.get('search'), 'A & B'); assert.equal(query.get('page'), '2');

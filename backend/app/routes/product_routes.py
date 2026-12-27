@@ -13,6 +13,8 @@ for path, method, view in (
     ('', 'POST', controller.create_product),
     ('/<int:product_id>', 'PUT', controller.update_product),
     ('/<int:product_id>', 'DELETE', controller.delete_product),
+    ('/<int:product_id>/discontinue', 'POST', controller.discontinue_product),
+    ('/<int:product_id>/reactivate', 'POST', controller.reactivate_product),
 ):
     if method != 'GET':
         view = csrf_protect(view)

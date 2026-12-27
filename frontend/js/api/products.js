@@ -15,6 +15,10 @@ export const createProduct = body => requestManager('products', { method: 'POST'
 export const updateProduct = (id, body) => requestManager(`products/${encodeURIComponent(id)}`, { method: 'PUT', body });
 /** deleteProduct: Gửi yêu cầu xóa thuốc. */
 export const deleteProduct = id => requestManager(`products/${encodeURIComponent(id)}`, { method: 'DELETE' });
+/** discontinueProduct: Ngưng sử dụng thuốc, giữ nguyên hồ sơ và lịch sử. */
+export const discontinueProduct = id => requestManager(`products/${encodeURIComponent(id)}/discontinue`, { method: 'POST' });
+/** reactivateProduct: Cho phép sử dụng lại thuốc đã ngưng. */
+export const reactivateProduct = id => requestManager(`products/${encodeURIComponent(id)}/reactivate`, { method: 'POST' });
 /** uploadProductImage: Tải tệp ảnh thuốc bằng FormData. */
 export const uploadProductImage = image => {
     const body = new FormData(); body.append('image', image);

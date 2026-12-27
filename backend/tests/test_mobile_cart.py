@@ -26,6 +26,7 @@ class MobileCartTests(unittest.TestCase):
         self.mock('sqlalchemy.engine.Engine.connect', side_effect=AssertionError('Real DB forbidden'))
         self.mock('app.services.cart_service.db.session.flush')
         self.commit = self.mock('app.services.cart_service.db.session.commit')
+        self.mock('app.services.cart_service.products.find_by_id', return_value=NS(NgungSuDung=False))
         self.mock('app.services.auth_service.users.find_by_id', return_value=self.user)
         with self.app.app_context():
             self.tokens = mobile_auth_service.authenticated(self.user)

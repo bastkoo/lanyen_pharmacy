@@ -59,14 +59,14 @@ function renderRows() {
         };
         const minus = button('−', `Giảm số lượng ${item.TenThuoc}`, /** Callback: Cung cấp bước xử lý cho button trong luồng hiện tại. */ () => save(item.SoLuong - 1));
         const plus = button('+', `Tăng số lượng ${item.TenThuoc}`, /** Callback: Cung cấp bước xử lý cho button trong luồng hiện tại. */ () => save(item.SoLuong + 1));
-        minus.disabled = busy || item.SoLuong <= 1; plus.disabled = busy || item.SoLuong >= 2147483647;
+        minus.disabled = busy || item.NgungSuDung || item.SoLuong <= 1; plus.disabled = busy || item.NgungSuDung || item.SoLuong >= 2147483647;
         minus.dataset.focus = `minus-${item.MaDonGia}`; plus.dataset.focus = `plus-${item.MaDonGia}`;
         input.type = 'number'; input.min = 1; input.max = 2147483647; input.step = 1; input.inputMode = 'numeric'; input.value = item.SoLuong;
-        input.setAttribute('aria-label', `Số lượng ${item.TenThuoc}`); input.dataset.focus = `quantity-${item.MaDonGia}`; input.disabled = busy;
+        input.setAttribute('aria-label', `Số lượng ${item.TenThuoc}`); input.dataset.focus = `quantity-${item.MaDonGia}`; input.disabled = busy || item.NgungSuDung;
         input.addEventListener('change', /** Callback: Xử lý sự kiện «change» của phần tử. */ () => save(input.value));
         input.addEventListener('keydown', /** Callback: Xử lý sự kiện «keydown» của phần tử. */ event => { if (event.key === 'Enter') { event.preventDefault(); save(input.value); } });
         quantity.append(minus, input, plus);
-        const units = node('select'); units.setAttribute('aria-label', `Đơn vị ${item.TenThuoc}`); units.dataset.focus = `unit-${item.MaDonGia}`; units.disabled = busy;
+        const units = node('select'); units.setAttribute('aria-label', `Đơn vị ${item.TenThuoc}`); units.dataset.focus = `unit-${item.MaDonGia}`; units.disabled = busy || item.NgungSuDung;
         for (const unit of item.DonViGia || []) {
             const option = new Option(`${unit.DonViTinh}${unit.ConHang ? '' : ' (Hết hàng)'}`, String(unit.MaDonGia));
             option.disabled = !unit.ConHang; units.append(option);
@@ -103,7 +103,7 @@ function renderRows() {
             description.append(node('strong', discount), node('p', `${priced.KhuyenMai.TenChuongTrinh}: ${count} ${item.DonViTinh} được ưu đãi${regular ? `; ${regular} ${item.DonViTinh} còn lại tính giá gốc` : ''}.`));
             offer.append(icon, description); row.append(offer);
         }
-        if (!usable(item)) row.append(node('p', item.GiaBan === null ? 'Đơn vị này không còn khả dụng. Bạn có thể đổi đơn vị hoặc xóa khỏi giỏ.' : 'Tồn kho còn hạn không đủ số lượng này. Hãy giảm số lượng hoặc đổi đơn vị.', 'cart-unavailable'));
+        if (!usable(item)) row.append(node('p', item.NgungSuDung ? 'Thuốc đã ngưng sử dụng, không còn khả dụng để mua. Bạn có thể xóa khỏi giỏ.' : item.GiaBan === null ? 'Đơn vị này không còn khả dụng. Bạn có thể đổi đơn vị hoặc xóa khỏi giỏ.' : 'Tồn kho còn hạn không đủ số lượng này. Hãy giảm số lượng hoặc đổi đơn vị.', 'cart-unavailable'));
         $('cart-lines').append(row);
     }
     const candidates = items.filter(usable);
@@ -137,7 +137,11 @@ async function refreshQuote(fullCart) {
         const data = !selected.size ? { items: [], total: 0 } : fullCart && selected.size === items.length ? fullCart : await quoteCart([...selected]);
         if (attempt !== quoteVersion || disposed) return;
         if (!Array.isArray(data.items) || data.total === undefined) throw new Error('INVALID_RESPONSE');
-        prices = new Map(data.items.map(/** Callback: Chuyển từng phần tử thành dữ liệu dùng cho bước xử lý tiếp theo. */ item => [item.MaDonGia, item])); renderTotals(data);
+        prices = new Map(data.items.map(/** Callback: Chuyển từng phần tử thành dữ liệu dùng cho bước xử lý tiếp theo. */ item => [item.MaDonGia, item]));
+        // Báo giá mới có thể phát hiện thuốc vừa ngưng trong lúc giỏ đang mở.
+        items = items.map(item => prices.get(item.MaDonGia) || item);
+        selected = new Set([...selected].filter(id => items.some(item => item.MaDonGia === id && usable(item))));
+        renderTotals(data);
     } catch (error) {
         if (attempt !== quoteVersion || disposed) return;
         $('cart-state').textContent = cartErrorMessage(error); $('cart-retry').hidden = false;

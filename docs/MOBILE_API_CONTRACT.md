@@ -1,5 +1,15 @@
 # Mobile API Contract — Lan Yến Pharmacy
 
+## Ngưng sử dụng thuốc (27/12/2026)
+
+Giỏ hàng và lựa chọn mua lại trả thêm Boolean `NgungSuDung`. Khi giá trị là `true`,
+`ConHang=false`; giỏ trả `GiaBan=null`, `ThanhTien=null` và không áp khuyến mãi.
+Các trường khả dụng hiện có tiếp tục được dùng để chặn chọn mua trên Mobile.
+Thêm/cập nhật giỏ, mua lại và tạo đơn bị Backend chặn bằng HTTP 409,
+`PRODUCT_DISCONTINUED`, kể cả khi client còn giữ báo giá cũ. Xóa dòng giỏ vẫn được
+phép. Đơn đã tạo và lịch sử không thay đổi. Chi tiết migration/API Quản lý tại
+[MODULE_02_2_PRODUCTS.md](MODULE_02_2_PRODUCTS.md#ngưng-sử-dụng-thuốc).
+
 ## Cập nhật: Mobile dùng JWT
 
 Theo quyết định mới của chủ dự án, Flutter dùng nhóm API **/api/mobile/auth** với

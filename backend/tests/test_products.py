@@ -33,7 +33,7 @@ class ProductTests(unittest.TestCase):
         self.repo = {name: self.start_patch('app.repositories.thuoc_repository.' + name)
                      for name in ('find_by_id', 'list_products', 'create', 'update',
                                   'has_references', 'remove', 'commit', 'rollback')}
-        self.product = SimpleNamespace(MaThuoc=3, PhanLoai=False, **valid_data())
+        self.product = SimpleNamespace(MaThuoc=3, PhanLoai=False, NgungSuDung=False, **valid_data())
         self.repo['find_by_id'].return_value = self.product
         self.repo['list_products'].return_value = ([self.product], 1)
         self.repo['create'].side_effect = lambda data: SimpleNamespace(MaThuoc=3, **data)
@@ -68,10 +68,83 @@ class ProductTests(unittest.TestCase):
         response = self.send()
         self.assertEqual(response.status_code, 201)
         self.assertIs(response.json['product']['PhanLoai'], False)
-        self.assertEqual(set(response.json['product']), set(valid_data()) | {'MaThuoc', 'PhanLoai'})
+        self.assertEqual(set(response.json['product']), set(valid_data()) | {'MaThuoc', 'PhanLoai', 'NgungSuDung'})
         self.repo['create'].assert_called_once_with(dict(valid_data(), PhanLoai=False))
         self.category.assert_called_once_with(2)
         self.repo['commit'].assert_called_once()
+
+    def test_discontinue_preserves_product_and_references_and_is_idempotent(self):
+        self.repo['update'].side_effect = lambda product, values: vars(product).update(values) or product
+        for _ in range(2):
+            response = self.send(path=f'{BASE}/3/discontinue', json={})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json['code'], 'PRODUCT_DISCONTINUED')
+            self.assertTrue(response.json['product']['NgungSuDung'])
+        self.repo['find_by_id'].assert_called_with(3, for_update=True)
+        self.repo['update'].assert_called_with(self.product, {'NgungSuDung': True})
+        self.repo['remove'].assert_not_called()
+        self.repo['has_references'].assert_not_called()
+        self.assertEqual(self.repo['commit'].call_count, 2)
+
+    def test_discontinue_requires_manager_and_csrf(self):
+        for role in (0, 1):
+            self.user.VaiTro = role
+            self.assertEqual(self.send(path=f'{BASE}/3/discontinue').status_code, 403)
+        self.user.VaiTro = 2
+        self.assertEqual(self.send(path=f'{BASE}/3/discontinue', headers={}).status_code, 403)
+        with self.client.session_transaction() as state:
+            state.clear()
+        self.assertEqual(self.send(path=f'{BASE}/3/discontinue').status_code, 401)
+        self.repo['update'].assert_not_called()
+
+    def test_discontinue_missing_and_database_error_do_not_commit(self):
+        self.repo['find_by_id'].return_value = None
+        response = self.send(path=f'{BASE}/3/discontinue')
+        self.assertEqual((response.status_code, response.json['code']), (404, 'PRODUCT_NOT_FOUND'))
+        self.repo['find_by_id'].side_effect = SQLAlchemyError('private database error')
+        response = self.send(path=f'{BASE}/3/discontinue')
+        self.assertEqual(response.status_code, 503)
+        self.assertNotIn('private', response.text)
+        self.repo['commit'].assert_not_called()
+        self.assertEqual(self.repo['rollback'].call_count, 2)
+
+    def test_normal_edit_cannot_reactivate_discontinued_product(self):
+        response = self.send('PUT', f'{BASE}/3', json=dict(valid_data(), NgungSuDung=False))
+        self.assertEqual(response.status_code, 400)
+        self.repo['update'].assert_not_called()
+
+    def test_reactivate_is_idempotent_preserves_data_and_returns_active_state(self):
+        self.product.NgungSuDung = True
+        self.repo['update'].side_effect = lambda product, values: vars(product).update(values) or product
+        for _ in range(2):
+            response = self.send(path=f'{BASE}/3/reactivate', json={})
+            self.assertEqual((response.status_code, response.json['code']), (200, 'PRODUCT_REACTIVATED'))
+            self.assertIs(response.json['product']['NgungSuDung'], False)
+        self.repo['find_by_id'].assert_called_with(3, for_update=True)
+        self.repo['update'].assert_called_with(self.product, {'NgungSuDung': False})
+        self.assertEqual(self.repo['commit'].call_count, 2)
+        self.repo['remove'].assert_not_called()
+
+    def test_reactivate_requires_manager_and_csrf(self):
+        for role in (0, 1):
+            self.user.VaiTro = role
+            self.assertEqual(self.send(path=f'{BASE}/3/reactivate').status_code, 403)
+        self.user.VaiTro = 2
+        self.assertEqual(self.send(path=f'{BASE}/3/reactivate', headers={}).status_code, 403)
+        with self.client.session_transaction() as state:
+            state.clear()
+        self.assertEqual(self.send(path=f'{BASE}/3/reactivate').status_code, 401)
+        self.repo['update'].assert_not_called()
+
+    def test_reactivate_missing_or_database_failure_does_not_commit(self):
+        self.repo['find_by_id'].return_value = None
+        response = self.send(path=f'{BASE}/3/reactivate')
+        self.assertEqual((response.status_code, response.json['code']), (404, 'PRODUCT_NOT_FOUND'))
+        self.repo['find_by_id'].side_effect = SQLAlchemyError('private')
+        response = self.send(path=f'{BASE}/3/reactivate')
+        self.assertEqual(response.status_code, 503)
+        self.assertNotIn('private', response.text)
+        self.repo['commit'].assert_not_called()
 
     def test_create_true_and_trim(self):
         response = self.send(json=dict(valid_data(), PhanLoai=True, TenThuoc='  Thuoc A  '))
@@ -339,6 +412,17 @@ class ProductTests(unittest.TestCase):
 
 
 class ProductRepositoryTests(unittest.TestCase):
+    def test_public_filter_covers_count_and_page_but_manager_can_find_stopped_products(self):
+        for options in ({'active_only': True}, {}):
+            with patch.object(repository.db.session, 'execute') as execute:
+                execute.return_value.scalar_one.return_value = 0
+                execute.return_value.scalars.return_value.all.return_value = []
+                repository.list_products(search='Vitamin', page=2, **options)
+                self.assertEqual(execute.call_count, 2)
+                for call in execute.call_args_list:
+                    sql = str(self.compile(call.args[0]))
+                    self.assertEqual('"Thuoc"."NgungSuDung" IS false' in sql, bool(options))
+
     def compile(self, statement):
         return statement.compile(dialect=postgresql.dialect())
 
@@ -391,6 +475,29 @@ class ProductRepositoryTests(unittest.TestCase):
         with patch.object(repository.db.session, 'execute') as execute:
             repository.find_by_id(3, for_update=True)
             self.assertIn('FOR UPDATE', str(self.compile(execute.call_args.args[0])))
+            self.assertTrue(execute.call_args.args[0].get_execution_options()['populate_existing'])
+
+    def test_discontinued_migration_offline_sql_matches_model(self):
+        import io
+        import runpy
+        from pathlib import Path
+        from alembic.migration import MigrationContext
+        from alembic.operations import Operations
+        from alembic.script import ScriptDirectory
+        from app.models.thuoc import Thuoc
+
+        directory = Path(__file__).resolve().parents[1] / 'migrations'
+        self.assertEqual(ScriptDirectory(str(directory)).get_current_head(), 'c84a9d2e710f')
+        migration = runpy.run_path(str(directory / 'versions' / 'c84a9d2e710f_add_product_discontinued.py'))
+        output = io.StringIO()
+        context = MigrationContext.configure(dialect_name='postgresql', opts={'as_sql': True, 'output_buffer': output})
+        with Operations.context(context):
+            migration['upgrade']()
+        sql = output.getvalue()
+        self.assertIn('ALTER TABLE "Thuoc" ADD COLUMN "NgungSuDung" BOOLEAN DEFAULT false NOT NULL', sql)
+        self.assertEqual(sql.count('ALTER TABLE'), 1)
+        self.assertFalse(Thuoc.NgungSuDung.nullable)
+        self.assertIs(Thuoc.NgungSuDung.default.arg, False)
 
     def test_create_and_update_flush_without_commit(self):
         with patch.object(repository.db.session, 'add') as add, \

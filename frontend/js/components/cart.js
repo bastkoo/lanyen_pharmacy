@@ -14,6 +14,7 @@ const node = (tag, text, className) => {
 export const money = value => `${new Intl.NumberFormat('vi-VN').format(BigInt(value))} ₫`;
 /** errorMessage: Chuyển lỗi thành thông báo dễ hiểu cho người dùng. */
 const errorMessage = error => ({
+    PRODUCT_DISCONTINUED: 'Thuốc đã ngưng sử dụng và không còn khả dụng để mua. Vui lòng tải lại giỏ hàng.',
     CONSULTATION_REQUIRED: 'Sản phẩm cần dược sĩ tư vấn trước khi mua. Hãy mở Nhắn tin.',
     CART_ITEM_NOT_FOUND: 'Sản phẩm không còn trong giỏ. Vui lòng tải lại giỏ hàng.',
     OUT_OF_STOCK: 'Đơn vị này đã hết hàng hoặc không còn lô đủ tồn và còn hạn. Vui lòng chọn đơn vị khác hoặc tải lại danh sách.',

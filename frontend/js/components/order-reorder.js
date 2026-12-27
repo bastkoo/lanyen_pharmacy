@@ -52,7 +52,8 @@ export function setupOrderReorder({ getUser, onAdded }) {
     close.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => dialog.close()); list.addEventListener('change', sync);
     /** errorText: Chuyển lỗi thao tác sang thông báo cho người dùng. */
     function errorText(error) {
-        return ({ OUT_OF_STOCK: 'Số lượng mua lại cộng với giỏ hiện tại vượt tồn kho. Hãy bỏ bớt sản phẩm hoặc điều chỉnh giỏ.',
+        return ({ PRODUCT_DISCONTINUED: 'Thuốc đã ngưng sử dụng. Hãy mở lại danh sách để chọn các sản phẩm còn khả dụng.',
+            OUT_OF_STOCK: 'Số lượng mua lại cộng với giỏ hiện tại vượt tồn kho. Hãy bỏ bớt sản phẩm hoặc điều chỉnh giỏ.',
             UNIT_NOT_FOUND: 'Có sản phẩm hoặc đơn vị không còn bán. Đóng và mở lại danh sách để kiểm tra.',
             UNIT_UNAVAILABLE: 'Có sản phẩm chưa có giá bán hợp lệ.', ORDER_NOT_REORDERABLE: 'Chỉ mua lại đơn đã giao hoặc đã hủy.',
             ORDER_NOT_FOUND: 'Không tìm thấy đơn thuộc tài khoản của bạn.', CART_QUANTITY_LIMIT: 'Số lượng vượt giới hạn của giỏ.',
@@ -109,7 +110,7 @@ export function setupOrderReorder({ getUser, onAdded }) {
                         img.addEventListener('error', /** Callback: Xử lý sự kiện «error» của phần tử. */ () => visual.replaceChildren(document.createTextNode('Chưa có ảnh')), { once: true }); visual.replaceChildren(img);
                     }
                     const description = node('span', undefined, 'reorder-description'); description.append(node('span', item.TenThuoc));
-                    if (!item.ConHang) description.append(node('small', 'Không đủ tồn kho hoặc không còn bán'));
+                    if (!item.ConHang) description.append(node('small', item.NgungSuDung ? 'Đã ngưng sử dụng — không thể mua lại' : 'Không đủ tồn kho hoặc không còn bán'));
                     label.append(input, visual, description, node('strong', item.GiaBan === null ? 'Chưa có giá' : money(BigInt(item.GiaBan) * BigInt(item.SoLuong)), 'reorder-price'), node('span', `×${item.SoLuong} ${item.DonViTinh}`, 'reorder-quantity'));
                     row.append(label); list.append(row);
                 }

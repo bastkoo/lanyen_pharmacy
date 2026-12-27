@@ -52,3 +52,13 @@ def delete_product(product_id):
     """Gọi service để xóa thuốc và trả phản hồi JSON."""
     service.delete_product(product_id)
     return jsonify(code='PRODUCT_DELETED')
+
+
+def discontinue_product(product_id):
+    """Chỉ ngưng sử dụng thuốc theo mã; không nhận trạng thái tùy ý từ client."""
+    return jsonify(code='PRODUCT_DISCONTINUED', product=service.discontinue_product(product_id))
+
+
+def reactivate_product(product_id):
+    """Kích hoạt lại thuốc qua thao tác dành riêng cho Quản lý."""
+    return jsonify(code='PRODUCT_REACTIVATED', product=service.reactivate_product(product_id))
