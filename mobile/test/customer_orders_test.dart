@@ -483,9 +483,9 @@ void main() {
         await tester.pumpAndSettle();
         await selectLine(tester, '503');
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('reorder-consult')));
-        await tester.pumpAndSettle();
-        expect(consulted, 1);
+        expect(find.byKey(const ValueKey('reorder-consult')), findsNothing);
+        expect(find.byKey(const ValueKey('reorder-buy')), findsOneWidget);
+        expect(consulted, 0);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());
       },

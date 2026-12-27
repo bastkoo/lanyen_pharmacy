@@ -10,7 +10,7 @@ class CartLine {
       quantity = catalogId(data['SoLuong']),
       name = catalogText(data['TenThuoc']),
       unit = data['DonViTinh'] is String ? data['DonViTinh'] as String : '',
-      available = data['ConHang'] == true,
+      available = data['ConHang'] == true && data['NgungSuDung'] != true,
       promotionalQuantity = data['SoLuongKhuyenMai'] is int
           ? data['SoLuongKhuyenMai'] as int
           : 0,
@@ -37,6 +37,7 @@ class CartLine {
   final int promotionalQuantity;
   final String name, unit;
   final bool available;
+  bool get canSelect => available && price != null && total != null;
   final bool consultation;
   final String image, packaging;
   final BigInt? price, original, total;

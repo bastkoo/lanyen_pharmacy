@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/network/api.dart';
 import '../../core/network/api_exception.dart';
+import 'customer_messages.dart';
 import '../../models/checkout.dart';
 
 // Phân trang theo bộ lọc của Backend; badge luôn là tổng đơn 0–1 của tài khoản.
@@ -176,6 +177,7 @@ class CustomerReorderController extends ChangeNotifier {
   /// toggle: Đổi trạng thái chọn của một dòng thuốc.
   void toggle(String id) {
     if (busy || loading || uncertain) return;
+    if (!items.any((item) => item.id == id && item.canSelectForReorder)) return;
     if (!selected.add(id)) selected.remove(id);
     backendAdvice = false;
     error = null;
@@ -198,12 +200,7 @@ class CustomerReorderController extends ChangeNotifier {
       return _disposed ? null : value;
     } on ApiException catch (failure) {
       if (_disposed) return null;
-      backendAdvice = const [
-        'CONSULTATION_REQUIRED',
-        'OUT_OF_STOCK',
-        'UNIT_NOT_FOUND',
-        'UNIT_UNAVAILABLE',
-      ].contains(failure.code);
+      backendAdvice = failure.code == 'CONSULTATION_REQUIRED';
       uncertain =
           !immediate &&
           (failure.status == null || (failure.status ?? 0) >= 500);
@@ -237,9 +234,9 @@ String orderFailure(ApiException failure) => switch (failure.code) {
     'Vui lòng liên hệ nhà thuốc để đối soát và hỗ trợ hủy đơn.',
   'ORDER_NOT_REORDERABLE' =>
     'Chỉ mua lại các đơn đã giao, đã hủy hoặc đổi trả.',
-  'CONSULTATION_REQUIRED' ||
-  'OUT_OF_STOCK' ||
+  'CONSULTATION_REQUIRED' => 'Sản phẩm này cần dược sĩ tư vấn trước khi mua.',
+  'OUT_OF_STOCK' || 'PRODUCT_DISCONTINUED' => outOfStockMessage,
   'UNIT_NOT_FOUND' ||
-  'UNIT_UNAVAILABLE' => 'Đơn hàng cần dược sĩ tư vấn vì có sản phẩm hết hàng hoặc chỉ bán khi có chỉ định.',
+  'UNIT_UNAVAILABLE' => 'Đơn vị bán này không còn khả dụng.',
   _ => failure.message,
 };

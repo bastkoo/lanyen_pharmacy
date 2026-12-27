@@ -16,6 +16,7 @@ class CustomerCartController extends ChangeNotifier {
   // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final CustomerHomeController home;
   final Set<int> selected = {};
+  final Set<int> _newIds = {};
   CustomerCart? displayed, summary;
   CustomerCart? _previous;
   String? error;
@@ -27,9 +28,10 @@ class CustomerCartController extends ChangeNotifier {
       home.adding || home.cartLoading || home.cartError != null || loading;
 
   /// allSelected: Kiểm tra tất cả dòng thuốc có được chọn hay không.
+  Iterable<CartLine> get selectable => lines.where((line) => line.canSelect);
   bool get allSelected =>
-      (home.cart?.items.isNotEmpty ?? false) &&
-      selected.length == home.cart!.items.length;
+      selectable.isNotEmpty &&
+      selectable.every((line) => selected.contains(line.unitId));
 
   /// canBuy: Kiểm tra lựa chọn giỏ có đủ điều kiện chuyển sang thanh toán.
   bool get canBuy =>
@@ -58,7 +60,8 @@ class CustomerCartController extends ChangeNotifier {
       _previous = home.cart;
       final current = home.cart?.items.map((i) => i.unitId).toSet() ?? <int>{};
       selected.removeWhere((id) => !current.contains(id));
-      selected.addAll(current.difference(old));
+      _newIds.retainAll(current);
+      _newIds.addAll(current.difference(old));
       refresh();
     }
     _emit();
@@ -66,7 +69,7 @@ class CustomerCartController extends ChangeNotifier {
 
   /// toggle: Đổi trạng thái chọn của một dòng thuốc.
   void toggle(int id) {
-    if (busy) return;
+    if (busy || !selectable.any((line) => line.unitId == id)) return;
     if (!selected.add(id)) selected.remove(id);
     refresh();
   }
@@ -77,7 +80,7 @@ class CustomerCartController extends ChangeNotifier {
     if (allSelected) {
       selected.clear();
     } else {
-      selected.addAll(home.cart?.items.map((i) => i.unitId) ?? const <int>[]);
+      selected.addAll(selectable.map((i) => i.unitId));
     }
     refresh();
   }
@@ -108,25 +111,38 @@ class CustomerCartController extends ChangeNotifier {
       final full = await api.quote(items, authorized: home.customerId != null);
       if (_disposed || version != _version) return;
       displayed = full;
-      final chosen = items.where((i) => selected.contains(i.unitId)).toList();
-      final value = chosen.isEmpty
+      // Giỏ khách lưu mã và số lượng, chỉ tự chọn sau khi có báo giá mới.
+      selected.addAll(_newIds);
+      _newIds.clear();
+      selected.retainAll(selectable.map((line) => line.unitId).toSet());
+      var value = full;
+      // Nếu tồn kho đổi giữa hai báo giá, chỉ tính lại các dòng còn mua được.
+      while (selected.isNotEmpty && selected.length < value.items.length) {
+        final chosen = full.items
+            .where((i) => selected.contains(i.unitId))
+            .toList();
+        value = await api.quote(chosen, authorized: home.customerId != null);
+        if (_disposed || version != _version) return;
+        final latest = {for (final line in value.items) line.unitId: line};
+        displayed = CustomerCart(
+          lines.map((line) => latest[line.unitId] ?? line).toList(),
+        );
+        final before = selected.length;
+        selected.retainAll(
+          value.items
+              .where((line) => line.canSelect)
+              .map((line) => line.unitId)
+              .toSet(),
+        );
+        if (before == selected.length) break;
+      }
+      summary = selected.isEmpty
           ? CustomerCart(
               const [],
               total: BigInt.zero,
               estimatedPoints: BigInt.zero,
             )
-          : chosen.length == items.length
-          ? full
-          : await api.quote(chosen, authorized: home.customerId != null);
-      if (version == _version && !_disposed) {
-        summary = value;
-        final chosenPrices = {
-          for (final item in value.items) item.unitId: item,
-        };
-        displayed = CustomerCart(
-          full.items.map((item) => chosenPrices[item.unitId] ?? item).toList(),
-        );
-      }
+          : value;
     } on ApiException catch (failure) {
       if (version == _version) {
         error = 'Chưa tính được giá hiện tại. ${failure.message}';
