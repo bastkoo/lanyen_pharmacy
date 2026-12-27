@@ -120,7 +120,7 @@ class MobileEmployeeOrderTests(unittest.TestCase):
 
     def test_counter_payment_ticket_uses_real_owner_without_client_override(self):
         self.mock('app.services.counter_order_service.detail', return_value={})
-        order = NS(KenhDatHang=True, MaNguoiMua=7)
+        order = NS(KenhDatHang=True, MaNguoiMua=7, MaDonHang=9, TongThanhToan=25000)
         self.mock('app.repositories.don_hang_repository.find', return_value=order)
         ticket = self.mock('app.services.mobile_checkout_service.payment_ticket', return_value='fixture-ticket')
         path = '/api/mobile/employee/counter/9/payment'

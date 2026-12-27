@@ -8,6 +8,7 @@ import '../../models/customer_cart.dart';
 import 'customer_components.dart';
 import 'customer_home_controller.dart';
 import 'customer_cart_controller.dart';
+import 'customer_messages.dart';
 
 // ==================== BẢNG MÀU GIAO DIỆN ====================
 /// Bảng màu của Giỏ thuốc, đổi đơn vị, sửa số lượng và tổng tiền; giữ nguyên các slot và chú thích màu hiện có.
@@ -570,7 +571,9 @@ class _CartSelection extends StatelessWidget {
           children: [
             _CartCheck(
               value: controller.allSelected,
-              onChanged: controller.busy ? null : (_) => controller.selectAll(),
+              onChanged: controller.busy || controller.selectable.isEmpty
+                  ? null
+                  : (_) => controller.selectAll(),
             ),
             Flexible(
               child: Text(
@@ -785,7 +788,7 @@ class _CartProductCard extends StatelessWidget {
       children: [
         _CartCheck(
           value: selected,
-          onChanged: busy ? null : (_) => onToggle(),
+          onChanged: busy || !line.canSelect ? null : (_) => onToggle(),
           semanticLabel: 'Chọn ${line.name}',
         ),
         Expanded(
@@ -898,7 +901,7 @@ class _CartProductCard extends StatelessWidget {
                           Padding(
                             padding: EdgeInsets.only(top: 6),
                             child: Text(
-                              'Cần kiểm tra lại tồn kho',
+                              outOfStockMessage,
                               style: TextStyle(
                                 // Cảnh báo tồn kho hoặc điều kiện tư vấn.
                                 color: AppColors.resolve(

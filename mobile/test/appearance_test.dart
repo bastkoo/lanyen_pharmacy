@@ -261,6 +261,14 @@ void main() {
       expect(find.text('Hết hàng'), findsOneWidget);
       expect(
         tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+        isNull,
+      );
+      expect(find.text('Nhắn tin'), findsNothing);
+      data['DonViGia'][0]['ConHang'] = true;
+      data['DonViGia'][0]['SoLuongKhuyenMai'] = 40;
+      await render();
+      expect(
+        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
         isNotNull,
       );
       expect(find.text('Nhắn tin'), findsOneWidget);

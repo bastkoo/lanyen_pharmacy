@@ -5,6 +5,7 @@ import 'dart:async';
 
 import '../../core/network/api.dart';
 import '../../core/network/api_exception.dart';
+import 'customer_messages.dart';
 import '../../models/catalog.dart';
 import '../../models/customer_cart.dart';
 import '../../core/storage/guest_cart_storage.dart';
@@ -278,7 +279,7 @@ class CustomerHomeController extends ChangeNotifier {
       purchaseMessage = switch (error.code) {
         'CONSULTATION_REQUIRED' =>
           'Sản phẩm cần dược sĩ tư vấn. Vui lòng chọn Nhắn tin.',
-        'OUT_OF_STOCK' => 'Sản phẩm vừa hết hàng. Vui lòng tải lại danh sách.',
+        'OUT_OF_STOCK' || 'PRODUCT_DISCONTINUED' => outOfStockMessage,
         'UNIT_NOT_FOUND' || 'UNIT_UNAVAILABLE' =>
           'Đơn vị bán đã thay đổi. Vui lòng tải lại sản phẩm.',
         _ => '${error.message} Hãy kiểm tra giỏ hàng trước khi thêm lại.',
@@ -361,8 +362,10 @@ class CustomerHomeController extends ChangeNotifier {
       await loadCart();
       return true;
     } on ApiException catch (failure) {
-      purchaseMessage = failure.code == 'OUT_OF_STOCK'
-          ? 'Số lượng vượt tồn kho hiện tại.'
+      purchaseMessage =
+          failure.code == 'OUT_OF_STOCK' ||
+              failure.code == 'PRODUCT_DISCONTINUED'
+          ? outOfStockMessage
           : '${failure.message} Vui lòng tải lại giỏ để kiểm tra trước khi thử lại.';
       return false;
     } on Exception {

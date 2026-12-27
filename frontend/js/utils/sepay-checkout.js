@@ -1,4 +1,4 @@
-/** Hàm hỗ trợ cho biểu mẫu chuyển sang SePay. */
+/** Hàm hỗ trợ cho biểu mẫu chuyển đến cổng thanh toán. */
 const environments = {
     sandbox: { action: 'https://pay-sandbox.sepay.vn/v1/checkout/init', prefix: 'LYSGTEST' },
     production: { action: 'https://pay.sepay.vn/v1/checkout/init', prefix: 'LYSGLIVE' }

@@ -14,9 +14,9 @@ from app.services.points_service import redemption
 
 class PointsTests(unittest.TestCase):
     def test_redemption_uses_whole_coins_and_never_exceeds_balance_or_total(self):
-        self.assertEqual(redemption(25050, 300), (250, 25000))
-        self.assertEqual(redemption(25050, 20), (20, 2000))
-        for total, balance in [(99, 20), (0, 20), (25000, 0), (25000, -1)]:
+        self.assertEqual(redemption(25059, 3000), (2505, 25050))
+        self.assertEqual(redemption(25050, 20), (20, 200))
+        for total, balance in [(9, 20), (0, 20), (25000, 0), (25000, -1)]:
             self.assertEqual(redemption(total, balance), (0, 0))
 
     def test_redemption_balance_query_scopes_owner_and_debit_uses_existing_ledger(self):

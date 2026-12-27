@@ -37,6 +37,50 @@ class _HomeOwnerState extends State<_HomeOwner> {
 }
 
 void main() {
+  test('Giỏ bỏ qua dòng hết hàng khi tự chọn, chọn tất cả và chạm', () async {
+    final transport = catalogFixture();
+    final auth = testController(transport);
+    addTearDown(auth.dispose);
+    final home = CustomerHomeController(
+      CatalogApi(auth.api.client),
+      cartApi: CartApi(auth.api),
+      guestCart: auth.guestCart,
+    );
+    addTearDown(home.dispose);
+    for (final id in [1, 2]) {
+      final product = CatalogProduct.fromJson(productFixture(id));
+      await home.addToCart(product, product.displayPrice!);
+    }
+    void stop(int id) {
+      final data = productFixture(id);
+      for (final unit in data['DonViGia'] as List) {
+        unit['ConHang'] = false;
+      }
+      transport.catalogData['products/$id'] = {'product': data};
+    }
+
+    stop(1);
+    final controller = CustomerCartController(home);
+    addTearDown(controller.dispose);
+    await controller.refresh();
+    expect(controller.selected, {102});
+    expect(controller.summary!.total, BigInt.from(99000));
+    expect(controller.canBuy, isTrue);
+    controller.toggle(101);
+    expect(controller.selected, {102});
+    controller.selectAll();
+    await controller.refresh();
+    expect(controller.selected, isEmpty);
+    controller.selectAll();
+    await controller.refresh();
+    expect(controller.selected, {102});
+    stop(2);
+    await controller.refresh();
+    expect(controller.selected, isEmpty);
+    expect(controller.allSelected, isFalse);
+    expect(controller.canBuy, isFalse);
+  });
+
   testWidgets(
     'Sản phẩm đã qua tư vấn trong giỏ có giá, tổng tiền và được mua cùng các dòng khác',
     (tester) async {

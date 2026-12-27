@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/network/api.dart';
 import '../../core/network/api_exception.dart';
+import 'customer_messages.dart';
 import '../../core/storage/checkout_storage.dart';
 import '../../models/checkout.dart';
 
@@ -282,8 +283,7 @@ class CustomerCheckoutController extends ChangeNotifier {
 
 /// checkoutError: Chuyển lỗi đặt hàng, giá hoặc thanh toán thành thông báo.
 String checkoutError(ApiException failure) => switch (failure.code) {
-  'OUT_OF_STOCK' =>
-    'Không đủ tồn kho. Vui lòng trở lại giỏ hàng để điều chỉnh.',
+  'OUT_OF_STOCK' || 'PRODUCT_DISCONTINUED' => outOfStockMessage,
   'CART_CHANGED' =>
     'Giỏ hàng đã thay đổi. Vui lòng kiểm tra lại sản phẩm đã chọn.',
   'QUOTE_CHANGED' =>

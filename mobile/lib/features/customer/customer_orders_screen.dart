@@ -10,6 +10,7 @@ import '../../models/catalog.dart';
 import '../../models/checkout.dart';
 import '../../shared/payment_qr_card.dart';
 import 'customer_orders_controller.dart';
+import 'customer_messages.dart';
 
 // ==================== BẢNG MÀU GIAO DIỆN ====================
 /// Bảng màu của Danh sách đơn hàng, lọc trạng thái, thanh toán và mua lại; giữ nguyên các slot và chú thích màu hiện có.
@@ -978,7 +979,10 @@ class _ReorderSheetState extends State<_ReorderSheet> {
                                       ),
                                 child: InkWell(
                                   key: ValueKey('reorder-line-${item.id}'),
-                                  onTap: controller.busy || controller.uncertain
+                                  onTap:
+                                      controller.busy ||
+                                          controller.uncertain ||
+                                          !item.canSelectForReorder
                                       ? null
                                       : () => controller.toggle(item.id),
                                   child: Padding(
@@ -1049,9 +1053,9 @@ class _ReorderSheetState extends State<_ReorderSheet> {
                                               if (item.consultation ||
                                                   !item.available)
                                                 Text(
-                                                  item.consultation
-                                                      ? 'Cần dược sĩ tư vấn'
-                                                      : 'Không đủ tồn kho còn hạn sử dụng',
+                                                  !item.available
+                                                      ? outOfStockMessage
+                                                      : 'Cần dược sĩ tư vấn',
                                                   style: const TextStyle(
                                                     color: CustomerOrdersColors
                                                         .warning,
@@ -1115,7 +1119,7 @@ class _ReorderSheetState extends State<_ReorderSheet> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
-                              'Đơn hàng cần dược sĩ tư vấn vì có sản phẩm hết hàng hoặc chỉ bán khi có chỉ định.',
+                              'Sản phẩm này cần dược sĩ tư vấn trước khi mua.',
                               style: TextStyle(
                                 // Trạng thái đang xử lý và lời nhắc tư vấn.
                                 color: AppColors.resolve(

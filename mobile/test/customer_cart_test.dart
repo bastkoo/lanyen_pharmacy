@@ -124,7 +124,10 @@ void main() {
       expect(transport.cartAdds, 1);
       transport.cartFailure = 'OUT_OF_STOCK';
       expect(await home.addToCart(product, product.displayPrice!), isFalse);
-      expect(home.purchaseMessage, contains('vừa hết hàng'));
+      expect(
+        home.purchaseMessage,
+        'Sản phẩm đã hết hàng vui lòng mua lại sau!',
+      );
     },
   );
 

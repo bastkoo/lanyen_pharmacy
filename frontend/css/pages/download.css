@@ -1,0 +1,9 @@
+.download { --font-family: 'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 24px 16px; }
+.download :focus-visible { outline: 2px solid var(--primary-dark); outline-offset: 4px; }
+.download main { width: min(100%, 34rem); background: var(--surface-color); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: clamp(20px, 5vw, 40px); }
+.download h1 { margin: 28px 0 12px; font-size: clamp(1.5rem, 5vw, 2rem); }
+.download .button { width: 100%; margin: 16px 0 28px; background: var(--primary-dark); }
+.download h2 { font-size: 1.125rem; }
+.download ol { list-style: decimal; padding-left: 1.4em; margin: 12px 0 24px; }
+.download li { margin-bottom: 8px; overflow-wrap: anywhere; }
+.download main > a:last-child { color: var(--primary-dark); text-decoration: underline; display: inline-flex; align-items: center; min-height: 44px; }

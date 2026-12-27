@@ -134,7 +134,7 @@ class OrderLine {
       unit = data['DonViTinh'] is String ? data['DonViTinh'] as String : '',
       quantity = catalogId(data['SoLuong']),
       consultation = data['PhanLoai'] == true,
-      available = data['ConHang'] == true,
+      available = data['ConHang'] == true && data['NgungSuDung'] != true,
       recordedPrice = cartMoney(data['DonGia']),
       price = data['PhanLoai'] == true
           ? null
@@ -152,6 +152,7 @@ class OrderLine {
 
   /// needsAdvice: Kiểm tra lựa chọn có thuốc cần dược sĩ tư vấn.
   bool get needsAdvice => consultation || !available || price == null;
+  bool get canSelectForReorder => available && (consultation || price != null);
 
   /// title: Lấy tiêu đề phù hợp với lựa chọn hoặc dữ liệu hiện tại.
   String get title => packaging.isEmpty ? name : '$name ($packaging)';
