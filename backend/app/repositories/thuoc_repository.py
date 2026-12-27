@@ -20,7 +20,7 @@ def find_by_id(product_id, for_update=False):
     """Tìm bản ghi theo mã, áp dụng khóa nếu tham số yêu cầu."""
     query = select(Thuoc).where(Thuoc.MaThuoc == product_id)
     if for_update:
-        query = query.with_for_update()
+        query = query.with_for_update().execution_options(populate_existing=True)
     return db.session.execute(query).scalar_one_or_none()
 
 
@@ -38,14 +38,17 @@ def search_ai_context(terms, today):
     available = select(DonViGiaThuoc.MaDonGia).where(DonViGiaThuoc.MaThuoc == Thuoc.MaThuoc,
         DonViGiaThuoc.SoLuongQuyDoi > 0, DonViGiaThuoc.GiaBan >= 0,
         DonViGiaThuoc.SoLuongQuyDoi <= stock).correlate(Thuoc).exists()
-    query = select(Thuoc).where(or_(*names, *descriptions), available).order_by(score.desc(), Thuoc.MaThuoc).limit(8)
+    query = select(Thuoc).where(Thuoc.NgungSuDung.is_(False), or_(*names, *descriptions),
+                                available).order_by(score.desc(), Thuoc.MaThuoc).limit(8)
     return db.session.execute(query).scalars().all()
 
 
 def list_products(search='', category_id=None, phan_loai=None, page=1, per_page=20,
-                  sort_by='MaThuoc', sort_order='asc', ke_don=None, extended_search=False):
+                  sort_by='MaThuoc', sort_order='asc', ke_don=None, extended_search=False, active_only=False):
     """Lấy danh sách thuốc theo bộ lọc hoặc phân trang được cung cấp."""
     query = select(Thuoc)
+    if active_only:
+        query = query.where(Thuoc.NgungSuDung.is_(False))
     if search:
         columns = [Thuoc.TenThuoc, Thuoc.MaDuoc, Thuoc.MaVach, Thuoc.SoDangKy]
         if extended_search:

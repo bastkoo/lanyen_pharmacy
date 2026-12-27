@@ -36,6 +36,14 @@ export async function productFixture(req, json) {
     }
     if (id && !item) return json(404, { code: 'PRODUCT_NOT_FOUND' });
     if (req.method === 'GET') return json(200, { code: 'PRODUCT_FOUND', product: item });
+    if (req.method === 'POST' && url.pathname.endsWith('/discontinue')) {
+        item.NgungSuDung = true;
+        return json(200, { code: 'PRODUCT_DISCONTINUED', product: item });
+    }
+    if (req.method === 'POST' && url.pathname.endsWith('/reactivate')) {
+        item.NgungSuDung = false;
+        return json(200, { code: 'PRODUCT_REACTIVATED', product: item });
+    }
     if (req.method === 'DELETE') {
         if (id === 1) return json(409, { code: 'PRODUCT_IN_USE' });
         items = items.filter(value => value !== item); return json(200, { code: 'PRODUCT_DELETED' });
@@ -100,7 +108,7 @@ export async function checkProducts({ evaluate: run, waitFor, key, command, root
     mode = 'upload-error'; await run(`document.querySelector('#product-upload').click()`);
     await waitFor(`document.querySelector('#product-image-error').textContent.includes('Cloudinary') && !document.querySelector('#product-upload').disabled`);
     mode = 'normal'; await run(`document.querySelector('#product-upload').click()`);
-    await waitFor(`document.querySelector('#product-upload-status').textContent.includes('Upload thành công')`);
+    await waitFor(`document.querySelector('#manager-notice').textContent.includes('Upload thành công')`);
     assert.equal(await run(`document.querySelector('#product-HinhAnh').value`), 'https://example.invalid/uploaded.png');
     mode = 'save-error'; await run(`document.querySelector('#product-form').requestSubmit()`);
     await waitFor(`document.querySelector('#product-form-error').textContent.includes('URL ảnh được giữ lại') && !document.querySelector('#product-save').disabled`);
@@ -111,7 +119,7 @@ export async function checkProducts({ evaluate: run, waitFor, key, command, root
     assert.equal(await run(`document.querySelector('#product-HinhAnh').value`), 'https://example.invalid/uploaded.png');
     assert.equal(await run(`document.querySelector('#manager-shell').hidden`), false);
     mode = 'normal'; await run(`document.querySelector('#product-form').requestSubmit();document.querySelector('#product-form').requestSubmit()`);
-    await waitFor(`document.querySelector('#product-workspace').hidden && document.querySelector('#products-feedback').textContent.includes('Đã thêm')`);
+    await waitFor(`document.querySelector('#product-workspace').hidden && document.querySelector('#manager-notice').textContent.includes('Đã thêm')`);
     assert.equal(items.filter(item => item.TenThuoc === 'Thuốc mới').length, 1);
     assert.equal(items.find(item => item.TenThuoc === 'Thuốc mới').KeDon, true);
     assert.equal(calls.filter(call => call.path.includes('/uploads/')).length, uploads);
@@ -120,7 +128,7 @@ export async function checkProducts({ evaluate: run, waitFor, key, command, root
     await waitFor(`!document.querySelector('#product-form').hidden && document.querySelector('#product-TenThuoc').value==='Thuốc kiểm thử 1'`);
     assert.equal(await run(`document.querySelector('#product-KeDon').value`), 'true');
     await run(`document.querySelector('#product-KeDon').value='false';document.querySelector('#product-TenThuoc').value='Thuốc đã sửa';document.querySelector('#product-form').requestSubmit()`);
-    await waitFor(`document.querySelector('#product-workspace').hidden && document.querySelector('#products-feedback').textContent.includes('Đã cập nhật')`);
+    await waitFor(`document.querySelector('#product-workspace').hidden && document.querySelector('#manager-notice').textContent.includes('Đã cập nhật')`);
     assert.equal(calls.filter(call => call.path.includes('/uploads/')).length, uploads);
     await waitFor(`!document.querySelector('#products-table-wrap').hidden`);
     await run(`document.querySelector('[data-product-action="delete"][data-product-id="1"]').click()`);
@@ -135,10 +143,38 @@ export async function checkProducts({ evaluate: run, waitFor, key, command, root
     await run(`document.querySelector('#product-delete-confirm').click()`);
     await waitFor(`!document.querySelector('#product-delete-dialog').open && !document.querySelector('[data-product-id="2"]')`);
     assert.ok(!items.some(item => item.MaThuoc === 2));
+    // Thuốc có liên kết vẫn ngưng được; hủy xác nhận không ghi trạng thái.
+    await run(`document.querySelector('[data-product-action="discontinue"][data-product-id="1"]').click()`);
+    await waitFor(`document.querySelector('#product-delete-dialog').open && !document.querySelector('#product-delete-confirm').disabled`);
+    assert.match(await run(`document.querySelector('#product-delete-note').textContent`), /không thể mua lại/);
+    await run(`document.querySelector('#product-delete-cancel').click()`);
+    assert.notEqual(items.find(item => item.MaThuoc === 1).NgungSuDung, true);
+    await run(`document.querySelector('[data-product-action="discontinue"][data-product-id="1"]').click()`);
+    await waitFor(`!document.querySelector('#product-delete-confirm').disabled`);
+    await run(`document.querySelector('#product-delete-confirm').click()`);
+    await waitFor(`!document.querySelector('#product-delete-dialog').open && document.querySelector('[data-product-action="reactivate"][data-product-id="1"]')`);
+    assert.equal(items.find(item => item.MaThuoc === 1).NgungSuDung, true);
+    assert.match(await run(`document.querySelector('#products-body').textContent`), /Đã ngưng sử dụng/);
+    await run(`document.querySelector('[data-product-action="reactivate"][data-product-id="1"]').click()`);
+    await waitFor(`!document.querySelector('#product-delete-confirm').disabled`);
+    assert.equal(await run(`document.querySelector('#product-delete-title').textContent`), 'Kích hoạt lại?');
+    await run(`document.querySelector('#product-delete-cancel').click()`);
+    assert.equal(items.find(item => item.MaThuoc === 1).NgungSuDung, true);
+    await run(`document.querySelector('[data-product-action="reactivate"][data-product-id="1"]').click()`);
+    await waitFor(`!document.querySelector('#product-delete-confirm').disabled`);
+    await run(`document.querySelector('#product-delete-confirm').click()`);
+    await waitFor(`!document.querySelector('#product-delete-dialog').open && document.querySelector('[data-product-action="discontinue"][data-product-id="1"]')`);
+    assert.equal(items.find(item => item.MaThuoc === 1).NgungSuDung, false);
     for (const width of [1440, 1024, 768, 375, 320]) {
         await command('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: width < 768 });
         await run('window.scrollTo(0,0);new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
         assert.equal(await run('document.documentElement.scrollWidth<=innerWidth'), true, `Products overflow ${width}`);
+        assert.equal(await run(`(() => {
+            const buttons = [...document.querySelector('.product-row-actions').children];
+            return buttons.length === 4 && new Set(buttons.map(b => b.getBoundingClientRect().top)).size === 1
+                && buttons.every(b => b.title && b.getAttribute('aria-label') && b.querySelector('svg') && !b.textContent.trim()
+                    && b.getBoundingClientRect().width >= 44);
+        })()`), true, `Icon actions on one row with hover labels ${width}`);
         if ([1440, 375].includes(width)) await screenshot(width === 1440 ? 'DESKTOP' : 'MOBILE');
         await run(`document.querySelector('[data-product-action="edit"][data-product-id="1"]').click()`);
         await waitFor(`!document.querySelector('#product-form').hidden && !document.querySelector('#product-save').disabled`);

@@ -107,26 +107,34 @@ class _CustomerProductDetailScreenState
   Widget build(BuildContext context) => FutureBuilder<CatalogProduct>(
     future: request,
     builder: (context, snapshot) => Scaffold(
+      // Nền toàn trang thông tin thuốc.
       backgroundColor: AppColors.resolve(
         context,
+        // Nền toàn trang thông tin thuốc.
         CustomerDetailColors.background,
       ),
       appBar: AppBar(
+        // Nền Appbar trang chi tiết.
         backgroundColor: AppColors.resolveHeader(
           context,
+          // Nền Appbar trang chi tiết.
           CustomerDetailColors.headerBackground,
         ),
         iconTheme: IconThemeData(
+          // Mũi tên quay lại trên Appbar.
           color: AppColors.resolveHeader(
             context,
+            // Mũi tên quay lại trên Appbar.
             CustomerDetailColors.headerBackIcon,
           ),
         ),
         title: Text(
           'Chi tiết sản phẩm',
           style: TextStyle(
+            // Chữ Chi tiết sản phẩm trên Appbar.
             color: AppColors.resolveHeader(
               context,
+              // Chữ Chi tiết sản phẩm trên Appbar.
               CustomerDetailColors.headerTitle,
             ),
           ),
@@ -210,19 +218,25 @@ class _DetailCartAction extends StatelessWidget {
               : 'Giỏ hàng, ${count ?? 0} sản phẩm',
           child: Badge(
             isLabelVisible: failed || (count ?? 0) > 0,
+            // Nền huy hiệu số sản phẩm của giỏ hàng.
             backgroundColor: AppColors.resolve(
               context,
+              // Nền huy hiệu số sản phẩm của giỏ hàng.
               CustomerDetailColors.cartBadgeBackground,
             ),
+            // Số sản phẩm/dấu cảnh báo trong huy hiệu giỏ hàng.
             textColor: AppColors.resolve(
               context,
+              // Số sản phẩm/dấu cảnh báo trong huy hiệu giỏ hàng.
               CustomerDetailColors.cartBadgeText,
             ),
             label: Text(failed ? '!' : '$count'),
             child: Icon(
               Icons.shopping_cart_outlined,
+              // Biểu tượng giỏ hàng góc trên bên phải.
               color: AppColors.resolveHeader(
                 context,
+                // Biểu tượng giỏ hàng góc trên bên phải.
                 CustomerDetailColors.cartIcon,
               ),
             ),
@@ -254,9 +268,11 @@ class _DetailBottomBar extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     key: const ValueKey('detail-bottom-bar'),
     decoration: BoxDecoration(
+      // Nền thanh mua/nhắn tin cố định phía dưới.
       color: AppColors.resolve(context, CustomerDetailColors.bottomBackground),
       border: Border(
         top: BorderSide(
+          // Đường phân cách phía trên thanh mua cố định.
           color: AppColors.resolve(context, CustomerDetailColors.bottomBorder),
         ),
       ),
@@ -287,12 +303,16 @@ class _DetailBottomBar extends StatelessWidget {
                   tooltip: 'Liên hệ hỗ trợ',
                   onPressed: onConsult,
                   style: IconButton.styleFrom(
+                    // Nền nút liên hệ hỗ trợ tròn bên phải nút mua.
                     backgroundColor: AppColors.resolve(
                       context,
+                      // Nền nút liên hệ hỗ trợ tròn bên phải nút mua.
                       CustomerDetailColors.supportBackground,
                     ),
+                    // Biểu tượng tai nghe trên nút liên hệ hỗ trợ.
                     foregroundColor: AppColors.resolve(
                       context,
+                      // Biểu tượng tai nghe trên nút liên hệ hỗ trợ.
                       CustomerDetailColors.supportIcon,
                     ),
                     minimumSize: const Size(52, 52),
@@ -343,8 +363,10 @@ class _ProductDetailContent extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(16),
                 child: ColoredBox(
+                  // Nền vùng chứa ảnh thuốc ở đầu trang.
                   color: AppColors.resolve(
                     context,
+                    // Nền vùng chứa ảnh thuốc ở đầu trang.
                     CustomerDetailColors.imageBackground,
                   ),
                   child: Padding(
@@ -367,8 +389,10 @@ class _ProductDetailContent extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
+                  // Nền khối tên sản phẩm, giá và đơn vị tính.
                   color: AppColors.resolve(
                     context,
+                    // Nền khối tên sản phẩm, giá và đơn vị tính.
                     CustomerDetailColors.summaryBackground,
                   ),
                   borderRadius: BorderRadius.circular(16),
@@ -378,8 +402,10 @@ class _ProductDetailContent extends StatelessWidget {
                   children: [
                     CustomerHeading(
                       product.displayName,
+                      // Tên thuốc và tên các phần thông tin bên dưới.
                       color: AppColors.resolve(
                         context,
+                        // Tên thuốc và tên các phần thông tin bên dưới.
                         CustomerDetailColors.heading,
                       ),
                     ),
@@ -400,8 +426,10 @@ class _ProductDetailContent extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
+                  // Nền khối các thuộc tính thuốc.
                   color: AppColors.resolve(
                     context,
+                    // Nền khối các thuộc tính thuốc.
                     CustomerDetailColors.factsBackground,
                   ),
                   borderRadius: BorderRadius.circular(16),
@@ -411,8 +439,10 @@ class _ProductDetailContent extends StatelessWidget {
                   children: [
                     CustomerHeading(
                       'Thông tin sản phẩm',
+                      // Tên thuốc và tên các phần thông tin bên dưới.
                       color: AppColors.resolve(
                         context,
+                        // Tên thuốc và tên các phần thông tin bên dưới.
                         CustomerDetailColors.heading,
                       ),
                     ),
@@ -486,8 +516,10 @@ class _FactRow extends StatelessWidget {
             final labelWidget = Text(
               label,
               style: TextStyle(
+                // Nhãn ở cột trái: Danh mục, Nhà sản xuất, Nước sản xuất...
                 color: AppColors.resolve(
                   context,
+                  // Nhãn ở cột trái: Danh mục, Nhà sản xuất, Nước sản xuất...
                   CustomerDetailColors.fieldLabel,
                 ),
                 fontSize: 14,
@@ -496,8 +528,10 @@ class _FactRow extends StatelessWidget {
             final valueWidget = SelectableText(
               value.isEmpty ? 'Chưa cập nhật' : value,
               style: TextStyle(
+                // Giá trị thông tin ở cột phải và nội dung cách dùng/chống chỉ định/bảo quản.
                 color: AppColors.resolve(
                   context,
+                  // Giá trị thông tin ở cột phải và nội dung cách dùng/chống chỉ định/bảo quản.
                   CustomerDetailColors.fieldValue,
                 ),
               ),
@@ -521,6 +555,7 @@ class _FactRow extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Divider(
+          // Đường phân cách giữa từng dòng thông tin thuốc.
           color: AppColors.resolve(context, CustomerDetailColors.divider),
           height: 1,
         ),
@@ -544,8 +579,10 @@ class _InformationSection extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
+        // Nền các phần Mô tả, Cách dùng, Chống chỉ định và Bảo quản.
         color: AppColors.resolve(
           context,
+          // Nền các phần Mô tả, Cách dùng, Chống chỉ định và Bảo quản.
           CustomerDetailColors.informationBackground,
         ),
         borderRadius: BorderRadius.circular(16),
@@ -555,14 +592,17 @@ class _InformationSection extends StatelessWidget {
         children: [
           CustomerHeading(
             title,
+            // Tên thuốc và tên các phần thông tin bên dưới.
             color: AppColors.resolve(context, CustomerDetailColors.heading),
           ),
           const SizedBox(height: 8),
           SelectableText(
             content.isEmpty ? 'Chưa cập nhật' : content,
             style: TextStyle(
+              // Giá trị thông tin ở cột phải và nội dung cách dùng/chống chỉ định/bảo quản.
               color: AppColors.resolve(
                 context,
+                // Giá trị thông tin ở cột phải và nội dung cách dùng/chống chỉ định/bảo quản.
                 CustomerDetailColors.fieldValue,
               ),
             ),

@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../shared/widgets/brand_logo_button.dart';
 import '../../models/catalog.dart';
 import '../../models/checkout.dart';
 import '../../models/employee_order.dart';
@@ -105,6 +106,7 @@ class EmployeeReturnsColors {
 
 /// _color: Ánh xạ slot màu màn hình theo Theme hiện tại.
 Color _color(BuildContext context, Color value) =>
+    // Màu này thể hiện thành phần giao diện này.
     AppColors.resolve(context, value);
 
 // Giữ vùng đọc gọn trên tablet, vẫn đủ khoảng thở trên điện thoại.
@@ -121,7 +123,10 @@ EdgeInsets _pagePadding(BuildContext context) {
 /// Thành phần EmployeeReturnsScreen dùng cho danh sách đơn, chi tiết trả từng món hoặc trả toàn bộ và lịch sử.
 class EmployeeReturnsScreen extends StatefulWidget {
   /// Khởi tạo EmployeeReturnsScreen với các dữ liệu và phụ thuộc được truyền vào.
-  const EmployeeReturnsScreen({super.key, required this.auth});
+  const EmployeeReturnsScreen({
+    super.key,
+    required this.auth,
+  });
   // ==================== DỮ LIỆU VÀ TRẠNG THÁI ====================
   final AuthController auth;
 
@@ -169,19 +174,25 @@ class _EmployeeReturnsScreenState extends State<EmployeeReturnsScreen> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
     builder: (context, _) => Scaffold(
+      // Nền trang làm việc.
       backgroundColor: _color(context, EmployeeReturnsColors.background),
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        titleSpacing: 16,
+        leading: const BrandLogoButton(),
+        titleSpacing: 8,
         toolbarHeight:
             64 +
             (MediaQuery.textScalerOf(context).scale(16) - 16).clamp(0, 32) * 2,
+        // Màu thanh tiêu đề kế thừa nhận diện hiện hành.
         backgroundColor: AppColors.resolveHeader(
           context,
+          // Màu thanh tiêu đề kế thừa nhận diện hiện hành.
           EmployeeReturnsColors.header,
         ),
+        // Chữ thanh tiêu đề và nút quay về.
         foregroundColor: AppColors.resolveHeader(
           context,
+          // Chữ thanh tiêu đề và nút quay về.
           EmployeeReturnsColors.headerText,
         ),
         title: TextField(
@@ -203,6 +214,7 @@ class _EmployeeReturnsScreenState extends State<EmployeeReturnsScreen> {
             labelText: 'Tìm đơn hàng',
             hintText: 'Mã đơn, tên hoặc số điện thoại',
             prefixIcon: const Icon(Icons.search),
+            // Màu này thể hiện biểu tượng.
             prefixIconColor: EmployeeReturnsColors.searchIcon,
             counterText: '',
             contentPadding: const EdgeInsets.symmetric(
@@ -225,6 +237,7 @@ class _EmployeeReturnsScreenState extends State<EmployeeReturnsScreen> {
           ),
           Expanded(
             child: RefreshIndicator(
+              // Màu này thể hiện thanh tiến trình.
               color: EmployeeReturnsColors.refreshProgress,
               onRefresh: () => controller.load(reset: true),
               child: ListView(
@@ -238,6 +251,7 @@ class _EmployeeReturnsScreenState extends State<EmployeeReturnsScreen> {
                   if (controller.loading) ...[
                     const SizedBox(height: 16),
                     LinearProgressIndicator(
+                      // Thanh tiến trình đọc/ghi.
                       color: _color(context, EmployeeReturnsColors.progress),
                     ),
                     const _Caption('Đang tải đơn hàng…'),
@@ -310,7 +324,9 @@ class _ReturnFilters extends StatelessWidget {
                   color: _color(
                     context,
                     status == entry.key
+                        // Nền nửa bộ lọc đang chọn.
                         ? EmployeeReturnsColors.filterSelectedBackground
+                        // Nền dải bộ lọc hai trạng thái.
                         : EmployeeReturnsColors.filterBackground,
                   ),
                   border: Border(
@@ -319,7 +335,9 @@ class _ReturnFilters extends StatelessWidget {
                       color: _color(
                         context,
                         status == entry.key
+                            // Vạch dưới bộ lọc đang chọn.
                             ? EmployeeReturnsColors.filterIndicator
+                            // Viền phân chia các khu vực.
                             : EmployeeReturnsColors.divider,
                       ),
                     ),
@@ -330,7 +348,9 @@ class _ReturnFilters extends StatelessWidget {
                     foregroundColor: _color(
                       context,
                       status == entry.key
+                          // Nhãn bộ lọc đang chọn.
                           ? EmployeeReturnsColors.filterSelectedText
+                          // Nhãn bộ lọc chưa chọn.
                           : EmployeeReturnsColors.filterText,
                     ),
                     minimumSize: const Size(0, 56),
@@ -377,6 +397,7 @@ class _OrderTile extends StatelessWidget {
                   fontSize: 16,
                   height: 1.5,
                   fontWeight: FontWeight.w600,
+                  // Tiêu đề đơn và tên sản phẩm.
                   color: _color(context, EmployeeReturnsColors.title),
                 ),
               ),
@@ -408,6 +429,7 @@ class _OrderTile extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
+            // Nền vùng tổng thanh toán.
             color: _color(context, EmployeeReturnsColors.totalBackground),
             borderRadius: BorderRadius.circular(12),
           ),
@@ -421,6 +443,7 @@ class _OrderTile extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w600,
+                  // Số tiền hoàn theo dữ liệu đơn.
                   color: _color(context, EmployeeReturnsColors.amount),
                 ),
               ),
@@ -565,15 +588,20 @@ class _EmployeeReturnDetailScreenState
       return PopScope(
         canPop: !controller.saving,
         child: Scaffold(
+          // Nền trang làm việc.
           backgroundColor: _color(context, EmployeeReturnsColors.background),
           appBar: AppBar(
             title: Text('Đơn #${widget.id}'),
+            // Màu thanh tiêu đề kế thừa nhận diện hiện hành.
             backgroundColor: AppColors.resolveHeader(
               context,
+              // Màu thanh tiêu đề kế thừa nhận diện hiện hành.
               EmployeeReturnsColors.header,
             ),
+            // Chữ thanh tiêu đề và nút quay về.
             foregroundColor: AppColors.resolveHeader(
               context,
+              // Chữ thanh tiêu đề và nút quay về.
               EmployeeReturnsColors.headerText,
             ),
             actions: [
@@ -590,6 +618,7 @@ class _EmployeeReturnDetailScreenState
               children: [
                 if (busy) ...[
                   LinearProgressIndicator(
+                    // Thanh tiến trình đọc/ghi.
                     color: _color(context, EmployeeReturnsColors.progress),
                   ),
                   _Caption(
@@ -703,6 +732,7 @@ class _ReturnSummary extends StatelessWidget {
         const SizedBox(height: 20),
         Divider(
           height: 1,
+          // Viền phân chia các khu vực.
           color: _color(context, EmployeeReturnsColors.divider),
         ),
         const SizedBox(height: 16),
@@ -713,6 +743,7 @@ class _ReturnSummary extends StatelessWidget {
           style: TextStyle(
             fontSize: 26,
             fontWeight: FontWeight.w600,
+            // Số tiền hoàn theo dữ liệu đơn.
             color: _color(context, EmployeeReturnsColors.amount),
           ),
         ),
@@ -749,6 +780,7 @@ class _ReturnLineTile extends StatelessWidget {
         const SizedBox(height: 20),
         Divider(
           height: 1,
+          // Viền phân chia các khu vực.
           color: _color(context, EmployeeReturnsColors.divider),
         ),
         const SizedBox(height: 16),
@@ -761,7 +793,9 @@ class _ReturnLineTile extends StatelessWidget {
                 child: _QuantityStat(
                   label: 'Đã mua',
                   value: line.product.quantity,
+                  // Nền thống kê số lượng đã mua.
                   background: EmployeeReturnsColors.purchasedBackground,
+                  // Số lượng đã mua.
                   foreground: EmployeeReturnsColors.purchasedValue,
                 ),
               ),
@@ -772,7 +806,9 @@ class _ReturnLineTile extends StatelessWidget {
                     label: 'Đã trả',
                     value: line.returned,
                     background:
+                        // Nền thống kê số lượng đã trả.
                         EmployeeReturnsColors.returnedQuantityBackground,
+                    // Số lượng đã trả.
                     foreground: EmployeeReturnsColors.returnedQuantityValue,
                   ),
                 ),
@@ -781,7 +817,9 @@ class _ReturnLineTile extends StatelessWidget {
                   child: _QuantityStat(
                     label: 'Còn lại',
                     value: line.remaining,
+                    // Nền thống kê số lượng còn có thể trả.
                     background: EmployeeReturnsColors.remainingBackground,
+                    // Số lượng còn có thể trả.
                     foreground: EmployeeReturnsColors.remainingValue,
                   ),
                 ),
@@ -882,6 +920,7 @@ class _ReturnQuantitySheetState extends State<_ReturnQuantitySheet> {
             style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w600,
+              // Số tiền hoàn theo dữ liệu đơn.
               color: _color(context, EmployeeReturnsColors.amount),
             ),
           ),
@@ -944,7 +983,9 @@ class _HistoryEntry extends StatelessWidget {
               children: [
                 _TileIcon(
                   icon: Icons.assignment_turned_in_outlined,
+                  // Nền biểu tượng giao dịch trong lịch sử.
                   background: EmployeeReturnsColors.historyIconBackground,
+                  // Biểu tượng giao dịch đã ghi nhận.
                   foreground: EmployeeReturnsColors.historyIcon,
                 ),
                 const SizedBox(width: 12),
@@ -958,6 +999,7 @@ class _HistoryEntry extends StatelessWidget {
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
                           height: 1.5,
+                          // Tiêu đề đơn và tên sản phẩm.
                           color: _color(context, EmployeeReturnsColors.title),
                         ),
                       ),
@@ -977,6 +1019,7 @@ class _HistoryEntry extends StatelessWidget {
             const SizedBox(height: 16),
             Divider(
               height: 1,
+              // Viền phân chia các khu vực.
               color: _color(context, EmployeeReturnsColors.divider),
             ),
             const SizedBox(height: 16),
@@ -985,6 +1028,7 @@ class _HistoryEntry extends StatelessWidget {
               formatVnd(receipt.amount),
               style: TextStyle(
                 fontSize: 20,
+                // Số tiền hoàn theo dữ liệu đơn.
                 color: _color(context, EmployeeReturnsColors.amount),
                 fontWeight: FontWeight.w600,
               ),
@@ -1014,6 +1058,7 @@ class _ProductImage extends StatelessWidget {
       child: Icon(
         Icons.medication_outlined,
         size: 32,
+        // Biểu tượng khi ảnh sản phẩm không khả dụng.
         color: _color(context, EmployeeReturnsColors.productImagePlaceholder),
       ),
     );
@@ -1023,9 +1068,11 @@ class _ProductImage extends StatelessWidget {
       height: size,
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
+        // Nền khung ảnh sản phẩm, giữ nguyên màu ảnh gốc ở cả hai Theme.
         color: EmployeeReturnsColors.productImageBackground,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
+          // Viền khung ảnh sản phẩm.
           color: _color(context, EmployeeReturnsColors.productImageBorder),
         ),
       ),
@@ -1047,6 +1094,7 @@ class _ProductImage extends StatelessWidget {
                             strokeWidth: 2,
                             color: _color(
                               context,
+                              // Tiến trình tải ảnh sản phẩm.
                               EmployeeReturnsColors.productImageProgress,
                             ),
                             semanticsLabel: 'Đang tải ảnh sản phẩm',
@@ -1079,6 +1127,7 @@ class _ProductIdentity extends StatelessWidget {
             fontSize: 16,
             height: 1.5,
             fontWeight: FontWeight.w600,
+            // Tiêu đề đơn và tên sản phẩm.
             color: _color(context, EmployeeReturnsColors.title),
           ),
         ),
@@ -1142,6 +1191,7 @@ class _QuantityStat extends StatelessWidget {
           style: TextStyle(
             fontSize: 13,
             height: 1.5,
+            // Nhãn nhỏ trong từng khối số lượng.
             color: _color(context, EmployeeReturnsColors.quantityLabel),
           ),
         ),
@@ -1174,7 +1224,9 @@ class _OrderStatus extends StatelessWidget {
     final foreground = _color(
       context,
       returned
+          // Chữ và biểu tượng đơn đã đổi trả.
           ? EmployeeReturnsColors.returnedBadgeText
+          // Chữ và biểu tượng đơn đã giao.
           : EmployeeReturnsColors.deliveredBadgeText,
     );
     return Container(
@@ -1184,7 +1236,9 @@ class _OrderStatus extends StatelessWidget {
         color: _color(
           context,
           returned
+              // Nền nhãn đơn đã đổi trả.
               ? EmployeeReturnsColors.returnedBadgeBackground
+              // Nền nhãn đơn đã giao.
               : EmployeeReturnsColors.deliveredBadgeBackground,
         ),
       ),
@@ -1236,6 +1290,7 @@ class _Metadata extends StatelessWidget {
         child: Icon(
           icon,
           size: 18,
+          // Biểu tượng thông tin khách hàng và thời gian.
           color: _color(context, EmployeeReturnsColors.metadataIcon),
         ),
       ),
@@ -1250,7 +1305,9 @@ class _Metadata extends StatelessWidget {
             color: _color(
               context,
               prominent
+                  // Tiêu đề đơn và tên sản phẩm.
                   ? EmployeeReturnsColors.title
+                  // Chú thích và thông tin liên hệ.
                   : EmployeeReturnsColors.caption,
             ),
           ),
@@ -1298,9 +1355,11 @@ class _Surface extends StatelessWidget {
   Widget build(BuildContext context) {
     final content = Padding(padding: const EdgeInsets.all(20), child: child);
     return Material(
+      // Bề mặt thông tin đơn và món hàng.
       color: _color(context, EmployeeReturnsColors.orderSurface),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
+        // Viền phân chia các khu vực.
         side: BorderSide(color: _color(context, EmployeeReturnsColors.divider)),
       ),
       clipBehavior: Clip.antiAlias,
@@ -1311,6 +1370,7 @@ class _Surface extends StatelessWidget {
               label: semanticLabel,
               child: InkWell(
                 onTap: onTap,
+                // Màu này thể hiện thành phần giao diện này.
                 splashColor: EmployeeReturnsColors.orderTapOverlay,
                 child: content,
               ),
@@ -1337,6 +1397,7 @@ class _Heading extends StatelessWidget {
         fontSize: small ? 20 : 24,
         height: 1.4,
         fontWeight: FontWeight.w600,
+        // Tiêu đề đơn và tên sản phẩm.
         color: _color(context, EmployeeReturnsColors.title),
       ),
     ),
@@ -1357,6 +1418,7 @@ class _Caption extends StatelessWidget {
     style: TextStyle(
       fontSize: 14,
       height: 1.5,
+      // Chú thích và thông tin liên hệ.
       color: _color(context, EmployeeReturnsColors.caption),
     ),
   );
@@ -1379,7 +1441,9 @@ class _Guide extends StatelessWidget {
       color: _color(
         context,
         warning
+            // Nền cảnh báo dữ liệu lịch sử.
             ? EmployeeReturnsColors.warningBackground
+            // Nền hướng dẫn chọn món.
             : EmployeeReturnsColors.guideBackground,
       ),
     ),
@@ -1391,7 +1455,9 @@ class _Guide extends StatelessWidget {
           color: _color(
             context,
             warning
+                // Nội dung cảnh báo dữ liệu lịch sử.
                 ? EmployeeReturnsColors.warning
+                // Chữ và biểu tượng hướng dẫn.
                 : EmployeeReturnsColors.guideForeground,
           ),
         ),
@@ -1405,7 +1471,9 @@ class _Guide extends StatelessWidget {
               color: _color(
                 context,
                 warning
+                    // Nội dung cảnh báo dữ liệu lịch sử.
                     ? EmployeeReturnsColors.warning
+                    // Chữ và biểu tượng hướng dẫn.
                     : EmployeeReturnsColors.guideForeground,
               ),
             ),
@@ -1437,7 +1505,9 @@ class _Feedback extends StatelessWidget {
           color: _color(
             context,
             error
+                // Nội dung lỗi hoặc cần đối soát.
                 ? EmployeeReturnsColors.error
+                // Chữ và biểu tượng hướng dẫn.
                 : EmployeeReturnsColors.guideForeground,
           ),
         ),

@@ -41,6 +41,7 @@ class LoginRequiredColors {
 Future<bool> showLoginRequired(BuildContext context) async =>
     await showDialog<bool>(
       context: context,
+      // Màu này thể hiện lớp phủ phía sau hộp thoại.
       barrierColor: LoginRequiredColors.barrier,
       builder: (_) => const LoginRequiredDialog(),
     ) ??
@@ -55,6 +56,7 @@ class LoginRequiredDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Dialog(
     key: const ValueKey('login-required-dialog'),
+    // Nền hộp thoại yêu cầu đăng nhập.
     backgroundColor: AppColors.resolve(context, LoginRequiredColors.background),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
     insetPadding: const EdgeInsets.all(20),
@@ -73,8 +75,10 @@ class LoginRequiredDialog extends StatelessWidget {
                   onPressed: () => Navigator.pop(context, false),
                   icon: Icon(
                     Icons.close,
+                    // Biểu tượng đóng góc trên phải.
                     color: AppColors.resolve(
                       context,
+                      // Biểu tượng đóng góc trên phải.
                       LoginRequiredColors.closeIcon,
                     ),
                   ),
@@ -88,6 +92,7 @@ class LoginRequiredDialog extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w600,
+                  // Chữ tiêu đề Thông báo.
                   color: AppColors.resolve(context, LoginRequiredColors.title),
                 ),
               ),
@@ -96,8 +101,10 @@ class LoginRequiredDialog extends StatelessWidget {
                 'Đăng nhập để sử dụng điểm thưởng, tư vấn và quản lý tài khoản, đơn hàng của bạn.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
+                  // Đoạn giải thích dành cho khách chưa đăng nhập.
                   color: AppColors.resolve(
                     context,
+                    // Đoạn giải thích dành cho khách chưa đăng nhập.
                     LoginRequiredColors.description,
                   ),
                   height: 1.5,
@@ -114,12 +121,16 @@ class LoginRequiredDialog extends StatelessWidget {
                   TextButton(
                     onPressed: () => Navigator.pop(context, false),
                     style: TextButton.styleFrom(
+                      // Chữ nút Trở lại.
                       foregroundColor: AppColors.resolve(
                         context,
+                        // Chữ nút Trở lại.
                         LoginRequiredColors.backText,
                       ),
+                      // Nền nút Trở lại.
                       backgroundColor: AppColors.resolve(
                         context,
+                        // Nền nút Trở lại.
                         LoginRequiredColors.backBackground,
                       ),
                       minimumSize: const Size(120, 48),
@@ -130,12 +141,16 @@ class LoginRequiredDialog extends StatelessWidget {
                     key: const ValueKey('login-required-submit'),
                     onPressed: () => Navigator.pop(context, true),
                     style: FilledButton.styleFrom(
+                      // Chữ nút Đăng nhập.
                       foregroundColor: AppColors.resolve(
                         context,
+                        // Chữ nút Đăng nhập.
                         LoginRequiredColors.loginText,
                       ),
+                      // Nền nút Đăng nhập.
                       backgroundColor: AppColors.resolve(
                         context,
+                        // Nền nút Đăng nhập.
                         LoginRequiredColors.loginBackground,
                       ),
                       minimumSize: const Size(120, 48),
@@ -176,8 +191,10 @@ class _MemberFeatures extends StatelessWidget {
             children: [
               Icon(
                 item.$1,
+                // Icon các mục Điểm thưởng, Tư vấn, Đơn hàng phía dưới lời mời.
                 color: AppColors.resolve(
                   context,
+                  // Icon các mục Điểm thưởng, Tư vấn, Đơn hàng phía dưới lời mời.
                   LoginRequiredColors.featureIcon,
                 ),
                 size: 28,
@@ -187,8 +204,10 @@ class _MemberFeatures extends StatelessWidget {
                 item.$2,
                 textAlign: TextAlign.center,
                 style: TextStyle(
+                  // Nhãn các mục dành cho tài khoản bên dưới từng icon.
                   color: AppColors.resolve(
                     context,
+                    // Nhãn các mục dành cho tài khoản bên dưới từng icon.
                     LoginRequiredColors.featureLabel,
                   ),
                   fontSize: 12,
@@ -214,14 +233,17 @@ class _LoginIllustration extends StatelessWidget {
     height: 128,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
+      // Nền tròn phía sau hình minh họa.
       color: AppColors.resolve(
         context,
+        // Nền tròn phía sau hình minh họa.
         LoginRequiredColors.illustrationBackground,
       ),
     ),
     child: Icon(
       Icons.login_rounded,
       size: 72,
+      // Hình minh họa đăng nhập.
       color: AppColors.resolve(context, LoginRequiredColors.illustration),
     ),
   );

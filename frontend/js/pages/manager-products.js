@@ -1,6 +1,6 @@
 /** Điều phối dữ liệu và sự kiện cho màn hình quản lý thuốc. */
-import { notifyManager } from '../components/manager-state.js';
-import { getProducts, getProduct, createProduct, updateProduct, deleteProduct, uploadProductImage } from '../api/products.js';
+import { notifyManager, managerIcon } from '../components/manager-state.js';
+import { getProducts, getProduct, createProduct, updateProduct, deleteProduct, discontinueProduct, reactivateProduct, uploadProductImage } from '../api/products.js';
 import { getCategories } from '../api/categories.js';
 import { ApiError } from '../api/auth.js';
 import { setupLiveSearch } from '../utils/live-search.js';
@@ -30,6 +30,8 @@ export function setupProducts({ root, onAccessError }) {
     let listController, detailController, categoryController, deleteController;
     let mode = 'list', currentId, currentProduct, busy = false, ready = false, deleteReady = false, deleting = false, deleteId, opener;
     let selectedFile, objectUrl;
+    let productAction = 'delete';
+    const actionLabel = () => ({ discontinue: 'Ngưng sử dụng', reactivate: 'Kích hoạt lại', delete: 'Xóa thuốc' })[productAction];
     const cancelSearch = setupLiveSearch({ input: $('products-search'), form: $('products-filters'), /** isActive: Kiểm tra màn hình còn hoạt động trước khi tìm kiếm hoặc cập nhật. */ isActive: () => active && mode === 'list', filters: [$('products-category'), $('products-classification'), $('products-sort')] });
 
     // Static schema metadata generates labelled controls; API content is never interpreted as HTML.
@@ -191,12 +193,17 @@ export function setupProducts({ root, onAccessError }) {
                 if (validHttps(product.HinhAnh)) image.src = product.HinhAnh;
                 image.addEventListener('error', /** Callback: Xử lý sự kiện «error» của phần tử. */ () => { image.hidden = true; });
                 const text = node('div'); text.append(node('strong', product.TenThuoc));
+                if (product.NgungSuDung) text.append(node('span', 'Đã ngưng sử dụng', 'product-row-meta'));
                 identityWrap.append(image, text); identity.append(identityWrap);
                 const identifiers = node('td'); identifiers.append(node('span', product.MaDuoc), node('span', `Mã vạch: ${product.MaVach || 'Chưa có'}`, 'product-row-meta'), node('span', `SĐK: ${product.SoDangKy}`, 'product-row-meta'));
                 const actions = node('td'), actionWrap = node('div', undefined, 'product-row-actions');
-                for (const [action, label] of [['view', 'Xem'], ['edit', 'Sửa'], ['delete', 'Xóa']]) {
-                    const button = node('button', label, `categories-action${action === 'delete' ? ' categories-action--delete' : ''}`);
+                const availabilityAction = product.NgungSuDung
+                    ? ['reactivate', 'Kích hoạt lại', 'circle-play']
+                    : ['discontinue', 'Ngưng sử dụng', 'circle-pause'];
+                for (const [action, label, icon] of [['view', 'Xem', 'eye'], ['edit', 'Sửa', 'pencil'], ['delete', 'Xóa', 'trash'], availabilityAction]) {
+                    const button = node('button', undefined, `categories-action${action === 'delete' ? ' categories-action--delete' : ''}`);
                     button.type = 'button'; button.dataset.productAction = action; button.dataset.productId = product.MaThuoc;
+                    button.title = label; button.append(managerIcon(icon));
                     button.setAttribute('aria-label', `${label} thuốc ${product.TenThuoc}`); actionWrap.append(button);
                 }
                 const classification = node('td'); classification.append(node('strong', prescriptionLabel(product.KeDon)), node('span', classifications(product.PhanLoai), 'product-row-meta'));
@@ -232,6 +239,7 @@ export function setupProducts({ root, onAccessError }) {
         if (validHttps(product.HinhAnh)) image.src = product.HinhAnh;
         image.addEventListener('error', /** Callback: Xử lý sự kiện «error» của phần tử. */ () => { image.hidden = true; });
         const text = node('div'); text.append(node('p', 'HỒ SƠ THUỐC', 'manager-eyebrow'), node('h3', product.TenThuoc), node('p', categoryName(product.MaLoaiThuoc), 'products-note'));
+        if (product.NgungSuDung) text.append(node('p', 'Đã ngưng sử dụng — không thể đặt mua hoặc mua lại.', 'products-note'));
         intro.append(image, text); target.append(intro);
         const layout = node('div', undefined, 'product-details-layout');
         for (const group of PRODUCT_GROUPS) {
@@ -280,19 +288,37 @@ export function setupProducts({ root, onAccessError }) {
         }
     }
     /** openDelete: Mở hộp thoại xác nhận xóa bản ghi được chọn. */
-    async function openDelete(id, source) {
+    async function openDelete(id, source, action = 'delete') {
         if (!active || busy || deleting) return;
+        productAction = action;
+        $('product-delete-title').textContent = `${actionLabel()}?`;
+        $('product-delete-close').setAttribute('aria-label', `Đóng xác nhận ${actionLabel().toLowerCase()}`);
+        $('product-delete-note').textContent = action === 'discontinue'
+            ? 'Thuốc sẽ không còn khả dụng trong giỏ hàng và không thể mua lại từ đơn cũ. Hồ sơ, tồn kho và lịch sử đơn hàng được giữ nguyên.'
+            : action === 'reactivate'
+            ? 'Thuốc sẽ được phép mua và mua lại nếu đáp ứng điều kiện giá, tồn kho và tư vấn hiện tại. Hồ sơ và lịch sử đơn hàng được giữ nguyên.'
+            : 'Không thể xóa thuốc đang có dữ liệu liên quan. Thao tác này không xóa ảnh Cloudinary, lô thuốc hay đơn vị giá.';
+        $('product-delete-confirm').classList.toggle('button-danger', action !== 'reactivate');
+        $('product-delete-confirm').classList.toggle('button-primary', action === 'reactivate');
         const attempt = ++deleteVersion; deleteController?.abort(); deleteController = new AbortController();
         deleteId = id; opener = source; deleteReady = false;
         $('product-delete-name').textContent = ''; $('product-delete-error').textContent = ''; $('product-delete-status').textContent = 'Đang kiểm tra thông tin thuốc…';
-        $('product-delete-confirm').disabled = true; $('product-delete-confirm').textContent = 'Xóa thuốc';
+        $('product-delete-confirm').disabled = true; $('product-delete-confirm').textContent = actionLabel();
         $('product-delete-close').disabled = false; $('product-delete-cancel').disabled = false;
         dialog.showModal(); document.body.classList.add('category-modal-open');
         try {
             const data = await getProduct(id, { signal: deleteController.signal });
             if (!active || attempt !== deleteVersion || !dialog.open) return;
             if (data.product?.MaThuoc !== id || typeof data.product.TenThuoc !== 'string') throw new ApiError('INVALID_RESPONSE');
-            $('product-delete-name').textContent = data.product.TenThuoc; $('product-delete-status').textContent = 'Xác nhận xóa hồ sơ thuốc sau đây:';
+            $('product-delete-name').textContent = data.product.TenThuoc; $('product-delete-status').textContent = `Xác nhận ${actionLabel().toLowerCase()} sau đây:`;
+            if (action === 'discontinue' && data.product.NgungSuDung) {
+                $('product-delete-status').textContent = 'Thuốc này đã ngưng sử dụng.';
+                $('product-delete-cancel').focus(); return;
+            }
+            if (action === 'reactivate' && !data.product.NgungSuDung) {
+                $('product-delete-status').textContent = 'Thuốc này đang được sử dụng.';
+                $('product-delete-cancel').focus(); return;
+            }
             deleteReady = true; $('product-delete-confirm').disabled = false; $('product-delete-cancel').focus();
         } catch (error) {
             if (!active || attempt !== deleteVersion || error.code === 'REQUEST_ABORTED') return;
@@ -359,12 +385,18 @@ export function setupProducts({ root, onAccessError }) {
         if (!active || deleting || !deleteReady) return;
         const attempt = deleteVersion; deleting = true;
         for (const id of ['product-delete-confirm', 'product-delete-cancel', 'product-delete-close']) $(id).disabled = true;
-        $('product-delete-confirm').textContent = 'Đang xóa…';
+        $('product-delete-confirm').textContent = 'Đang xử lý…';
         try {
-            const result = await deleteProduct(deleteId);
+            const actions = {
+                discontinue: [discontinueProduct, 'PRODUCT_DISCONTINUED', 'ngưng sử dụng'],
+                reactivate: [reactivateProduct, 'PRODUCT_REACTIVATED', 'kích hoạt lại'],
+                delete: [deleteProduct, 'PRODUCT_DELETED', 'xóa']
+            };
+            const [submit, expectedCode, completedLabel] = actions[productAction];
+            const result = await submit(deleteId);
             if (!active || attempt !== deleteVersion) return;
-            if (result.code !== 'PRODUCT_DELETED') throw new ApiError('INVALID_RESPONSE');
-            const name = $('product-delete-name').textContent; closeDelete(); feedback(`Đã xóa thuốc “${name}”.`); loadList();
+            if (result.code !== expectedCode) throw new ApiError('INVALID_RESPONSE');
+            const name = $('product-delete-name').textContent; closeDelete(); feedback(`Đã ${completedLabel} thuốc “${name}”.`); loadList();
         } catch (error) {
             if (!active || attempt !== deleteVersion) return;
             if (!access(error)) {
@@ -374,7 +406,7 @@ export function setupProducts({ root, onAccessError }) {
         } finally {
             if (attempt === deleteVersion) {
                 deleting = false; $('product-delete-confirm').disabled = !deleteReady;
-                $('product-delete-confirm').textContent = 'Xóa thuốc'; $('product-delete-cancel').disabled = false; $('product-delete-close').disabled = false;
+                $('product-delete-confirm').textContent = actionLabel(); $('product-delete-cancel').disabled = false; $('product-delete-close').disabled = false;
             }
         }
     });
@@ -389,7 +421,7 @@ export function setupProducts({ root, onAccessError }) {
     $('products-body').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ event => {
         const button = event.target.closest('[data-product-action]'); if (!button) return;
         const id = Number(button.dataset.productId), action = button.dataset.productAction;
-        if (action === 'delete') openDelete(id, button); else openWorkspace(action, id);
+        if (['delete', 'discontinue', 'reactivate'].includes(action)) openDelete(id, button, action); else openWorkspace(action, id);
     });
     $('product-add').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => openWorkspace('create'));
     $('product-detail-edit').addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => openWorkspace('edit', currentId));

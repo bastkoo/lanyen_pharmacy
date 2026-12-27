@@ -32,8 +32,10 @@ Future<SupportChannel?> showSupportOptions(
   useSafeArea: true,
   isScrollControlled: true,
   showDragHandle: true,
+  // Nền bảng lựa chọn hỗ trợ.
   backgroundColor: AppColors.resolve(
     context,
+    // Nền bảng lựa chọn hỗ trợ.
     CustomerMessagesColors.background,
   ),
   builder: (context) => ConstrainedBox(
@@ -54,6 +56,7 @@ Future<SupportChannel?> showSupportOptions(
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
+                // Tiêu đề và nội dung lựa chọn.
                 color: AppColors.resolve(context, CustomerMessagesColors.title),
               ),
             ),
@@ -123,12 +126,15 @@ class _SupportOption extends StatelessWidget {
   Widget build(BuildContext context) => ListTile(
     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
     leading: CircleAvatar(
+      // Nền biểu tượng từng kênh.
       backgroundColor: AppColors.resolve(
         context,
+        // Nền biểu tượng từng kênh.
         CustomerMessagesColors.iconBackground,
       ),
       child: Icon(
         icon,
+        // Biểu tượng hotline và hỗ trợ.
         color: AppColors.resolve(context, CustomerMessagesColors.icon),
       ),
     ),
@@ -137,6 +143,7 @@ class _SupportOption extends StatelessWidget {
       style: TextStyle(
         fontSize: 15,
         fontWeight: FontWeight.w600,
+        // Tiêu đề và nội dung lựa chọn.
         color: AppColors.resolve(context, CustomerMessagesColors.title),
       ),
     ),
@@ -144,11 +151,13 @@ class _SupportOption extends StatelessWidget {
       subtitle,
       style: TextStyle(
         fontSize: 12,
+        // Mô tả mỗi kênh tư vấn.
         color: AppColors.resolve(context, CustomerMessagesColors.secondary),
       ),
     ),
     trailing: Icon(
       Icons.chevron_right,
+      // Mô tả mỗi kênh tư vấn.
       color: AppColors.resolve(context, CustomerMessagesColors.secondary),
     ),
     onTap: onTap,

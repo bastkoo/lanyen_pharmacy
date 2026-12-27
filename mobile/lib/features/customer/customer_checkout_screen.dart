@@ -175,8 +175,10 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: false,
+      // Nền bảng chọn địa chỉ và trang quản lý địa chỉ.
       backgroundColor: AppColors.resolve(
         context,
+        // Nền bảng chọn địa chỉ và trang quản lý địa chỉ.
         CustomerCheckoutColors.addressSheetBackground,
       ),
       shape: const RoundedRectangleBorder(
@@ -207,17 +209,23 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
       final quote = controller.quote;
       return Scaffold(
         key: const ValueKey('customer-checkout'),
+        // Nền toàn trang xác nhận đặt hàng.
         backgroundColor: AppColors.resolve(
           context,
+          // Nền toàn trang xác nhận đặt hàng.
           CustomerCheckoutColors.background,
         ),
         appBar: AppBar(
+          // Nền xanh cố định Appbar.
           backgroundColor: AppColors.resolveHeader(
             context,
+            // Nền xanh cố định Appbar.
             CustomerCheckoutColors.headerBackground,
           ),
+          // Chữ và mũi tên Appbar.
           foregroundColor: AppColors.resolveHeader(
             context,
+            // Chữ và mũi tên Appbar.
             CustomerCheckoutColors.headerForeground,
           ),
           title: const Text('Xác nhận đơn hàng'),
@@ -229,6 +237,7 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
           children: [
             if (controller.loading || controller.quoting)
               LinearProgressIndicator(
+                // Màu lựa chọn hình thức nhận hàng/phương thức thanh toán.
                 color: AppColors.resolve(context, CustomerCheckoutColors.radio),
               ),
             if (controller.error != null)
@@ -240,8 +249,10 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
                     Text(
                       controller.error!,
                       style: TextStyle(
+                        // Chữ lỗi tải báo giá hoặc tạo đơn.
                         color: AppColors.resolve(
                           context,
+                          // Chữ lỗi tải báo giá hoặc tạo đơn.
                           CustomerCheckoutColors.error,
                         ),
                       ),
@@ -292,16 +303,20 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(
                     Icons.storefront_outlined,
+                    // Chữ và biểu tượng lựa chọn đang chọn.
                     color: AppColors.resolve(
                       context,
+                      // Chữ và biểu tượng lựa chọn đang chọn.
                       CustomerCheckoutColors.selectedForeground,
                     ),
                   ),
                   title: Text(
                     'Nhà thuốc Lan Yến',
                     style: TextStyle(
+                      // Nội dung thông tin nhận hàng.
                       color: AppColors.resolve(
                         context,
+                        // Nội dung thông tin nhận hàng.
                         CustomerCheckoutColors.bodyText,
                       ),
                       fontWeight: FontWeight.w600,
@@ -310,8 +325,10 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
                   subtitle: Text(
                     '126 Dương Văn An, Phường Vỹ Dạ, TP Huế',
                     style: TextStyle(
+                      // Địa chỉ phụ, quy cách và chú thích thanh toán.
                       color: AppColors.resolve(
                         context,
+                        // Địa chỉ phụ, quy cách và chú thích thanh toán.
                         CustomerCheckoutColors.secondaryText,
                       ),
                     ),
@@ -327,8 +344,10 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
                 enabled: !controller.submitting && !controller.uncertain,
                 onChanged: (value) => controller.note = value,
                 style: TextStyle(
+                  // Chữ nhập ghi chú.
                   color: AppColors.resolve(
                     context,
+                    // Chữ nhập ghi chú.
                     CustomerCheckoutColors.fieldText,
                   ),
                 ),
@@ -342,8 +361,10 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
                 padding: const EdgeInsets.all(16),
                 margin: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                 decoration: BoxDecoration(
+                  // Nền lưu ý giao hàng.
                   color: AppColors.resolve(
                     context,
+                    // Nền lưu ý giao hàng.
                     CustomerCheckoutColors.deliveryNoteBackground,
                   ),
                   borderRadius: BorderRadius.circular(14),
@@ -351,8 +372,10 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
                 child: Text(
                   'Lưu ý khi giao hàng\nĐược miễn phí giao trong Trung tâm thành phố Huế (dự kiến nhận hàng sau 2–3 giờ). Các phường/xã ngoài trung tâm hoặc tỉnh/thành khác có thể nhận hàng từ 3–4 ngày và phát sinh chi phí giao hàng do người đặt chi trả.',
                   style: TextStyle(
+                    // Icon và chữ thông tin giao hàng.
                     color: AppColors.resolve(
                       context,
+                      // Icon và chữ thông tin giao hàng.
                       CustomerCheckoutColors.deliveryNoteText,
                     ),
                     fontSize: 13,
@@ -369,8 +392,10 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
                       _CheckoutProduct(line: quote.lines[i]),
                       if (i + 1 < quote.lines.length)
                         Divider(
+                          // Đường phân cách sản phẩm và các dòng tổng tiền.
                           color: AppColors.resolve(
                             context,
+                            // Đường phân cách sản phẩm và các dòng tổng tiền.
                             CustomerCheckoutColors.divider,
                           ),
                           height: 24,
@@ -388,8 +413,10 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
               child: SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: controller.usePoints,
+                // Màu lựa chọn hình thức nhận hàng/phương thức thanh toán.
                 activeTrackColor: AppColors.resolve(
                   context,
+                  // Màu lựa chọn hình thức nhận hàng/phương thức thanh toán.
                   CustomerCheckoutColors.radio,
                 ),
                 onChanged:
@@ -408,8 +435,10 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
                       ? 'Đang tải số dư xu…'
                       : 'Hiện có ${quote.balance} xu',
                   style: TextStyle(
+                    // Nội dung thông tin nhận hàng.
                     color: AppColors.resolve(
                       context,
+                      // Nội dung thông tin nhận hàng.
                       CustomerCheckoutColors.bodyText,
                     ),
                   ),
@@ -419,8 +448,10 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
                       ? 'Dùng ${quote.redeemed} xu · giảm ${formatVnd(quote.pointsDiscount)}'
                       : 'Chọn dùng xu để giảm tiền hàng',
                   style: TextStyle(
+                    // Địa chỉ phụ, quy cách và chú thích thanh toán.
                     color: AppColors.resolve(
                       context,
+                      // Địa chỉ phụ, quy cách và chú thích thanh toán.
                       CustomerCheckoutColors.secondaryText,
                     ),
                     fontSize: 12,
@@ -448,8 +479,10 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
                           '${quote.pointsDiscount > BigInt.zero ? '−' : ''}${formatVnd(quote.pointsDiscount)}',
                     ),
                     Divider(
+                      // Đường phân cách sản phẩm và các dòng tổng tiền.
                       color: AppColors.resolve(
                         context,
+                        // Đường phân cách sản phẩm và các dòng tổng tiền.
                         CustomerCheckoutColors.divider,
                       ),
                       height: 24,
@@ -478,8 +511,10 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen>
                         child: Text(
                           'Chi phí giao ngoài khu vực miễn phí được xác nhận riêng theo địa chỉ, do người đặt chi trả.',
                           style: TextStyle(
+                            // Địa chỉ phụ, quy cách và chú thích thanh toán.
                             color: AppColors.resolve(
                               context,
+                              // Địa chỉ phụ, quy cách và chú thích thanh toán.
                               CustomerCheckoutColors.secondaryText,
                             ),
                             fontSize: 11,
@@ -510,6 +545,7 @@ class _ReceiptSelector extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(4),
     decoration: BoxDecoration(
+      // Nền thanh chọn hình thức nhận hàng.
       color: AppColors.resolve(context, CustomerCheckoutColors.receiptTrack),
       borderRadius: BorderRadius.circular(12),
     ),
@@ -527,24 +563,32 @@ class _ReceiptSelector extends StatelessWidget {
                 padding: const EdgeInsets.all(2),
                 child: Material(
                   color: controller.receipt == option.$1
+                      // Nền lựa chọn đang được chọn và nhãn phương thức thanh toán.
                       ? AppColors.resolve(
                           context,
+                          // Nền lựa chọn đang được chọn và nhãn phương thức thanh toán.
                           CustomerCheckoutColors.selectedBackground,
                         )
+                      // Nền thanh chọn hình thức nhận hàng.
                       : AppColors.resolve(
                           context,
+                          // Nền thanh chọn hình thức nhận hàng.
                           CustomerCheckoutColors.receiptTrack,
                         ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                     side: BorderSide(
                       color: controller.receipt == option.$1
+                          // Viền của lựa chọn đang chọn.
                           ? AppColors.resolve(
                               context,
+                              // Viền của lựa chọn đang chọn.
                               CustomerCheckoutColors.selectedBorder,
                             )
+                          // Nền thanh chọn hình thức nhận hàng.
                           : AppColors.resolve(
                               context,
+                              // Nền thanh chọn hình thức nhận hàng.
                               CustomerCheckoutColors.receiptTrack,
                             ),
                     ),
@@ -566,12 +610,16 @@ class _ReceiptSelector extends StatelessWidget {
                             option.$3,
                             size: 22,
                             color: controller.receipt == option.$1
+                                // Chữ và biểu tượng lựa chọn đang chọn.
                                 ? AppColors.resolve(
                                     context,
+                                    // Chữ và biểu tượng lựa chọn đang chọn.
                                     CustomerCheckoutColors.selectedForeground,
                                   )
+                                // Biểu tượng địa chỉ, người nhận và phương thức thanh toán.
                                 : AppColors.resolve(
                                     context,
+                                    // Biểu tượng địa chỉ, người nhận và phương thức thanh toán.
                                     CustomerCheckoutColors.detailIcon,
                                   ),
                           ),
@@ -581,12 +629,16 @@ class _ReceiptSelector extends StatelessWidget {
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: controller.receipt == option.$1
+                                  // Chữ và biểu tượng lựa chọn đang chọn.
                                   ? AppColors.resolve(
                                       context,
+                                      // Chữ và biểu tượng lựa chọn đang chọn.
                                       CustomerCheckoutColors.selectedForeground,
                                     )
+                                  // Địa chỉ phụ, quy cách và chú thích thanh toán.
                                   : AppColors.resolve(
                                       context,
+                                      // Địa chỉ phụ, quy cách và chú thích thanh toán.
                                       CustomerCheckoutColors.secondaryText,
                                     ),
                               fontSize: 13,
@@ -629,8 +681,10 @@ class _DeliveryDetails extends StatelessWidget {
         children: [
           Icon(
             Icons.location_on_outlined,
+            // Chữ và biểu tượng lựa chọn đang chọn.
             color: AppColors.resolve(
               context,
+              // Chữ và biểu tượng lựa chọn đang chọn.
               CustomerCheckoutColors.selectedForeground,
             ),
           ),
@@ -639,8 +693,10 @@ class _DeliveryDetails extends StatelessWidget {
             child: Text(
               address?.full ?? 'Bạn chưa có địa chỉ nhận hàng.',
               style: TextStyle(
+                // Nội dung thông tin nhận hàng.
                 color: AppColors.resolve(
                   context,
+                  // Nội dung thông tin nhận hàng.
                   CustomerCheckoutColors.bodyText,
                 ),
                 fontWeight: FontWeight.w600,
@@ -657,8 +713,10 @@ class _DeliveryDetails extends StatelessWidget {
         children: [
           Icon(
             Icons.person_outline,
+            // Biểu tượng địa chỉ, người nhận và phương thức thanh toán.
             color: AppColors.resolve(
               context,
+              // Biểu tượng địa chỉ, người nhận và phương thức thanh toán.
               CustomerCheckoutColors.detailIcon,
             ),
             size: 20,
@@ -668,8 +726,10 @@ class _DeliveryDetails extends StatelessWidget {
             child: Text(
               '${user.name}${user.phone.isEmpty ? '' : ' · ${user.phone}'}',
               style: TextStyle(
+                // Địa chỉ phụ, quy cách và chú thích thanh toán.
                 color: AppColors.resolve(
                   context,
+                  // Địa chỉ phụ, quy cách và chú thích thanh toán.
                   CustomerCheckoutColors.secondaryText,
                 ),
                 fontSize: 13,
@@ -719,8 +779,10 @@ class _AddressSheet extends StatelessWidget {
             width: 36,
             height: 4,
             decoration: BoxDecoration(
+              // Thanh kéo của bảng chọn địa chỉ.
               color: AppColors.resolve(
                 context,
+                // Thanh kéo của bảng chọn địa chỉ.
                 CustomerCheckoutColors.sheetHandle,
               ),
               borderRadius: BorderRadius.circular(4),
@@ -736,8 +798,10 @@ class _AddressSheet extends StatelessWidget {
                     child: Text(
                       'Chọn địa chỉ giao hàng',
                       style: TextStyle(
+                        // Tiêu đề từng phần đặt hàng.
                         color: AppColors.resolve(
                           context,
+                          // Tiêu đề từng phần đặt hàng.
                           CustomerCheckoutColors.sectionTitle,
                         ),
                         fontSize: 18,
@@ -748,8 +812,10 @@ class _AddressSheet extends StatelessWidget {
                 ),
                 IconButton(
                   tooltip: 'Đóng',
+                  // Biểu tượng địa chỉ, người nhận và phương thức thanh toán.
                   color: AppColors.resolve(
                     context,
+                    // Biểu tượng địa chỉ, người nhận và phương thức thanh toán.
                     CustomerCheckoutColors.detailIcon,
                   ),
                   onPressed: () => Navigator.pop(context),
@@ -760,6 +826,7 @@ class _AddressSheet extends StatelessWidget {
           ),
           Divider(
             height: 1,
+            // Đường phân cách sản phẩm và các dòng tổng tiền.
             color: AppColors.resolve(context, CustomerCheckoutColors.divider),
           ),
           Flexible(
@@ -772,8 +839,10 @@ class _AddressSheet extends StatelessWidget {
                         'Bạn chưa có địa chỉ đã lưu.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
+                          // Địa chỉ phụ, quy cách và chú thích thanh toán.
                           color: AppColors.resolve(
                             context,
+                            // Địa chỉ phụ, quy cách và chú thích thanh toán.
                             CustomerCheckoutColors.secondaryText,
                           ),
                         ),
@@ -790,8 +859,10 @@ class _AddressSheet extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       itemCount: addresses.length,
                       separatorBuilder: (_, index) => Divider(
+                        // Đường phân cách sản phẩm và các dòng tổng tiền.
                         color: AppColors.resolve(
                           context,
+                          // Đường phân cách sản phẩm và các dòng tổng tiền.
                           CustomerCheckoutColors.divider,
                         ),
                         indent: 20,
@@ -805,12 +876,16 @@ class _AddressSheet extends StatelessWidget {
                           ),
                           value: address.id,
                           selected: address.id == selectedId,
+                          // Màu lựa chọn hình thức nhận hàng/phương thức thanh toán.
                           activeColor: AppColors.resolve(
                             context,
+                            // Màu lựa chọn hình thức nhận hàng/phương thức thanh toán.
                             CustomerCheckoutColors.radio,
                           ),
+                          // Nền lựa chọn đang được chọn và nhãn phương thức thanh toán.
                           selectedTileColor: AppColors.resolve(
                             context,
+                            // Nền lựa chọn đang được chọn và nhãn phương thức thanh toán.
                             CustomerCheckoutColors.selectedBackground,
                           ),
                           contentPadding: const EdgeInsets.symmetric(
@@ -820,8 +895,10 @@ class _AddressSheet extends StatelessWidget {
                           title: Text(
                             address.full,
                             style: TextStyle(
+                              // Nội dung thông tin nhận hàng.
                               color: AppColors.resolve(
                                 context,
+                                // Nội dung thông tin nhận hàng.
                                 CustomerCheckoutColors.bodyText,
                               ),
                               fontSize: 14,
@@ -896,24 +973,32 @@ class _PaymentChoices extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 8),
             child: Material(
               color: controller.paymentMethod == option.$1
+                  // Nền lựa chọn đang được chọn và nhãn phương thức thanh toán.
                   ? AppColors.resolve(
                       context,
+                      // Nền lựa chọn đang được chọn và nhãn phương thức thanh toán.
                       CustomerCheckoutColors.selectedBackground,
                     )
+                  // Nền từng phần nhận hàng/địa chỉ/sản phẩm/thanh toán.
                   : AppColors.resolve(
                       context,
+                      // Nền từng phần nhận hàng/địa chỉ/sản phẩm/thanh toán.
                       CustomerCheckoutColors.sectionBackground,
                     ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
                 side: BorderSide(
                   color: controller.paymentMethod == option.$1
+                      // Viền của lựa chọn đang chọn.
                       ? AppColors.resolve(
                           context,
+                          // Viền của lựa chọn đang chọn.
                           CustomerCheckoutColors.selectedBorder,
                         )
+                      // Đường phân cách sản phẩm và các dòng tổng tiền.
                       : AppColors.resolve(
                           context,
+                          // Đường phân cách sản phẩm và các dòng tổng tiền.
                           CustomerCheckoutColors.divider,
                         ),
                 ),
@@ -921,8 +1006,10 @@ class _PaymentChoices extends StatelessWidget {
               child: RadioListTile<int>(
                 value: option.$1,
                 enabled: !controller.submitting && !controller.uncertain,
+                // Màu lựa chọn hình thức nhận hàng/phương thức thanh toán.
                 activeColor: AppColors.resolve(
                   context,
+                  // Màu lựa chọn hình thức nhận hàng/phương thức thanh toán.
                   CustomerCheckoutColors.radio,
                 ),
                 contentPadding: const EdgeInsets.symmetric(
@@ -931,8 +1018,10 @@ class _PaymentChoices extends StatelessWidget {
                 ),
                 secondary: Icon(
                   option.$4,
+                  // Chữ và biểu tượng lựa chọn đang chọn.
                   color: AppColors.resolve(
                     context,
+                    // Chữ và biểu tượng lựa chọn đang chọn.
                     CustomerCheckoutColors.selectedForeground,
                   ),
                   size: 26,
@@ -940,8 +1029,10 @@ class _PaymentChoices extends StatelessWidget {
                 title: Text(
                   option.$2,
                   style: TextStyle(
+                    // Nội dung thông tin nhận hàng.
                     color: AppColors.resolve(
                       context,
+                      // Nội dung thông tin nhận hàng.
                       CustomerCheckoutColors.bodyText,
                     ),
                     fontSize: 14,
@@ -951,8 +1042,10 @@ class _PaymentChoices extends StatelessWidget {
                 subtitle: Text(
                   option.$3,
                   style: TextStyle(
+                    // Địa chỉ phụ, quy cách và chú thích thanh toán.
                     color: AppColors.resolve(
                       context,
+                      // Địa chỉ phụ, quy cách và chú thích thanh toán.
                       CustomerCheckoutColors.secondaryText,
                     ),
                     fontSize: 12,
@@ -985,11 +1078,14 @@ class _CheckoutCoin extends StatelessWidget {
         padding: const EdgeInsets.all(2),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
+          // Nền vàng của biểu tượng xu, đồng nhất giỏ hàng.
           color: AppColors.resolve(
             context,
+            // Nền vàng của biểu tượng xu, đồng nhất giỏ hàng.
             CustomerCheckoutColors.coinBackground,
           ),
           border: Border.all(
+            // Hai viền và ký hiệu trên đồng xu.
             color: AppColors.resolve(context, CustomerCheckoutColors.coinEdge),
             width: 1.4,
           ),
@@ -999,8 +1095,10 @@ class _CheckoutCoin extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
+              // Hai viền và ký hiệu trên đồng xu.
               color: AppColors.resolve(
                 context,
+                // Hai viền và ký hiệu trên đồng xu.
                 CustomerCheckoutColors.coinEdge,
               ),
               width: .8,
@@ -1010,8 +1108,10 @@ class _CheckoutCoin extends StatelessWidget {
             '₫',
             textScaler: TextScaler.noScaling,
             style: TextStyle(
+              // Hai viền và ký hiệu trên đồng xu.
               color: AppColors.resolve(
                 context,
+                // Hai viền và ký hiệu trên đồng xu.
                 CustomerCheckoutColors.coinEdge,
               ),
               fontSize: 13,
@@ -1044,8 +1144,10 @@ class _CheckoutSection extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
     child: Material(
+      // Nền từng phần nhận hàng/địa chỉ/sản phẩm/thanh toán.
       color: AppColors.resolve(
         context,
+        // Nền từng phần nhận hàng/địa chỉ/sản phẩm/thanh toán.
         CustomerCheckoutColors.sectionBackground,
       ),
       child: Padding(
@@ -1061,8 +1163,10 @@ class _CheckoutSection extends StatelessWidget {
                     child: Text(
                       title,
                       style: TextStyle(
+                        // Tiêu đề từng phần đặt hàng.
                         color: AppColors.resolve(
                           context,
+                          // Tiêu đề từng phần đặt hàng.
                           CustomerCheckoutColors.sectionTitle,
                         ),
                         fontSize: 16,
@@ -1100,6 +1204,7 @@ class _CheckoutProduct extends StatelessWidget {
         Text(
           line.name,
           style: TextStyle(
+            // Nội dung thông tin nhận hàng.
             color: AppColors.resolve(context, CustomerCheckoutColors.bodyText),
             fontSize: 14,
             fontWeight: FontWeight.w600,
@@ -1111,8 +1216,10 @@ class _CheckoutProduct extends StatelessWidget {
           Text(
             line.packaging,
             style: TextStyle(
+              // Địa chỉ phụ, quy cách và chú thích thanh toán.
               color: AppColors.resolve(
                 context,
+                // Địa chỉ phụ, quy cách và chú thích thanh toán.
                 CustomerCheckoutColors.secondaryText,
               ),
               fontSize: 12,
@@ -1129,8 +1236,10 @@ class _CheckoutProduct extends StatelessWidget {
             Text(
               '${line.price == null ? '—' : formatVnd(line.price!)} / ${line.unit}',
               style: TextStyle(
+                // Giá bán hiện tại trong sản phẩm đã chọn.
                 color: AppColors.resolve(
                   context,
+                  // Giá bán hiện tại trong sản phẩm đã chọn.
                   CustomerCheckoutColors.productPrice,
                 ),
                 fontSize: 14,
@@ -1141,14 +1250,18 @@ class _CheckoutProduct extends StatelessWidget {
               Text(
                 formatVnd(line.original!),
                 style: TextStyle(
+                  // Giá gốc gạch ngang trong danh sách sản phẩm.
                   color: AppColors.resolve(
                     context,
+                    // Giá gốc gạch ngang trong danh sách sản phẩm.
                     CustomerCheckoutColors.productOriginal,
                   ),
                   fontSize: 11,
                   decoration: TextDecoration.lineThrough,
+                  // Giá gốc gạch ngang trong danh sách sản phẩm.
                   decorationColor: AppColors.resolve(
                     context,
+                    // Giá gốc gạch ngang trong danh sách sản phẩm.
                     CustomerCheckoutColors.productOriginal,
                   ),
                 ),
@@ -1159,6 +1272,7 @@ class _CheckoutProduct extends StatelessWidget {
         Text(
           'Số lượng: ${line.quantity} ${line.unit}',
           style: TextStyle(
+            // Nội dung thông tin nhận hàng.
             color: AppColors.resolve(context, CustomerCheckoutColors.bodyText),
             fontSize: 12,
           ),
@@ -1198,8 +1312,10 @@ class _CheckoutProduct extends StatelessWidget {
             child: Text(
               'Giá thường: ${formatVnd(line.original!)} × ${line.quantity - line.promotionalQuantity} ${line.unit}',
               style: TextStyle(
+                // Địa chỉ phụ, quy cách và chú thích thanh toán.
                 color: AppColors.resolve(
                   context,
+                  // Địa chỉ phụ, quy cách và chú thích thanh toán.
                   CustomerCheckoutColors.secondaryText,
                 ),
                 fontSize: 12,
@@ -1211,8 +1327,10 @@ class _CheckoutProduct extends StatelessWidget {
             margin: const EdgeInsets.only(top: 12),
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
+              // Nền lựa chọn đang được chọn và nhãn phương thức thanh toán.
               color: AppColors.resolve(
                 context,
+                // Nền lựa chọn đang được chọn và nhãn phương thức thanh toán.
                 CustomerCheckoutColors.selectedBackground,
               ),
               borderRadius: BorderRadius.circular(8),
@@ -1223,8 +1341,10 @@ class _CheckoutProduct extends StatelessWidget {
                 Icon(
                   Icons.local_offer_outlined,
                   size: 16,
+                  // Chữ chương trình khuyến mãi và lượng được ưu đãi.
                   color: AppColors.resolve(
                     context,
+                    // Chữ chương trình khuyến mãi và lượng được ưu đãi.
                     CustomerCheckoutColors.productPromotion,
                   ),
                 ),
@@ -1233,8 +1353,10 @@ class _CheckoutProduct extends StatelessWidget {
                   child: Text(
                     '${line.discountPercent == null ? 'Ưu đãi' : 'Giảm ${line.discountPercent}%'} · ${line.promotionName}: ${line.promotionalQuantity} ${line.unit} được ưu đãi.',
                     style: TextStyle(
+                      // Chữ chương trình khuyến mãi và lượng được ưu đãi.
                       color: AppColors.resolve(
                         context,
+                        // Chữ chương trình khuyến mãi và lượng được ưu đãi.
                         CustomerCheckoutColors.productPromotion,
                       ),
                       fontSize: 12,
@@ -1263,8 +1385,10 @@ class _CheckoutProductImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final placeholder = Icon(
       Icons.medication_outlined,
+      // Biểu tượng dự phòng khi sản phẩm chưa có ảnh.
       color: AppColors.resolve(
         context,
+        // Biểu tượng dự phòng khi sản phẩm chưa có ảnh.
         CustomerCheckoutColors.productImagePlaceholder,
       ),
       size: 32,
@@ -1280,12 +1404,15 @@ class _CheckoutProductImage extends StatelessWidget {
           height: 84,
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
+            // Nền khung ảnh sản phẩm tại bước xác nhận.
             color: AppColors.resolve(
               context,
+              // Nền khung ảnh sản phẩm tại bước xác nhận.
               CustomerCheckoutColors.productImageBackground,
             ),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
+              // Đường phân cách sản phẩm và các dòng tổng tiền.
               color: AppColors.resolve(context, CustomerCheckoutColors.divider),
             ),
           ),
@@ -1330,9 +1457,12 @@ class _TotalRow extends StatelessWidget {
             label,
             style: TextStyle(
               color: strong
+                  // Nội dung thông tin nhận hàng.
                   ? AppColors.resolve(context, CustomerCheckoutColors.bodyText)
+                  // Địa chỉ phụ, quy cách và chú thích thanh toán.
                   : AppColors.resolve(
                       context,
+                      // Địa chỉ phụ, quy cách và chú thích thanh toán.
                       CustomerCheckoutColors.secondaryText,
                     ),
               fontSize: strong ? 15 : 13,
@@ -1355,14 +1485,19 @@ class _TotalRow extends StatelessWidget {
                 textAlign: TextAlign.right,
                 style: TextStyle(
                   color: reward
+                      // Giá trị xu dự kiến được nhận.
                       ? AppColors.resolve(
                           context,
+                          // Giá trị xu dự kiến được nhận.
                           CustomerCheckoutColors.rewardText,
                         )
                       : strong
+                      // Số tiền hàng cuối cùng ở thanh cố định.
                       ? AppColors.resolve(context, CustomerCheckoutColors.total)
+                      // Nội dung thông tin nhận hàng.
                       : AppColors.resolve(
                           context,
+                          // Nội dung thông tin nhận hàng.
                           CustomerCheckoutColors.bodyText,
                         ),
                   fontSize: strong ? 18 : 14,
@@ -1392,12 +1527,15 @@ class _CheckoutBottom extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
+      // Nền thanh nút đặt hàng cố định.
       color: AppColors.resolve(
         context,
+        // Nền thanh nút đặt hàng cố định.
         CustomerCheckoutColors.bottomBackground,
       ),
       border: Border(
         top: BorderSide(
+          // Đường phân cách sản phẩm và các dòng tổng tiền.
           color: AppColors.resolve(context, CustomerCheckoutColors.divider),
         ),
       ),
@@ -1416,8 +1554,10 @@ class _CheckoutBottom extends StatelessWidget {
               Text(
                 'Thành tiền',
                 style: TextStyle(
+                  // Nội dung thông tin nhận hàng.
                   color: AppColors.resolve(
                     context,
+                    // Nội dung thông tin nhận hàng.
                     CustomerCheckoutColors.bodyText,
                   ),
                 ),
@@ -1427,8 +1567,10 @@ class _CheckoutBottom extends StatelessWidget {
                     ? 'Chưa có báo giá'
                     : formatVnd(controller.quote!.total),
                 style: TextStyle(
+                  // Số tiền hàng cuối cùng ở thanh cố định.
                   color: AppColors.resolve(
                     context,
+                    // Số tiền hàng cuối cùng ở thanh cố định.
                     CustomerCheckoutColors.total,
                   ),
                   fontWeight: FontWeight.w600,
@@ -1442,12 +1584,16 @@ class _CheckoutBottom extends StatelessWidget {
             key: const ValueKey('checkout-submit'),
             onPressed: controller.canSubmit ? controller.submit : null,
             style: FilledButton.styleFrom(
+              // Nền nút Đặt hàng.
               backgroundColor: AppColors.resolve(
                 context,
+                // Nền nút Đặt hàng.
                 CustomerCheckoutColors.submitBackground,
               ),
+              // Chữ nút Đặt hàng.
               foregroundColor: AppColors.resolve(
                 context,
+                // Chữ nút Đặt hàng.
                 CustomerCheckoutColors.submitText,
               ),
               minimumSize: const Size(140, 48),

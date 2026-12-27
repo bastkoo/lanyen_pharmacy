@@ -24,6 +24,7 @@ def https_url(value):
 class ProductSchema(Schema):
     """Schema ProductSchema: định nghĩa các trường và ràng buộc dữ liệu cho thuốc."""
     MaThuoc = fields.Integer(dump_only=True)
+    NgungSuDung = fields.Boolean(dump_only=True, dump_default=False)
     MaLoaiThuoc = fields.Integer(required=True, strict=True, validate=validate.Range(min=1, max=2147483647))
     HinhAnh = fields.String(required=True, validate=https_url)
     TenThuoc = required_text(255)

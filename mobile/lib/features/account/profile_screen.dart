@@ -188,15 +188,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
       canPop: !controller.busy,
       child: Scaffold(
         key: const ValueKey('account-profile'),
+        // Nền trang sửa thông tin cá nhân.
         backgroundColor: AppColors.resolve(context, ProfileColors.background),
         appBar: AppBar(
           title: const Text('Thông tin cá nhân'),
+          // Nền Appbar và chữ Appbar.
           backgroundColor: AppColors.resolveHeader(
             context,
+            // Nền Appbar và chữ Appbar.
             ProfileColors.header,
           ),
+          // Chữ tiêu đề và nút quay lại.
           foregroundColor: AppColors.resolveHeader(
             context,
+            // Chữ tiêu đề và nút quay lại.
             ProfileColors.headerText,
           ),
         ),
@@ -259,6 +264,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 'JPEG, PNG, WebP · Tối đa 5 MB',
                 textAlign: TextAlign.center,
                 style: TextStyle(
+                  // Mô tả dung lượng ảnh và số điện thoại.
                   color: AppColors.resolve(context, ProfileColors.secondary),
                   fontSize: 12,
                 ),
@@ -270,6 +276,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   key: const ValueKey('profile-selected-image'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
+                    // Biểu tượng và đường dẫn chọn ảnh.
                     color: AppColors.resolve(context, ProfileColors.primary),
                     fontSize: 13,
                   ),
@@ -279,6 +286,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   'Nhấn “Lưu thay đổi” để cập nhật ảnh đại diện.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
+                    // Mô tả dung lượng ảnh và số điện thoại.
                     color: AppColors.resolve(context, ProfileColors.secondary),
                     fontSize: 12,
                   ),
@@ -293,6 +301,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 validator: AuthController.validateName,
                 textInputAction: TextInputAction.done,
                 style: TextStyle(
+                  // Nội dung thông tin cá nhân và chữ nhập liệu.
                   color: AppColors.resolve(context, ProfileColors.text),
                 ),
                 decoration: const InputDecoration(
@@ -304,6 +313,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Text(
                 'Số điện thoại: ${widget.auth.user?.displayPhone ?? ''}',
                 style: TextStyle(
+                  // Mô tả dung lượng ảnh và số điện thoại.
                   color: AppColors.resolve(context, ProfileColors.secondary),
                 ),
               ),
@@ -314,6 +324,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: Text(
                     pickerError ?? controller.error!,
                     style: TextStyle(
+                      // Thông báo lỗi lưu hồ sơ.
                       color: AppColors.resolve(context, ProfileColors.error),
                     ),
                   ),

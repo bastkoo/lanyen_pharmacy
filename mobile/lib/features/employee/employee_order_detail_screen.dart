@@ -208,20 +208,26 @@ class _EmployeeOrderDetailScreenState extends State<EmployeeOrderDetailScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     key: const ValueKey('employee-order-detail'),
+    // Nền trang chi tiết.
     backgroundColor: AppColors.resolve(
       context,
+      // Nền trang chi tiết.
       EmployeeOrderDetailColors.background,
     ),
     appBar: AppBar(
       title: Text(
         'Đơn hàng số ${order.reference.startsWith('#') ? '' : '#'}${order.reference}',
       ),
+      // Nền thanh tiêu đề.
       backgroundColor: AppColors.resolveHeader(
         context,
+        // Nền thanh tiêu đề.
         EmployeeOrderDetailColors.headerBackground,
       ),
+      // Chữ và nút trở lại trên thanh tiêu đề.
       foregroundColor: AppColors.resolveHeader(
         context,
+        // Chữ và nút trở lại trên thanh tiêu đề.
         EmployeeOrderDetailColors.headerForeground,
       ),
     ),
@@ -261,8 +267,10 @@ class _EmployeeOrderDetailScreenState extends State<EmployeeOrderDetailScreen> {
                       child: Text(
                         'Chưa thể cập nhật: $error\nĐang hiển thị dữ liệu lần tải trước.',
                         style: TextStyle(
+                          // Lỗi làm mới chi tiết đơn.
                           color: AppColors.resolve(
                             context,
+                            // Lỗi làm mới chi tiết đơn.
                             EmployeeOrderDetailColors.readError,
                           ),
                         ),
@@ -280,8 +288,10 @@ class _EmployeeOrderDetailScreenState extends State<EmployeeOrderDetailScreen> {
                                 ? 'Chi tiết sản phẩm chưa có dữ liệu.'
                                 : 'Đơn hàng không có dòng sản phẩm.',
                             style: TextStyle(
+                              // Thông báo khi chưa có chi tiết sản phẩm.
                               color: AppColors.resolve(
                                 context,
+                                // Thông báo khi chưa có chi tiết sản phẩm.
                                 EmployeeOrderDetailColors.missingItems,
                               ),
                             ),
@@ -338,8 +348,10 @@ class _EmployeeOrderDetailScreenState extends State<EmployeeOrderDetailScreen> {
                         _PaymentOverview(order: order),
                         Divider(
                           height: 24,
+                          // Viền nhóm và đường phân cách sản phẩm.
                           color: AppColors.resolve(
                             context,
+                            // Viền nhóm và đường phân cách sản phẩm.
                             EmployeeOrderDetailColors.divider,
                           ),
                         ),
@@ -368,8 +380,10 @@ class _EmployeeOrderDetailScreenState extends State<EmployeeOrderDetailScreen> {
                         order.note!,
                         style: TextStyle(
                           height: 1.6,
+                          // Nội dung ghi chú đặt hàng.
                           color: AppColors.resolve(
                             context,
+                            // Nội dung ghi chú đặt hàng.
                             EmployeeOrderDetailColors.note,
                           ),
                         ),
@@ -397,19 +411,25 @@ class _PaymentOverview extends StatelessWidget {
   Widget build(BuildContext context) {
     final paid = order.paymentStatus == 1;
     final known = order.paymentStatus != null;
+    // Chữ và biểu tượng đã thanh toán.
     final statusColor = AppColors.resolve(
       context,
       known
           ? (paid
+                // Chữ và biểu tượng đã thanh toán.
                 ? EmployeeOrderDetailColors.paymentPaid
+                // Chữ và biểu tượng chưa thanh toán.
                 : EmployeeOrderDetailColors.paymentUnpaid)
+          // Nhãn trường thông tin.
           : EmployeeOrderDetailColors.fieldLabel,
     );
     final methodIcon = Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
+        // Nền biểu tượng phương thức thanh toán.
         color: AppColors.resolve(
           context,
+          // Nền biểu tượng phương thức thanh toán.
           EmployeeOrderDetailColors.paymentMethodBackground,
         ),
         borderRadius: BorderRadius.circular(12),
@@ -419,8 +439,10 @@ class _PaymentOverview extends StatelessWidget {
             ? Icons.qr_code_2_rounded
             : Icons.payments_outlined,
         size: 28,
+        // Biểu tượng phương thức thanh toán.
         color: AppColors.resolve(
           context,
+          // Biểu tượng phương thức thanh toán.
           EmployeeOrderDetailColors.paymentMethodIcon,
         ),
       ),
@@ -437,8 +459,10 @@ class _PaymentOverview extends StatelessWidget {
                   'Hình thức thanh toán',
                   style: TextStyle(
                     fontSize: 12,
+                    // Nhãn trường thông tin.
                     color: AppColors.resolve(
                       context,
+                      // Nhãn trường thông tin.
                       EmployeeOrderDetailColors.fieldLabel,
                     ),
                   ),
@@ -449,8 +473,10 @@ class _PaymentOverview extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
+                    // Giá trị trường thông tin.
                     color: AppColors.resolve(
                       context,
+                      // Giá trị trường thông tin.
                       EmployeeOrderDetailColors.fieldValue,
                     ),
                   ),
@@ -478,12 +504,16 @@ class _PaymentOverview extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
+            // Nền trạng thái đã thanh toán.
             color: AppColors.resolve(
               context,
               known
                   ? (paid
+                        // Nền trạng thái đã thanh toán.
                         ? EmployeeOrderDetailColors.paymentPaidBackground
+                        // Nền trạng thái chưa thanh toán.
                         : EmployeeOrderDetailColors.paymentUnpaidBackground)
+                  // Nền ảnh sản phẩm, tách khỏi bề mặt nhóm.
                   : EmployeeOrderDetailColors.imageBackground,
             ),
             borderRadius: BorderRadius.circular(10),
@@ -539,16 +569,20 @@ class _OrderActions extends StatelessWidget {
   /// build: Dựng giao diện Các nút xử lý đơn theo trạng thái và quyền hiện tại.
   @override
   Widget build(BuildContext context) => Material(
+    // Nền từng nhóm thông tin.
     color: AppColors.resolve(
       context,
+      // Nền từng nhóm thông tin.
       EmployeeOrderDetailColors.sectionBackground,
     ),
     child: DecoratedBox(
       decoration: BoxDecoration(
         border: Border(
           top: BorderSide(
+            // Viền nhóm và đường phân cách sản phẩm.
             color: AppColors.resolve(
               context,
+              // Viền nhóm và đường phân cách sản phẩm.
               EmployeeOrderDetailColors.divider,
             ),
           ),
@@ -595,8 +629,10 @@ class _OrderActions extends StatelessWidget {
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
                                 ),
+                                // Lỗi làm mới chi tiết đơn.
                                 foregroundColor: AppColors.resolve(
                                   context,
+                                  // Lỗi làm mới chi tiết đơn.
                                   EmployeeOrderDetailColors.readError,
                                 ),
                               ),
@@ -673,6 +709,7 @@ class _OrderSummary extends StatelessWidget {
         'Đặt lúc ${order.placedAtLabel}',
         style: TextStyle(
           fontSize: 14,
+          // Thời gian đặt đơn.
           color: AppColors.resolve(context, EmployeeOrderDetailColors.placedAt),
         ),
       ),
@@ -680,10 +717,13 @@ class _OrderSummary extends StatelessWidget {
       Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
+          // Nền nhãn đơn chờ xử lý.
           color: AppColors.resolve(
             context,
             order.waiting
+                // Nền nhãn đơn chờ xử lý.
                 ? EmployeeOrderDetailColors.waitingBackground
+                // Nền nhãn đơn đang giao.
                 : EmployeeOrderDetailColors.shippingBackground,
           ),
           borderRadius: BorderRadius.circular(16),
@@ -695,10 +735,13 @@ class _OrderSummary extends StatelessWidget {
               order.waiting
                   ? Icons.receipt_long_outlined
                   : Icons.local_shipping_outlined,
+              // Chữ và biểu tượng đơn chờ xử lý.
               color: AppColors.resolve(
                 context,
                 order.waiting
+                    // Chữ và biểu tượng đơn chờ xử lý.
                     ? EmployeeOrderDetailColors.waitingText
+                    // Chữ và biểu tượng đơn đang giao.
                     : EmployeeOrderDetailColors.shippingText,
               ),
             ),
@@ -708,10 +751,13 @@ class _OrderSummary extends StatelessWidget {
                 order.statusLabel,
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
+                  // Chữ và biểu tượng đơn chờ xử lý.
                   color: AppColors.resolve(
                     context,
                     order.waiting
+                        // Chữ và biểu tượng đơn chờ xử lý.
                         ? EmployeeOrderDetailColors.waitingText
+                        // Chữ và biểu tượng đơn đang giao.
                         : EmployeeOrderDetailColors.shippingText,
                   ),
                 ),
@@ -738,12 +784,15 @@ class _DetailSection extends StatelessWidget {
     margin: const EdgeInsets.only(bottom: 12),
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
+      // Nền từng nhóm thông tin.
       color: AppColors.resolve(
         context,
+        // Nền từng nhóm thông tin.
         EmployeeOrderDetailColors.sectionBackground,
       ),
       borderRadius: BorderRadius.circular(16),
       border: Border.all(
+        // Viền nhóm và đường phân cách sản phẩm.
         color: AppColors.resolve(context, EmployeeOrderDetailColors.divider),
       ),
     ),
@@ -757,8 +806,10 @@ class _DetailSection extends StatelessWidget {
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w600,
+              // Tiêu đề nhóm thông tin.
               color: AppColors.resolve(
                 context,
+                // Tiêu đề nhóm thông tin.
                 EmployeeOrderDetailColors.sectionTitle,
               ),
             ),
@@ -790,8 +841,10 @@ class _InfoField extends StatelessWidget {
           label,
           style: TextStyle(
             fontSize: 12,
+            // Nhãn trường thông tin.
             color: AppColors.resolve(
               context,
+              // Nhãn trường thông tin.
               EmployeeOrderDetailColors.fieldLabel,
             ),
           ),
@@ -802,8 +855,10 @@ class _InfoField extends StatelessWidget {
           style: TextStyle(
             fontSize: 15,
             height: 1.5,
+            // Giá trị trường thông tin.
             color: AppColors.resolve(
               context,
+              // Giá trị trường thông tin.
               EmployeeOrderDetailColors.fieldValue,
             ),
           ),
@@ -841,8 +896,10 @@ class _AmountRow extends StatelessWidget {
           style: TextStyle(
             fontSize: prominent ? 16 : 14,
             fontWeight: prominent ? FontWeight.w600 : FontWeight.w400,
+            // Giá trị trường thông tin.
             color: AppColors.resolve(
               context,
+              // Giá trị trường thông tin.
               EmployeeOrderDetailColors.fieldValue,
             ),
           ),
@@ -854,10 +911,13 @@ class _AmountRow extends StatelessWidget {
           style: TextStyle(
             fontSize: prominent ? 20 : 14,
             fontWeight: prominent ? FontWeight.w600 : FontWeight.w400,
+            // Tổng thanh toán cuối đơn.
             color: AppColors.resolve(
               context,
               prominent
+                  // Tổng thanh toán cuối đơn.
                   ? EmployeeOrderDetailColors.paymentTotal
+                  // Giá trị trường thông tin.
                   : EmployeeOrderDetailColors.fieldValue,
             ),
           ),
@@ -886,8 +946,10 @@ class _OrderedProduct extends StatelessWidget {
             fontSize: 15,
             height: 1.5,
             fontWeight: FontWeight.w500,
+            // Tên sản phẩm trong đơn.
             color: AppColors.resolve(
               context,
+              // Tên sản phẩm trong đơn.
               EmployeeOrderDetailColors.productName,
             ),
           ),
@@ -897,8 +959,10 @@ class _OrderedProduct extends StatelessWidget {
           'Số lượng: ${item.quantity}${item.unit.isEmpty ? '' : ' ${item.unit}'}',
           style: TextStyle(
             fontSize: 13,
+            // Đơn vị, số lượng và đơn giá đã lưu.
             color: AppColors.resolve(
               context,
+              // Đơn vị, số lượng và đơn giá đã lưu.
               EmployeeOrderDetailColors.productMetadata,
             ),
           ),
@@ -910,8 +974,10 @@ class _OrderedProduct extends StatelessWidget {
               : 'Đơn giá: ${formatVnd(item.recordedPrice!)}',
           style: TextStyle(
             fontSize: 13,
+            // Đơn vị, số lượng và đơn giá đã lưu.
             color: AppColors.resolve(
               context,
+              // Đơn vị, số lượng và đơn giá đã lưu.
               EmployeeOrderDetailColors.productMetadata,
             ),
           ),
@@ -923,8 +989,10 @@ class _OrderedProduct extends StatelessWidget {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
+              // Thành tiền mỗi dòng sản phẩm.
               color: AppColors.resolve(
                 context,
+                // Thành tiền mỗi dòng sản phẩm.
                 EmployeeOrderDetailColors.productTotal,
               ),
             ),
@@ -937,6 +1005,7 @@ class _OrderedProduct extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
+          // Viền nhóm và đường phân cách sản phẩm.
           color: AppColors.resolve(context, EmployeeOrderDetailColors.divider),
         ),
       ),
@@ -978,8 +1047,10 @@ class _OrderedProductImage extends StatelessWidget {
     final fallback = Icon(
       Icons.medication_outlined,
       size: 32,
+      // Biểu tượng thay thế ảnh thiếu hoặc không tải được.
       color: AppColors.resolve(
         context,
+        // Biểu tượng thay thế ảnh thiếu hoặc không tải được.
         EmployeeOrderDetailColors.imagePlaceholder,
       ),
     );
@@ -990,8 +1061,10 @@ class _OrderedProductImage extends StatelessWidget {
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(8),
+        // Nền ảnh sản phẩm, tách khỏi bề mặt nhóm.
         color: AppColors.resolve(
           context,
+          // Nền ảnh sản phẩm, tách khỏi bề mặt nhóm.
           EmployeeOrderDetailColors.imageBackground,
         ),
       ),

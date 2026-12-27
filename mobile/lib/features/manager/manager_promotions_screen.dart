@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../shared/widgets/brand_logo_button.dart';
 import '../../models/manager_promotion.dart';
 import '../../models/manager_dashboard.dart';
 import '../auth/auth_controller.dart';
@@ -89,6 +90,7 @@ class PromotionColors {
 
 /// _c: Ánh xạ slot màu màn hình theo Theme hiện tại.
 Color _c(BuildContext context, Color value) =>
+    // Màu này thể hiện thành phần giao diện này.
     AppColors.resolve(context, value);
 const _round = ButtonStyle(
   shape: WidgetStatePropertyAll(
@@ -167,16 +169,22 @@ class _ManagerPromotionsScreenState extends State<ManagerPromotionsScreen> {
     builder: (context, _) {
       if (!controller.active) return const SizedBox.shrink();
       return Scaffold(
+        // Nền các trang chương trình khuyến mãi.
         backgroundColor: _c(context, PromotionColors.background),
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          title: const Text('Chương trình khuyến mãi'),
+          leading: const BrandLogoButton(),
+          title: const Text('Khuyến mãi'),
+          // Nền thanh tiêu đề.
           backgroundColor: AppColors.resolveHeader(
             context,
+            // Nền thanh tiêu đề.
             PromotionColors.headerBackground,
           ),
+          // Nội dung thanh tiêu đề.
           foregroundColor: AppColors.resolveHeader(
             context,
+            // Nội dung thanh tiêu đề.
             PromotionColors.headerText,
           ),
           actions: [
@@ -205,6 +213,7 @@ class _ManagerPromotionsScreenState extends State<ManagerPromotionsScreen> {
                     labelText: 'Tìm tên chương trình',
                     counterText: '',
                     filled: true,
+                    // Bề mặt thẻ và bảng cấu hình.
                     fillColor: _c(context, PromotionColors.surface),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -308,6 +317,7 @@ class _ManagerPromotionsScreenState extends State<ManagerPromotionsScreen> {
                           child: _Card(
                             onTap: () => open(program),
                             accentColor: program.status == 'active'
+                                // Viền nhấn thẻ thuốc sắp hết hạn trong khoảng 5 tháng.
                                 ? PromotionColors.nearExpiryAccent
                                 : null,
                             child: Column(
@@ -325,6 +335,7 @@ class _ManagerPromotionsScreenState extends State<ManagerPromotionsScreen> {
                                       Icons.chevron_right_rounded,
                                       color: _c(
                                         context,
+                                        // Biểu tượng điều hướng sang chi tiết chương trình.
                                         PromotionColors.chevron,
                                       ),
                                     ),
@@ -450,15 +461,20 @@ class _ManagerPromotionDetailScreenState
       return PopScope(
         canPop: !controller.writing,
         child: Scaffold(
+          // Nền các trang chương trình khuyến mãi.
           backgroundColor: _c(context, PromotionColors.background),
           appBar: AppBar(
             title: const Text('Cấu hình khuyến mãi'),
+            // Nền thanh tiêu đề.
             backgroundColor: AppColors.resolveHeader(
               context,
+              // Nền thanh tiêu đề.
               PromotionColors.headerBackground,
             ),
+            // Nội dung thanh tiêu đề.
             foregroundColor: AppColors.resolveHeader(
               context,
+              // Nội dung thanh tiêu đề.
               PromotionColors.headerText,
             ),
             actions: [
@@ -492,6 +508,7 @@ class _ManagerPromotionDetailScreenState
                     if (program != null) ...[
                       _Card(
                         accentColor: program.status == 'active'
+                            // Viền nhấn thẻ thuốc sắp hết hạn trong khoảng 5 tháng.
                             ? PromotionColors.nearExpiryAccent
                             : null,
                         child: Column(
@@ -557,6 +574,7 @@ class _ManagerPromotionDetailScreenState
                             labelText: 'Tên thuốc / mã thuốc',
                             counterText: '',
                             filled: true,
+                            // Bề mặt thẻ và bảng cấu hình.
                             fillColor: _c(context, PromotionColors.surface),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
@@ -1038,6 +1056,7 @@ class _ProductFormState extends State<_ProductForm> {
                       Icons.delete_outline_rounded,
                       color: _c(
                         context,
+                        // Chữ và biểu tượng nút xóa khi vuốt ngang thẻ thuốc đã chọn.
                         PromotionColors.deleteActionForeground,
                       ),
                     ),
@@ -1046,6 +1065,7 @@ class _ProductFormState extends State<_ProductForm> {
                       style: TextStyle(
                         color: _c(
                           context,
+                          // Chữ và biểu tượng nút xóa khi vuốt ngang thẻ thuốc đã chọn.
                           PromotionColors.deleteActionForeground,
                         ),
                       ),
@@ -1088,8 +1108,10 @@ class _DrugInfo extends StatelessWidget {
               height: 68,
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
+                // Nền khung ảnh thuốc.
                 color: _c(context, PromotionColors.imageBackground),
                 borderRadius: BorderRadius.circular(12),
+                // Đường viền các vùng nội dung.
                 border: Border.all(color: _c(context, PromotionColors.border)),
               ),
               child: Uri.tryParse(product.image)?.scheme == 'https'
@@ -1099,11 +1121,13 @@ class _DrugInfo extends StatelessWidget {
                       semanticLabel: 'Ảnh ${product.name}',
                       errorBuilder: (_, _, _) => Icon(
                         Icons.medication_outlined,
+                        // Biểu tượng ảnh chưa khả dụng.
                         color: _c(context, PromotionColors.imagePlaceholder),
                       ),
                     )
                   : Icon(
                       Icons.medication_outlined,
+                      // Biểu tượng ảnh chưa khả dụng.
                       color: _c(context, PromotionColors.imagePlaceholder),
                     ),
             ),
@@ -1118,6 +1142,7 @@ class _DrugInfo extends StatelessWidget {
                       fontSize: 16,
                       height: 1.45,
                       fontWeight: FontWeight.w600,
+                      // Tiêu đề và tên thuốc.
                       color: _c(context, PromotionColors.title),
                     ),
                   ),
@@ -1135,7 +1160,9 @@ class _DrugInfo extends StatelessWidget {
             color: _c(
               context,
               product.usable > 0
+                  // Nền nhãn tổng sản phẩm còn hạn sử dụng.
                   ? PromotionColors.usableStockBackground
+                  // Nền nhãn khi thuốc không còn tồn còn hạn.
                   : PromotionColors.emptyStockBackground,
             ),
             borderRadius: BorderRadius.circular(8),
@@ -1148,7 +1175,9 @@ class _DrugInfo extends StatelessWidget {
               color: _c(
                 context,
                 product.usable > 0
+                    // Chữ nhãn tổng sản phẩm còn hạn sử dụng.
                     ? PromotionColors.usableStockText
+                    // Chữ nhãn khi thuốc không còn tồn còn hạn.
                     : PromotionColors.emptyStockText,
               ),
             ),
@@ -1160,6 +1189,7 @@ class _DrugInfo extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
+              // Nền hộp thông báo sản phẩm sắp hết hạn.
               color: _c(context, PromotionColors.nearExpiryBackground),
               borderRadius: BorderRadius.circular(10),
             ),
@@ -1171,6 +1201,7 @@ class _DrugInfo extends StatelessWidget {
                   child: Icon(
                     Icons.schedule_rounded,
                     size: 16,
+                    // Chữ và biểu tượng thông báo sản phẩm sắp hết hạn.
                     color: _c(context, PromotionColors.nearExpiryForeground),
                   ),
                 ),
@@ -1182,6 +1213,7 @@ class _DrugInfo extends StatelessWidget {
                       fontSize: 13,
                       height: 1.4,
                       fontWeight: FontWeight.w600,
+                      // Chữ và biểu tượng thông báo sản phẩm sắp hết hạn.
                       color: _c(context, PromotionColors.nearExpiryForeground),
                     ),
                   ),
@@ -1210,8 +1242,10 @@ class _PromotionsHeader extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
+        // Nền khung tóm tắt đầu trang khuyến mãi.
         color: _c(context, PromotionColors.heroBackground),
         borderRadius: BorderRadius.circular(16),
+        // Đường viền các vùng nội dung.
         border: Border.all(color: _c(context, PromotionColors.border)),
       ),
       child: Column(
@@ -1224,11 +1258,13 @@ class _PromotionsHeader extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
+                  // Bề mặt thẻ và bảng cấu hình.
                   color: _c(context, PromotionColors.surface),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   Icons.local_offer_outlined,
+                  // Biểu tượng trong khung tóm tắt đầu trang.
                   color: _c(context, PromotionColors.heroIcon),
                   size: 20,
                 ),
@@ -1256,13 +1292,17 @@ class _PromotionsHeader extends StatelessWidget {
               children: [
                 _SummaryChip(
                   label: '$activeCount đang diễn ra',
+                  // Nhãn chương trình đang diễn ra và thao tác chính.
                   foreground: PromotionColors.active,
+                  // Bề mặt thẻ và bảng cấu hình.
                   background: PromotionColors.surface,
                 ),
                 if (upcomingCount > 0)
                   _SummaryChip(
                     label: '$upcomingCount sắp diễn ra',
+                    // Nhãn chương trình sắp diễn ra hoặc lô cần theo dõi.
                     foreground: PromotionColors.upcoming,
+                    // Bề mặt thẻ và bảng cấu hình.
                     background: PromotionColors.surface,
                   ),
               ],
@@ -1324,8 +1364,10 @@ class _TabSwitch extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(4),
     decoration: BoxDecoration(
+      // Nền thanh chuyển chế độ Chọn thuốc và Đã chọn.
       color: _c(context, PromotionColors.tabTrack),
       borderRadius: BorderRadius.circular(14),
+      // Đường viền các vùng nội dung.
       border: Border.all(color: _c(context, PromotionColors.border)),
     ),
     child: Row(
@@ -1367,6 +1409,7 @@ class _TabButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: active
+        // Nền mục đang chọn trên thanh chuyển chế độ.
         ? _c(context, PromotionColors.tabActiveBackground)
         : Colors.transparent,
     borderRadius: BorderRadius.circular(10),
@@ -1387,7 +1430,9 @@ class _TabButton extends StatelessWidget {
                 color: _c(
                   context,
                   active
+                      // Chữ mục đang chọn trên thanh chuyển chế độ.
                       ? PromotionColors.tabActiveText
+                      // Chữ mục chưa chọn trên thanh chuyển chế độ.
                       : PromotionColors.tabInactiveText,
                 ),
               ),
@@ -1410,13 +1455,19 @@ class _Status extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final foreground = switch (program.status) {
+      // Nhãn chương trình đang diễn ra và thao tác chính.
       'active' => PromotionColors.active,
+      // Nhãn chương trình sắp diễn ra hoặc lô cần theo dõi.
       'upcoming' => PromotionColors.upcoming,
+      // Nhãn chương trình đã kết thúc.
       _ => PromotionColors.ended,
     };
     final background = switch (program.status) {
+      // Nền nhãn chương trình đang diễn ra.
       'active' => PromotionColors.activeBackground,
+      // Nền nhãn chương trình sắp diễn ra.
       'upcoming' => PromotionColors.upcomingBackground,
+      // Nền nhãn chương trình đã kết thúc.
       _ => PromotionColors.endedBackground,
     };
     return Container(
@@ -1467,6 +1518,7 @@ class _Dates extends StatelessWidget {
     width: double.infinity,
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
     decoration: BoxDecoration(
+      // Nền dải hiển thị khoảng ngày chương trình.
       color: _c(context, PromotionColors.dateBackground),
       borderRadius: BorderRadius.circular(10),
     ),
@@ -1501,6 +1553,7 @@ class _DateItem extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
+      // Chú thích, khoảng ngày và đơn vị tồn.
       Icon(icon, size: 15, color: _c(context, PromotionColors.caption)),
       const SizedBox(width: 6),
       Flexible(child: _Note(label)),
@@ -1520,9 +1573,11 @@ class _Card extends StatelessWidget {
   /// build: Dựng giao diện Bề mặt thẻ thông tin và thao tác liên quan.
   @override
   Widget build(BuildContext context) => Material(
+    // Bề mặt thẻ và bảng cấu hình.
     color: _c(context, PromotionColors.surface),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16),
+      // Đường viền các vùng nội dung.
       side: BorderSide(color: _c(context, PromotionColors.border)),
     ),
     clipBehavior: Clip.antiAlias,
@@ -1560,6 +1615,7 @@ class _Title extends StatelessWidget {
         fontSize: small ? 20 : 24,
         height: 1.4,
         fontWeight: FontWeight.w600,
+        // Tiêu đề và tên thuốc.
         color: _c(context, PromotionColors.title),
       ),
     ),
@@ -1580,6 +1636,7 @@ class _Note extends StatelessWidget {
     style: TextStyle(
       fontSize: 14,
       height: 1.5,
+      // Chú thích, khoảng ngày và đơn vị tồn.
       color: _c(context, PromotionColors.caption),
     ),
   );
@@ -1600,6 +1657,7 @@ class _Error extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Text(
         text,
+        // Thông báo lỗi và input không hợp lệ.
         style: TextStyle(color: _c(context, PromotionColors.error)),
       ),
     ),
@@ -1625,6 +1683,7 @@ class _RequestState extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       if (controller.loading.contains(name)) ...[
+        // Tiến trình đọc và ghi dữ liệu.
         LinearProgressIndicator(color: _c(context, PromotionColors.progress)),
         const SizedBox(height: 12),
       ],
@@ -1705,12 +1764,14 @@ class _PromotionProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Card(
     onTap: busy || (!selected && item.usable <= 0) ? null : onConfigure,
+    // Viền nhấn thẻ thuốc sắp hết hạn trong khoảng 5 tháng.
     accentColor: item.isNearExpiry ? PromotionColors.nearExpiryAccent : null,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _DrugInfo(product: item, barcodeOverride: barcodeOverride),
         const SizedBox(height: 12),
+        // Đường viền các vùng nội dung.
         Divider(height: 1, color: _c(context, PromotionColors.border)),
         const SizedBox(height: 10),
         Row(
@@ -1729,6 +1790,7 @@ class _PromotionProductCard extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: _c(
                               context,
+                              // Nền nhãn mức giảm giá của thuốc đã áp dụng.
                               PromotionColors.discountBackground,
                             ),
                             borderRadius: BorderRadius.circular(8),
@@ -1738,6 +1800,7 @@ class _PromotionProductCard extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
+                              // Chữ nhãn mức giảm giá của thuốc đã áp dụng.
                               color: _c(context, PromotionColors.discountText),
                             ),
                           ),
@@ -1906,6 +1969,7 @@ class _SwipeRevealDeleteState extends State<_SwipeRevealDelete> {
                   width: _actionWidth,
                   height: double.infinity,
                   child: Material(
+                    // Nền nút xóa khi vuốt ngang thẻ thuốc đã chọn.
                     color: _c(context, PromotionColors.deleteActionBackground),
                     child: InkWell(
                       key: widget.deleteButtonKey,
@@ -1924,6 +1988,7 @@ class _SwipeRevealDeleteState extends State<_SwipeRevealDelete> {
                               Icons.delete_outline_rounded,
                               color: _c(
                                 context,
+                                // Chữ và biểu tượng nút xóa khi vuốt ngang thẻ thuốc đã chọn.
                                 PromotionColors.deleteActionForeground,
                               ),
                             ),
@@ -1937,6 +2002,7 @@ class _SwipeRevealDeleteState extends State<_SwipeRevealDelete> {
                                 fontWeight: FontWeight.w600,
                                 color: _c(
                                   context,
+                                  // Chữ và biểu tượng nút xóa khi vuốt ngang thẻ thuốc đã chọn.
                                   PromotionColors.deleteActionForeground,
                                 ),
                               ),

@@ -46,7 +46,7 @@ class PublicCatalogTests(unittest.TestCase):
             self.assertEqual(result.headers['Cache-Control'], 'no-store')
             self.assertEqual(result.headers['X-Content-Type-Options'], 'nosniff')
         self.categories.assert_called_once_with('', 1, 100)
-        self.products.assert_called_once_with(search='', page=1, per_page=12, sort_by='TenThuoc', sort_order='asc')
+        self.products.assert_called_once_with(search='', page=1, per_page=12, sort_by='TenThuoc', sort_order='asc', active_only=True)
         self.user.assert_not_called()
         for write in self.writes:
             write.assert_not_called()
@@ -64,7 +64,7 @@ class PublicCatalogTests(unittest.TestCase):
         response = self.client.get('/api/products?category_id=1&search=%20Thuốc%20&page=2&per_page=5')
         self.assertEqual(response.status_code, 200)
         self.find_category.assert_called_once_with(1)
-        self.products.assert_called_once_with(search='Thuốc', category_id=1, page=2, per_page=5, sort_by='TenThuoc', sort_order='asc')
+        self.products.assert_called_once_with(search='Thuốc', category_id=1, page=2, per_page=5, sort_by='TenThuoc', sort_order='asc', active_only=True)
         self.assertEqual(response.json['page'], 2)
         self.assertEqual(response.json['per_page'], 5)
 
@@ -74,6 +74,14 @@ class PublicCatalogTests(unittest.TestCase):
         self.assertEqual(response.json['items'][0]['DonViGia'], [
             {'MaDonGia': 8, 'DonViTinh': 'Hộp', 'GiaBan': 120000, 'ConHang': True}])
         self.units.assert_called_once_with([7])
+
+    def test_discontinued_product_units_unavailable_on_web_and_mobile(self):
+        self.product.NgungSuDung = True
+        self.units.return_value = [SimpleNamespace(MaThuoc=7, MaDonGia=8, DonViTinh='Hộp', GiaBan=120000, SoLuongQuyDoi=1)]
+        for path in ('/api/products', '/api/mobile/catalog/products'):
+            response = self.client.get(path)
+            self.assertEqual(response.status_code, 200)
+            self.assertFalse(response.json['items'][0]['DonViGia'][0]['ConHang'])
 
     def test_public_detail_exposes_only_product_information_and_live_best_unit_offer(self):
         from datetime import date
@@ -141,7 +149,7 @@ class PublicCatalogTests(unittest.TestCase):
     def test_prescription_and_sort_combine_with_search_and_category(self):
         result = self.client.get('/api/products?category_id=1&search=A&ke_don=false&sort_order=desc')
         self.assertEqual(result.status_code, 200)
-        self.products.assert_called_once_with(search='A', category_id=1, ke_don=False, page=1, per_page=12, sort_by='TenThuoc', sort_order='desc')
+        self.products.assert_called_once_with(search='A', category_id=1, ke_don=False, page=1, per_page=12, sort_by='TenThuoc', sort_order='desc', active_only=True)
 
     def test_invalid_unknown_and_repeated_query_parameters(self):
         invalid = ('page=0', 'page=-1', 'page=a', 'page=2147483648', 'per_page=0', 'per_page=101', 'page=1&page=2', 'unknown=1', 'search=%00', 'search=' + 'a' * 256)

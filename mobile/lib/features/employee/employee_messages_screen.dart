@@ -123,8 +123,10 @@ class _EmployeeMessagesScreenState extends State<EmployeeMessagesScreen> {
               '${inbox.total} cuộc trò chuyện',
               style: TextStyle(
                 fontSize: 13,
+                // Số điện thoại và hướng dẫn.
                 color: AppColors.resolve(
                   context,
+                  // Số điện thoại và hướng dẫn.
                   EmployeeMessagesColors.secondary,
                 ),
               ),
@@ -134,6 +136,7 @@ class _EmployeeMessagesScreenState extends State<EmployeeMessagesScreen> {
             Text(
               inbox.error!,
               style: TextStyle(
+                // Lỗi tải hộp thư.
                 color: AppColors.resolve(context, EmployeeMessagesColors.error),
               ),
             ),
@@ -147,8 +150,10 @@ class _EmployeeMessagesScreenState extends State<EmployeeMessagesScreen> {
                   Icon(
                     Icons.forum_outlined,
                     size: 48,
+                    // Màu trạng thái đang tư vấn.
                     color: AppColors.resolve(
                       context,
+                      // Màu trạng thái đang tư vấn.
                       EmployeeMessagesColors.assigned,
                     ),
                   ),
@@ -164,15 +169,19 @@ class _EmployeeMessagesScreenState extends State<EmployeeMessagesScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Material(
+                // Nền thẻ hội thoại.
                 color: AppColors.resolve(
                   context,
+                  // Nền thẻ hội thoại.
                   EmployeeMessagesColors.surface,
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                   side: BorderSide(
+                    // Viền phân cách hội thoại.
                     color: AppColors.resolve(
                       context,
+                      // Viền phân cách hội thoại.
                       EmployeeMessagesColors.border,
                     ),
                   ),
@@ -198,14 +207,18 @@ class _EmployeeMessagesScreenState extends State<EmployeeMessagesScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         CircleAvatar(
+                          // Nền biểu tượng khách hàng.
                           backgroundColor: AppColors.resolve(
                             context,
+                            // Nền biểu tượng khách hàng.
                             EmployeeMessagesColors.avatar,
                           ),
                           child: Icon(
                             Icons.person_outline,
+                            // Màu trạng thái đang tư vấn.
                             color: AppColors.resolve(
                               context,
+                              // Màu trạng thái đang tư vấn.
                               EmployeeMessagesColors.assigned,
                             ),
                           ),
@@ -221,8 +234,10 @@ class _EmployeeMessagesScreenState extends State<EmployeeMessagesScreen> {
                                     : thread.name,
                                 style: TextStyle(
                                   fontWeight: FontWeight.w600,
+                                  // Tên khách hàng.
                                   color: AppColors.resolve(
                                     context,
+                                    // Tên khách hàng.
                                     EmployeeMessagesColors.title,
                                   ),
                                 ),
@@ -232,8 +247,10 @@ class _EmployeeMessagesScreenState extends State<EmployeeMessagesScreen> {
                                 thread.phone,
                                 style: TextStyle(
                                   fontSize: 13,
+                                  // Số điện thoại và hướng dẫn.
                                   color: AppColors.resolve(
                                     context,
+                                    // Số điện thoại và hướng dẫn.
                                     EmployeeMessagesColors.secondary,
                                   ),
                                 ),
@@ -246,10 +263,13 @@ class _EmployeeMessagesScreenState extends State<EmployeeMessagesScreen> {
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
+                                  // Màu trạng thái chờ tiếp nhận.
                                   color: AppColors.resolve(
                                     context,
                                     thread.status == 0
+                                        // Màu trạng thái chờ tiếp nhận.
                                         ? EmployeeMessagesColors.pending
+                                        // Màu trạng thái đang tư vấn.
                                         : EmployeeMessagesColors.assigned,
                                   ),
                                 ),
@@ -260,8 +280,10 @@ class _EmployeeMessagesScreenState extends State<EmployeeMessagesScreen> {
                         const SizedBox(width: 8),
                         Icon(
                           Icons.chevron_right,
+                          // Số điện thoại và hướng dẫn.
                           color: AppColors.resolve(
                             context,
+                            // Số điện thoại và hướng dẫn.
                             EmployeeMessagesColors.secondary,
                           ),
                         ),
@@ -292,7 +314,8 @@ class _EmployeeMessagesScreenState extends State<EmployeeMessagesScreen> {
         key: const ValueKey('employee-messages'),
         children: [
           _buildSearch(context, inbox),
-          if (inbox.loading) const LinearProgressIndicator(minHeight: 2),
+          if (inbox.loading && inbox.threads.isEmpty)
+            const LinearProgressIndicator(minHeight: 2),
           _buildConversationList(context, inbox),
         ],
       );

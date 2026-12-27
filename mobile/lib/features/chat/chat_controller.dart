@@ -414,7 +414,7 @@ class ChatInboxController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> refresh({bool poll = false}) async {
     await Future.wait([
       loadCount(),
-      if (watching && (!poll || page <= 1)) load(),
+      if (watching && (!poll || page <= 1)) load(silent: poll),
     ]);
   }
 
@@ -444,18 +444,30 @@ class ChatInboxController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// load: Tải dữ liệu của chức năng, quản lý trạng thái chờ và bỏ kết quả không còn phù hợp.
-  Future<void> load({bool more = false}) async {
+  Future<void> load({bool more = false, bool silent = false}) async {
     if (!active || loading || (more && !hasMore)) return;
     final version = _version, next = more ? page + 1 : 1;
     loading = true;
-    error = null;
-    _emit();
+    if (!silent) {
+      error = null;
+      _emit();
+    }
     try {
       final result = await api.queue(search: search, page: next);
       if (!active || version != _version) return;
+      final changed = page != result.page || total != result.total ||
+          threads.length != result.items.length ||
+          threads.asMap().entries.any((entry) =>
+              entry.key >= result.items.length ||
+              entry.value.id != result.items[entry.key].id ||
+              entry.value.name != result.items[entry.key].name ||
+              entry.value.phone != result.items[entry.key].phone ||
+              entry.value.status != result.items[entry.key].status ||
+              entry.value.assigned != result.items[entry.key].assigned);
       threads = more ? [...threads, ...result.items] : result.items;
       page = result.page;
       total = result.total;
+      if (silent && !changed) return;
     } on ApiException catch (failure) {
       if (active && version == _version) {
         error = chatError(failure);
@@ -472,7 +484,7 @@ class ChatInboxController extends ChangeNotifier with WidgetsBindingObserver {
     } finally {
       if (!_disposed && version == _version) {
         loading = false;
-        _emit();
+        if (!silent || error != null) _emit();
       }
     }
   }

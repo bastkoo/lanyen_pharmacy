@@ -27,9 +27,38 @@ Responses dùng `Cache-Control: no-store` và `X-Content-Type-Options: nosniff`.
 | POST | `/api/manager/products` | 201, `PRODUCT_CREATED`, product |
 | PUT | `/api/manager/products/<id>` | 200, `PRODUCT_UPDATED`, product |
 | DELETE | `/api/manager/products/<id>` | 200, `PRODUCT_DELETED` |
+| POST | `/api/manager/products/<id>/discontinue` | 200, `PRODUCT_DISCONTINUED`, product |
+| POST | `/api/manager/products/<id>/reactivate` | 200, `PRODUCT_REACTIVATED`, product |
+
+### Ngưng sử dụng thuốc
+
+`Thuoc.NgungSuDung` là Boolean NOT NULL, mặc định `false` cho thuốc cũ và mới.
+Migration: `c84a9d2e710f`, nối sau `b7d20a81c649`; cần áp dụng trước khi chạy mã mới.
+Đã áp dụng migration này vào PostgreSQL local `lan_yen_pharmacy` ngày 27/12/2026
+để khắc phục lỗi tải thuốc do model và database lệch schema. Giữ nguyên 87 thuốc,
+tất cả có trạng thái ban đầu `false`. Đã kiểm tra đọc danh sách/chi tiết quản lý
+và API danh mục Web/Mobile thành công; không chạy worker hay tạo đơn kiểm thử.
+Các môi trường khác cần kiểm tra revision và áp dụng migration trước khi chạy mã mới.
+
+API ngưng sử dụng không cần body, chỉ dành cho Quản lý và yêu cầu CSRF như các
+thao tác ghi hiện có. Gọi lặp lại vẫn trả trạng thái ngưng. Trường `NgungSuDung`
+chỉ xuất trong response quản lý; POST/PUT hồ sơ không nhận trường này để bật lại.
+Nút ngưng sử dụng yêu cầu xác nhận và hiển thị nhãn “Đã ngưng sử dụng”.
+Quản lý có thể kích hoạt lại bằng `/reactivate` (POST không cần body, có CSRF),
+đặt `NgungSuDung=false`; gọi lại vẫn trả thành công. Không cần migration mới.
+Bốn thao tác Xem/Sửa/Xóa/Ngưng sử dụng hiển thị bằng biểu tượng trên một hàng,
+có `title` khi hover và `aria-label`. Thuốc đã ngưng dùng biểu tượng Kích hoạt lại
+thay Ngưng sử dụng. Kích hoạt lại yêu cầu xác nhận; mua và mua lại vẫn kiểm tra
+giá, tồn kho và quyền tư vấn hiện tại.
+
+Giỏ Web/Mobile và lựa chọn mua lại trả thêm `NgungSuDung`; thuốc đã ngưng có
+`ConHang=false`. Dòng giỏ vẫn được giữ để khách xóa, không được tính giá hay áp
+khuyến mãi. Thêm/đổi giỏ, mua lại và tạo đơn bị chặn với HTTP 409,
+`PRODUCT_DISCONTINUED`. Backend khóa và đọc lại thuốc ở bước tạo đơn để tuần tự
+với thao tác ngưng sử dụng. Các đơn đã tạo, lịch sử và tồn kho được giữ nguyên.
 
 Danh mục có thể lấy ID từ API Module 02.1. POST/PUT nhận JSON các trường model
-ngoài `MaThuoc`. Mọi trường đều bắt buộc, ngoại trừ `PhanLoai`: khi POST bỏ qua
+ngoài `MaThuoc`, `NgungSuDung`. Mọi trường đều bắt buộc, ngoại trừ `PhanLoai`: khi POST bỏ qua
 thì mặc định false; khi PUT bỏ qua thì giữ nguyên giá trị hiện tại. PUT cần đầy
 đủ các trường bắt buộc, không phải cập nhật từng trường kiểu PATCH.
 

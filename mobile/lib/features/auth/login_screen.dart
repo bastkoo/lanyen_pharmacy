@@ -180,8 +180,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                   auth.error!,
                                   key: const ValueKey('auth-error'),
                                   style: TextStyle(
+                                    // Màu chữ thông báo lỗi xác thực.
                                     color: AppColors.resolve(
                                       context,
+                                      // Màu chữ thông báo lỗi xác thực.
                                       LoginColors.error,
                                     ),
                                   ),
@@ -265,6 +267,7 @@ class _BrandHeader extends StatelessWidget {
         'Lan Yến Pharmacy',
         textAlign: TextAlign.center,
         style: Theme.of(context).textTheme.headlineSmall
+            // Màu nhấn thương hiệu và liên kết.
             ?.copyWith(color: AppColors.resolve(context, LoginColors.brand)),
       ),
       const SizedBox(height: AppSpacing.xs),
@@ -646,6 +649,7 @@ class _OtpCodeInputState extends State<_OtpCodeInput> {
               field.errorText!,
               textAlign: TextAlign.center,
               style: TextStyle(
+                // Màu chữ thông báo lỗi xác thực.
                 color: AppColors.resolve(context, LoginColors.error),
               ),
             ),

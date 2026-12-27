@@ -7,6 +7,9 @@ class Thuoc(db.Model):
     """Mô hình dữ liệu thuốc; giữ ánh xạ cột và quan hệ theo schema hiện có."""
     __tablename__ = "Thuoc"
 
+    # Ngưng bán nhưng giữ nguyên hồ sơ, tồn kho và lịch sử đơn hàng.
+    NgungSuDung = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+
     # Khóa chính
     MaThuoc = db.Column(
         db.Integer,

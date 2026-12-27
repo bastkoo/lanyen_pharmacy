@@ -241,12 +241,16 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
       key: const ValueKey('order-open-payment'),
       onPressed: payment == null || preparing || opening ? null : follow,
       style: FilledButton.styleFrom(
+        // Nền nút mở thanh toán QR.
         backgroundColor: AppColors.resolve(
           context,
+          // Nền nút mở thanh toán QR.
           CustomerOrderColors.paymentButton,
         ),
+        // Chữ trên nút mở thanh toán QR.
         foregroundColor: AppColors.resolve(
           context,
+          // Chữ trên nút mở thanh toán QR.
           CustomerOrderColors.paymentButtonText,
         ),
       ),
@@ -279,6 +283,7 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
               'Thông tin người nhận chưa được lưu trong đơn.',
         ),
         Divider(
+          // Đường ngăn cách các đơn đã đặt.
           color: AppColors.resolve(context, CustomerOrderColors.divider),
           height: 28,
         ),
@@ -289,6 +294,7 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
               receipt.address ?? 'Thông tin nhận hàng chưa được lưu trong đơn.',
         ),
         Divider(
+          // Đường ngăn cách các đơn đã đặt.
           color: AppColors.resolve(context, CustomerOrderColors.divider),
           height: 28,
         ),
@@ -299,6 +305,7 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
         ),
         if (receipt.note.isNotEmpty) ...[
           Divider(
+            // Đường ngăn cách các đơn đã đặt.
             color: AppColors.resolve(context, CustomerOrderColors.divider),
             height: 28,
           ),
@@ -344,8 +351,10 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
           Text(
             'Chưa tải được danh sách sản phẩm.',
             style: TextStyle(
+              // Chú thích trạng thái thanh toán, không phải xác nhận từ trình duyệt.
               color: AppColors.resolve(
                 context,
+                // Chú thích trạng thái thanh toán, không phải xác nhận từ trình duyệt.
                 CustomerOrderColors.description,
               ),
             ),
@@ -354,6 +363,7 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
           _DetailProduct(item: order.items[i]),
           if (i + 1 < order.items.length)
             Divider(
+              // Đường ngăn cách các đơn đã đặt.
               color: AppColors.resolve(context, CustomerOrderColors.divider),
               height: 28,
             ),
@@ -391,6 +401,7 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
               value: receipt.pickup ? 'Không áp dụng' : 'Xác nhận riêng',
             ),
             Divider(
+              // Đường ngăn cách các đơn đã đặt.
               color: AppColors.resolve(context, CustomerOrderColors.divider),
               height: 28,
             ),
@@ -417,8 +428,10 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
                 child: Text(
                   'Thành tiền là tiền hàng. Phí giao hàng nếu có được nhà thuốc xác nhận riêng.',
                   style: TextStyle(
+                    // Chú thích trạng thái thanh toán, không phải xác nhận từ trình duyệt.
                     color: AppColors.resolve(
                       context,
+                      // Chú thích trạng thái thanh toán, không phải xác nhận từ trình duyệt.
                       CustomerOrderColors.description,
                     ),
                     fontSize: 12,
@@ -441,17 +454,23 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
         : 'Đơn hàng ${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
     return Scaffold(
       key: const ValueKey('customer-order'),
+      // Nền toàn trang kết quả đặt hàng và danh sách đơn đã đặt.
       backgroundColor: AppColors.resolve(
         context,
+        // Nền toàn trang kết quả đặt hàng và danh sách đơn đã đặt.
         CustomerOrderColors.background,
       ),
       appBar: AppBar(
+        // Nền Appbar cố định trên trang đơn hàng.
         backgroundColor: AppColors.resolveHeader(
           context,
+          // Nền Appbar cố định trên trang đơn hàng.
           CustomerOrderColors.headerBackground,
         ),
+        // Chữ và mũi tên quay lại trên Appbar.
         foregroundColor: AppColors.resolveHeader(
           context,
+          // Chữ và mũi tên quay lại trên Appbar.
           CustomerOrderColors.headerForeground,
         ),
         title: Text(order.statusLabel),
@@ -461,6 +480,7 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
               top: false,
               child: Container(
                 padding: const EdgeInsets.all(16),
+                // Nền trắng từng khu vực chi tiết đơn hàng.
                 color: AppColors.resolve(context, CustomerOrderColors.surface),
                 child: paymentButton(),
               ),
@@ -468,6 +488,7 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
           : null,
       body: RefreshIndicator(
         onRefresh: refresh,
+        // Biểu tượng đơn đã được lưu.
         color: AppColors.resolve(context, CustomerOrderColors.savedIcon),
         child: ListView(
           key: const ValueKey('order-detail-scroll'),
@@ -476,8 +497,10 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
           children: [
             if (reading)
               LinearProgressIndicator(
+                // Biểu tượng đơn đã được lưu.
                 color: AppColors.resolve(
                   context,
+                  // Biểu tượng đơn đã được lưu.
                   CustomerOrderColors.savedIcon,
                 ),
               ),
@@ -489,8 +512,10 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
                   Text(
                     dateText,
                     style: TextStyle(
+                      // Mã đơn và nhãn trạng thái.
                       color: AppColors.resolve(
                         context,
+                        // Mã đơn và nhãn trạng thái.
                         CustomerOrderColors.title,
                       ),
                       fontSize: 16,
@@ -510,8 +535,10 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
                             ? 'Giao hàng tận nơi'
                             : 'Thông tin đơn hàng',
                         style: TextStyle(
+                          // Chú thích trạng thái thanh toán, không phải xác nhận từ trình duyệt.
                           color: AppColors.resolve(
                             context,
+                            // Chú thích trạng thái thanh toán, không phải xác nhận từ trình duyệt.
                             CustomerOrderColors.description,
                           ),
                           fontSize: 13,
@@ -549,8 +576,10 @@ class _CustomerOrderScreenState extends State<CustomerOrderScreen>
                 child: Text(
                   error ?? linkError!,
                   style: TextStyle(
+                    // Chữ báo lỗi đọc trạng thái hoặc mở SePay.
                     color: AppColors.resolve(
                       context,
+                      // Chữ báo lỗi đọc trạng thái hoặc mở SePay.
                       CustomerOrderColors.error,
                     ),
                   ),
@@ -640,6 +669,7 @@ class _DetailSection extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.only(bottom: 10),
     padding: const EdgeInsets.all(20),
+    // Nền trắng từng khu vực chi tiết đơn hàng.
     color: AppColors.resolve(context, CustomerOrderColors.surface),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -649,6 +679,7 @@ class _DetailSection extends StatelessWidget {
           child: Text(
             title,
             style: TextStyle(
+              // Mã đơn và nhãn trạng thái.
               color: AppColors.resolve(context, CustomerOrderColors.title),
               fontSize: 16,
               fontWeight: FontWeight.w600,
@@ -681,6 +712,7 @@ class _InfoRow extends StatelessWidget {
     children: [
       Icon(
         icon,
+        // Biểu tượng người nhận, vị trí và thanh toán.
         color: AppColors.resolve(context, CustomerOrderColors.detailIcon),
         size: 22,
       ),
@@ -692,8 +724,10 @@ class _InfoRow extends StatelessWidget {
             Text(
               title,
               style: TextStyle(
+                // Chú thích trạng thái thanh toán, không phải xác nhận từ trình duyệt.
                 color: AppColors.resolve(
                   context,
+                  // Chú thích trạng thái thanh toán, không phải xác nhận từ trình duyệt.
                   CustomerOrderColors.description,
                 ),
                 fontSize: 13,
@@ -704,6 +738,7 @@ class _InfoRow extends StatelessWidget {
             Text(
               value,
               style: TextStyle(
+                // Mã đơn và nhãn trạng thái.
                 color: AppColors.resolve(context, CustomerOrderColors.title),
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
@@ -730,6 +765,7 @@ class _DetailProduct extends StatelessWidget {
     final fallback = Icon(
       Icons.medication_outlined,
       size: 30,
+      // Chú thích trạng thái thanh toán, không phải xác nhận từ trình duyệt.
       color: AppColors.resolve(context, CustomerOrderColors.description),
     );
     final uri = Uri.tryParse(item.image);
@@ -742,12 +778,15 @@ class _DetailProduct extends StatelessWidget {
           height: 72,
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
+            // Nền khung ảnh sản phẩm.
             color: AppColors.resolve(
               context,
+              // Nền khung ảnh sản phẩm.
               CustomerOrderColors.imageBackground,
             ),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
+              // Đường ngăn cách các đơn đã đặt.
               color: AppColors.resolve(context, CustomerOrderColors.divider),
             ),
           ),
@@ -768,6 +807,7 @@ class _DetailProduct extends StatelessWidget {
               Text(
                 item.title,
                 style: TextStyle(
+                  // Mã đơn và nhãn trạng thái.
                   color: AppColors.resolve(context, CustomerOrderColors.title),
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -778,6 +818,7 @@ class _DetailProduct extends StatelessWidget {
               Text(
                 '${item.recordedPrice == null ? 'Chưa có giá đã lưu' : formatVnd(item.recordedPrice!)} × ${item.quantity} ${item.unit}',
                 style: TextStyle(
+                  // Tổng số tiền cần thanh toán của đơn.
                   color: AppColors.resolve(context, CustomerOrderColors.total),
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -817,8 +858,10 @@ class _PaymentRow extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
+              // Chú thích trạng thái thanh toán, không phải xác nhận từ trình duyệt.
               color: AppColors.resolve(
                 context,
+                // Chú thích trạng thái thanh toán, không phải xác nhận từ trình duyệt.
                 CustomerOrderColors.description,
               ),
               fontSize: 13,
@@ -841,7 +884,9 @@ class _PaymentRow extends StatelessWidget {
                 textAlign: TextAlign.right,
                 style: TextStyle(
                   color: coin
+                      // Giá trị điểm thưởng.
                       ? AppColors.resolve(context, CustomerOrderColors.reward)
+                      // Tổng số tiền cần thanh toán của đơn.
                       : AppColors.resolve(context, CustomerOrderColors.total),
                   fontSize: strong ? 18 : 14,
                   fontWeight: strong ? FontWeight.w600 : FontWeight.w500,
@@ -869,8 +914,10 @@ class _DetailCoin extends StatelessWidget {
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
+        // Nền vàng biểu tượng xu đồng nhất giỏ hàng.
         color: AppColors.resolve(context, CustomerOrderColors.coinBackground),
         border: Border.all(
+          // Viền và ký hiệu đồng xu.
           color: AppColors.resolve(context, CustomerOrderColors.coinEdge),
           width: 1.2,
         ),
@@ -880,6 +927,7 @@ class _DetailCoin extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           border: Border.all(
+            // Viền và ký hiệu đồng xu.
             color: AppColors.resolve(context, CustomerOrderColors.coinEdge),
             width: .7,
           ),
@@ -888,6 +936,7 @@ class _DetailCoin extends StatelessWidget {
           '₫',
           textScaler: TextScaler.noScaling,
           style: TextStyle(
+            // Viền và ký hiệu đồng xu.
             color: AppColors.resolve(context, CustomerOrderColors.coinEdge),
             fontSize: 12,
             height: 1,
@@ -982,12 +1031,16 @@ class _OrderProgressState extends State<_OrderProgress>
                           Positioned.fill(
                             child: ColoredBox(
                               color: i < widget.status - 1 || widget.status == 3
+                                  // Bước hoàn tất và thanh nối trạng thái.
                                   ? AppColors.resolve(
                                       context,
+                                      // Bước hoàn tất và thanh nối trạng thái.
                                       CustomerOrderColors.progressComplete,
                                     )
+                                  // Nền bước đang chờ và thanh nối chưa hoàn tất.
                                   : AppColors.resolve(
                                       context,
+                                      // Nền bước đang chờ và thanh nối chưa hoàn tất.
                                       CustomerOrderColors.progressTrack,
                                     ),
                             ),
@@ -1003,8 +1056,10 @@ class _OrderProgressState extends State<_OrderProgress>
                                       widthFactor: .4,
                                       child: ColoredBox(
                                         key: ValueKey('order-progress-flow-$i'),
+                                        // Vệt sáng chuyển sang bước tiếp theo.
                                         color: AppColors.resolve(
                                           context,
+                                          // Vệt sáng chuyển sang bước tiếp theo.
                                           CustomerOrderColors.progressFlow,
                                         ),
                                         child: const SizedBox(height: 3),
@@ -1043,24 +1098,32 @@ class _OrderProgressState extends State<_OrderProgress>
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: widget.status == 3 || i < widget.status
+                                  // Bước hoàn tất và thanh nối trạng thái.
                                   ? AppColors.resolve(
                                       context,
+                                      // Bước hoàn tất và thanh nối trạng thái.
                                       CustomerOrderColors.progressComplete,
                                     )
+                                  // Nền trắng từng khu vực chi tiết đơn hàng.
                                   : AppColors.resolve(
                                       context,
+                                      // Nền trắng từng khu vực chi tiết đơn hàng.
                                       CustomerOrderColors.surface,
                                     ),
                               border: Border.all(
                                 color:
                                     widget.status == 3 ||
                                         i <= widget.status && widget.status > 0
+                                    // Bước hoàn tất và thanh nối trạng thái.
                                     ? AppColors.resolve(
                                         context,
+                                        // Bước hoàn tất và thanh nối trạng thái.
                                         CustomerOrderColors.progressComplete,
                                       )
+                                    // Nền bước đang chờ và thanh nối chưa hoàn tất.
                                     : AppColors.resolve(
                                         context,
+                                        // Nền bước đang chờ và thanh nối chưa hoàn tất.
                                         CustomerOrderColors.progressTrack,
                                       ),
                                 width: 2,
@@ -1071,8 +1134,10 @@ class _OrderProgressState extends State<_OrderProgress>
                                     Icons.check,
                                     key: ValueKey('order-progress-check-$i'),
                                     size: 17,
+                                    // Dấu tích trên nền xanh.
                                     color: AppColors.resolve(
                                       context,
+                                      // Dấu tích trên nền xanh.
                                       CustomerOrderColors.progressCheck,
                                     ),
                                   )
@@ -1085,8 +1150,10 @@ class _OrderProgressState extends State<_OrderProgress>
                               labels[i],
                               textAlign: TextAlign.center,
                               style: TextStyle(
+                                // Mã đơn và nhãn trạng thái.
                                 color: AppColors.resolve(
                                   context,
+                                  // Mã đơn và nhãn trạng thái.
                                   CustomerOrderColors.title,
                                 ),
                                 fontSize: 12,
@@ -1101,8 +1168,10 @@ class _OrderProgressState extends State<_OrderProgress>
                               child: Text(
                                 '${widget.placedAt!.hour.toString().padLeft(2, '0')}:${widget.placedAt!.minute.toString().padLeft(2, '0')}',
                                 style: TextStyle(
+                                  // Chú thích trạng thái thanh toán, không phải xác nhận từ trình duyệt.
                                   color: AppColors.resolve(
                                     context,
+                                    // Chú thích trạng thái thanh toán, không phải xác nhận từ trình duyệt.
                                     CustomerOrderColors.description,
                                   ),
                                   fontSize: 11,

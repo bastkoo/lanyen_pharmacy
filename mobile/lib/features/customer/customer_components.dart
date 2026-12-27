@@ -186,10 +186,13 @@ class CustomerStatus extends StatelessWidget {
                 height: 24,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
+                  // Vòng tiến trình của khối Đang tải/Thông báo/Thử lại.
                   color: AppColors.resolve(
                     context,
+                    // Vòng tiến trình của khối Đang tải/Thông báo/Thử lại.
                     CustomerComponentColors.statusProgress,
                   ),
+                  // Màu này thể hiện rãnh điều khiển.
                   backgroundColor: CustomerComponentColors.statusProgressTrack,
                 ),
               ),
@@ -198,14 +201,17 @@ class CustomerStatus extends StatelessWidget {
             message,
             textAlign: TextAlign.center,
             style: TextStyle(
+              // Màu chữ của khối Đang tải/Thông báo/Thử lại.
               color: AppColors.resolve(
                 context,
+                // Màu chữ của khối Đang tải/Thông báo/Thử lại.
                 CustomerComponentColors.statusText,
               ),
             ),
           ),
           if (onRetry != null)
             TextButton(
+              // Màu này thể hiện màu chữ và nền của nút thao tác.
               style: CustomerComponentColors.retryStyle(context),
               onPressed: onRetry,
               child: const Text('Thử lại'),
@@ -237,6 +243,7 @@ class CustomerPagination extends StatelessWidget {
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
       IconButton(
+        // Màu này thể hiện màu chữ và nền của nút thao tác.
         style: CustomerComponentColors.paginationStyle(context),
         tooltip: 'Trang trước',
         onPressed: page > 1 ? () => onPage(page - 1) : null,
@@ -245,13 +252,16 @@ class CustomerPagination extends StatelessWidget {
       Text(
         'Trang $page / $pages',
         style: TextStyle(
+          // Màu chữ của cụm chuyển trang danh sách.
           color: AppColors.resolve(
             context,
+            // Màu chữ của cụm chuyển trang danh sách.
             CustomerComponentColors.paginationText,
           ),
         ),
       ),
       IconButton(
+        // Màu này thể hiện màu chữ và nền của nút thao tác.
         style: CustomerComponentColors.paginationStyle(context),
         tooltip: 'Trang sau',
         onPressed: page < pages ? () => onPage(page + 1) : null,

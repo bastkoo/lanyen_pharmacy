@@ -60,6 +60,7 @@ class CounterColors {
 
 /// _c: Ánh xạ slot màu màn hình theo Theme hiện tại.
 Color _c(BuildContext context, Color color) =>
+    // Màu này thể hiện thành phần giao diện này.
     AppColors.resolve(context, color);
 
 /// Thành phần EmployeeCounterScreen dùng cho giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán.
@@ -130,8 +131,9 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
     if (controller.active &&
         !controller.busy &&
         controller.order?.paymentMethod == 1 &&
+        controller.order?.paymentStatus == 0 &&
         [0, 1].contains(controller.order?.status)) {
-      controller.readOrder();
+      controller.syncOrderSilently();
     }
   }
 
@@ -417,6 +419,7 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
               ? SafeArea(
                   top: false,
                   child: Material(
+                    // Bề mặt các vùng thông tin và sản phẩm.
                     color: _c(context, CounterColors.panel),
                     child: Padding(
                       padding: const EdgeInsets.all(16),
@@ -468,6 +471,7 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
                   ),
                 )
               : null,
+          // Nền không gian bán hàng tại quầy.
           backgroundColor: _c(context, CounterColors.background),
           appBar: AppBar(
             automaticallyImplyLeading: false,
@@ -499,12 +503,16 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
                     icon: const Icon(Icons.arrow_back),
                   ),
             title: const Text('Bán hàng tại quầy'),
+            // Nền thanh tiêu đề.
             backgroundColor: AppColors.resolveHeader(
               context,
+              // Nền thanh tiêu đề.
               CounterColors.header,
             ),
+            // Chữ và biểu tượng thanh tiêu đề.
             foregroundColor: AppColors.resolveHeader(
               context,
+              // Chữ và biểu tượng thanh tiêu đề.
               CounterColors.headerText,
             ),
             actions: [
@@ -528,6 +536,7 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
               children: [
                 if (state.busy) ...[
                   LinearProgressIndicator(
+                    // Thanh tiến trình tải dữ liệu.
                     color: _c(context, CounterColors.progress),
                   ),
                   const SizedBox(height: 8),
@@ -542,6 +551,7 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
                       child: Text(
                         state.error!,
                         style: TextStyle(
+                          // Thông báo lỗi thao tác.
                           color: _c(context, CounterColors.error),
                         ),
                       ),
@@ -574,7 +584,9 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
                                   color: _c(
                                     context,
                                     state.step == entry.key
+                                        // Nền bước đang chọn và thông báo nhận trực tiếp.
                                         ? CounterColors.stepBackground
+                                        // Bề mặt các vùng thông tin và sản phẩm.
                                         : CounterColors.panel,
                                   ),
                                   borderRadius: BorderRadius.circular(8),
@@ -588,7 +600,9 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
                                     color: _c(
                                       context,
                                       state.step == entry.key
+                                          // Nhãn bước đang chọn.
                                           ? CounterColors.stepText
+                                          // Chú thích, đơn vị và thông tin phụ.
                                           : CounterColors.caption,
                                     ),
                                   ),
@@ -1003,7 +1017,9 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
                   color: _c(
                     context,
                     order.status == 4
+                        // Thông báo lỗi thao tác.
                         ? CounterColors.error
+                        // Giá và tổng tiền cần thu.
                         : CounterColors.amount,
                   ),
                 ),
@@ -1024,6 +1040,7 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
                         style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w600,
+                          // Tiêu đề và thông tin chính.
                           color: _c(context, CounterColors.title),
                         ),
                       ),
@@ -1040,6 +1057,7 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
               avatar: state.customer?.avatar,
             ),
             const SizedBox(height: 20),
+            // Viền phân chia nội dung.
             Divider(height: 1, color: _c(context, CounterColors.border)),
             const SizedBox(height: 16),
             const _Note('Tổng thanh toán'),
@@ -1049,6 +1067,7 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.w600,
+                // Giá và tổng tiền cần thu.
                 color: _c(context, CounterColors.amount),
               ),
             ),
@@ -1078,11 +1097,13 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
                           semanticLabel: 'Ảnh ${item.name}',
                           errorBuilder: (_, _, _) => Icon(
                             Icons.medication_outlined,
+                            // Biểu tượng khi ảnh thuốc thiếu hoặc tải lỗi.
                             color: _c(context, CounterColors.imagePlaceholder),
                           ),
                         )
                       : Icon(
                           Icons.medication_outlined,
+                          // Biểu tượng khi ảnh thuốc thiếu hoặc tải lỗi.
                           color: _c(context, CounterColors.imagePlaceholder),
                         ),
                 ),
@@ -1123,7 +1144,9 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
           preparing: state.busy && state.paymentInfo == null,
           checking: state.busy,
           onConfirmTransfer: confirmCounterTransfer,
-          onReload: blocked ? null : () => controller.preparePayment(),
+          onReload: blocked
+              ? null
+              : () => controller.preparePayment(reload: true),
           onOpenFallback: blocked ? null : launchPaymentUri,
         ),
       ],
@@ -1160,6 +1183,7 @@ class _EmployeeCounterScreenState extends State<EmployeeCounterScreen>
             shape: const RoundedRectangleBorder(
               borderRadius: BorderRadius.all(Radius.circular(24)),
             ),
+            // Thông báo lỗi thao tác.
             foregroundColor: _c(context, CounterColors.error),
           ),
           onPressed: blocked ? null : cancelOrder,
@@ -1186,6 +1210,7 @@ class _CartImage extends StatelessWidget {
       width: 88,
       height: 88,
       padding: const EdgeInsets.all(8),
+      // Nền khung ảnh và thông tin quy cách.
       color: _c(context, CounterColors.productBackground),
       child: Uri.tryParse(product.image)?.scheme == 'https'
           ? Image.network(
@@ -1194,11 +1219,13 @@ class _CartImage extends StatelessWidget {
               semanticLabel: 'Ảnh ${product.name}',
               errorBuilder: (_, _, _) => Icon(
                 Icons.medication_outlined,
+                // Biểu tượng khi ảnh thuốc thiếu hoặc tải lỗi.
                 color: _c(context, CounterColors.imagePlaceholder),
               ),
             )
           : Icon(
               Icons.medication_outlined,
+              // Biểu tượng khi ảnh thuốc thiếu hoặc tải lỗi.
               color: _c(context, CounterColors.imagePlaceholder),
             ),
     ),
@@ -1280,6 +1307,7 @@ class _DrugCardState extends State<_DrugCard> {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
+                    // Giá và tổng tiền cần thu.
                     color: _c(context, CounterColors.amount),
                   ),
                 ),
@@ -1332,6 +1360,7 @@ class _CompactProduct extends StatelessWidget {
                 fontSize: 15,
                 height: 1.4,
                 fontWeight: FontWeight.w600,
+                // Tiêu đề và thông tin chính.
                 color: _c(context, CounterColors.title),
               ),
             ),
@@ -1420,9 +1449,11 @@ class _CompactPanel extends StatelessWidget {
   /// build: Dựng giao diện Giao diện tạo đơn tại quầy, giỏ đã chọn và kết quả thanh toán.
   @override
   Widget build(BuildContext context) => Material(
+    // Bề mặt các vùng thông tin và sản phẩm.
     color: _c(context, CounterColors.panel),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(12),
+      // Viền phân chia nội dung.
       side: BorderSide(color: _c(context, CounterColors.border)),
     ),
     child: Padding(padding: const EdgeInsets.all(12), child: child),
@@ -1459,6 +1490,7 @@ class _CustomerIdentity extends StatelessWidget {
                     name,
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
+                      // Tiêu đề và thông tin chính.
                       color: _c(context, CounterColors.title),
                     ),
                   ),
@@ -1482,6 +1514,7 @@ class _CustomerIdentity extends StatelessWidget {
                 fontSize: 22,
                 height: 1.4,
                 fontWeight: FontWeight.w600,
+                // Tiêu đề và thông tin chính.
                 color: _c(context, CounterColors.title),
               ),
             ),
@@ -1492,6 +1525,7 @@ class _CustomerIdentity extends StatelessWidget {
                 Icon(
                   Icons.phone_outlined,
                   size: 18,
+                  // Chú thích, đơn vị và thông tin phụ.
                   color: _c(context, CounterColors.caption),
                 ),
                 const SizedBox(width: 8),
@@ -1532,6 +1566,7 @@ class _PaymentSummary extends StatelessWidget {
           value: formatVnd(quote.original - quote.total),
         ),
         const SizedBox(height: 16),
+        // Viền phân chia nội dung.
         Divider(height: 1, color: _c(context, CounterColors.border)),
         const SizedBox(height: 16),
         _PaymentCoinLine(label: 'Xu sử dụng', value: quote.used),
@@ -1542,6 +1577,7 @@ class _PaymentSummary extends StatelessWidget {
           key: const ValueKey('counter-payment-total'),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
+            // Nền tổng tiền cần thu sau khi áp dụng ưu đãi và xu.
             color: _c(context, CounterColors.paymentTotalBackground),
             borderRadius: BorderRadius.circular(12),
           ),
@@ -1553,6 +1589,7 @@ class _PaymentSummary extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
+                  // Nhãn tổng tiền cần thanh toán.
                   color: _c(context, CounterColors.paymentTotalLabel),
                 ),
               ),
@@ -1563,6 +1600,7 @@ class _PaymentSummary extends StatelessWidget {
                   fontSize: 28,
                   height: 1.3,
                   fontWeight: FontWeight.w600,
+                  // Số tiền cuối cùng cần thu.
                   color: _c(context, CounterColors.paymentTotalValue),
                 ),
               ),
@@ -1595,6 +1633,7 @@ class _PaymentAmountLine extends StatelessWidget {
         value,
         style: TextStyle(
           fontWeight: FontWeight.w600,
+          // Tiêu đề và thông tin chính.
           color: _c(context, CounterColors.title),
         ),
       ),
@@ -1640,6 +1679,7 @@ class _CoinBalance extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
+      // Nền nhạt của khối xu tích lũy.
       color: _c(context, CounterColors.coinBackground),
       borderRadius: BorderRadius.circular(12),
     ),
@@ -1660,6 +1700,7 @@ class _CoinBalance extends StatelessWidget {
                 'Xu tích lũy',
                 style: TextStyle(
                   fontSize: 14,
+                  // Biểu tượng và con số xu có độ tương phản rõ trên nền nhạt.
                   color: _c(context, CounterColors.coinForeground),
                 ),
               ),
@@ -1670,6 +1711,7 @@ class _CoinBalance extends StatelessWidget {
                   fontSize: 24,
                   height: 1.3,
                   fontWeight: FontWeight.w600,
+                  // Biểu tượng và con số xu có độ tương phản rõ trên nền nhạt.
                   color: _c(context, CounterColors.coinForeground),
                 ),
               ),
@@ -1703,7 +1745,9 @@ class _PaymentChoice extends StatelessWidget {
       ),
       padding: const EdgeInsets.all(16),
       backgroundColor: selected
+          // Nền bước đang chọn và thông báo nhận trực tiếp.
           ? _c(context, CounterColors.stepBackground)
+          // Bề mặt các vùng thông tin và sản phẩm.
           : _c(context, CounterColors.panel),
     ),
     onPressed: onTap,
@@ -1740,9 +1784,11 @@ class _Panel extends StatelessWidget {
   /// build: Dựng giao diện Khung nhóm nội dung theo thiết kế của màn hình.
   @override
   Widget build(BuildContext context) => Material(
+    // Bề mặt các vùng thông tin và sản phẩm.
     color: _c(context, CounterColors.panel),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16),
+      // Viền phân chia nội dung.
       side: BorderSide(color: _c(context, CounterColors.border)),
     ),
     clipBehavior: Clip.antiAlias,
@@ -1767,6 +1813,7 @@ class _Title extends StatelessWidget {
         fontSize: 20,
         height: 1.4,
         fontWeight: FontWeight.w600,
+        // Tiêu đề và thông tin chính.
         color: _c(context, CounterColors.title),
       ),
     ),
@@ -1787,6 +1834,7 @@ class _Note extends StatelessWidget {
     style: TextStyle(
       fontSize: 14,
       height: 1.5,
+      // Chú thích, đơn vị và thông tin phụ.
       color: _c(context, CounterColors.caption),
     ),
   );
@@ -1804,6 +1852,7 @@ class _Info extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
+      // Nền bước đang chọn và thông báo nhận trực tiếp.
       color: _c(context, CounterColors.stepBackground),
       borderRadius: BorderRadius.circular(12),
     ),
@@ -1814,6 +1863,7 @@ class _Info extends StatelessWidget {
           title,
           style: TextStyle(
             fontWeight: FontWeight.w600,
+            // Nhãn bước đang chọn.
             color: _c(context, CounterColors.stepText),
           ),
         ),

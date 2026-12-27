@@ -35,11 +35,13 @@ class CartTests(unittest.TestCase):
                        TrangThai=False, Email=None, AnhDaiDien=None)
         self.mock('app.services.auth_service.users.find_by_id', return_value=self.user)
         self.unit = NS(MaDonGia=8, MaThuoc=7, GiaBan=12000, DonViTinh='Vỉ', SoLuongQuyDoi=10)
+        self.product = NS(NgungSuDung=False)
+        self.find_product = self.mock('app.services.cart_service.products.find_by_id', return_value=self.product)
         self.stock = self.mock('app.services.cart_service.usable_stock', return_value={7: 100})
         self.price_units = self.mock('app.services.cart_service.units.public_units', return_value=[self.unit])
         self.active_promotions = self.mock('app.services.cart_service.promotion_items.active_for_products', return_value=[])
         self.find_unit = self.mock('app.services.cart_service.units.find_by_id',
-                                  side_effect=lambda p, u: self.unit if (p, u) == (7, 8) else None)
+                                  side_effect=lambda p, u, **kwargs: self.unit if (p, u) == (7, 8) else None)
         self.lock = self.mock('app.services.cart_service.carts.lock_user', return_value=self.user)
         self.items = self.mock('app.services.cart_service.carts.list_items', return_value=[])
         self.create = self.mock('app.services.cart_service.carts.create',
@@ -79,6 +81,69 @@ class CartTests(unittest.TestCase):
         self.assertTrue(self.active_promotions.call_args.kwargs['for_update'])
         self.assertEqual(quota.SoLuong, 20)
         self.commit.assert_not_called()
+
+    def test_discontinued_product_cannot_be_added_by_guest_or_customer(self):
+        self.product.NgungSuDung = True
+        for logged_in in (False, True):
+            if logged_in:
+                self.login_session()
+            response = self.add()
+            self.assertEqual((response.status_code, response.json['code']), (409, 'PRODUCT_DISCONTINUED'))
+        self.create.assert_not_called()
+        self.commit.assert_not_called()
+
+    def test_discontinued_cart_line_remains_unavailable_even_with_promotion(self):
+        from decimal import Decimal
+        product = self.details.return_value[(7, 8)][0]
+        product.NgungSuDung = True
+        product.PhanLoai = False
+        offer = NS(MaChuongTrinh=6, MaThuoc=7, LoaiGiamGia=True, GiaTriGiam=Decimal('10'), SoLuong=20)
+        self.active_promotions.return_value = [(offer, NS(MaChuongTrinh=6, TenChuongTrinh='Ưu đãi'))]
+        with self.app.test_request_context():
+            for mobile in (False, True):
+                result = cart_service.get_cart(entries=[(7, 8, 1)], guest=True, mobile=mobile)
+                item = result['items'][0]
+                self.assertTrue(item['NgungSuDung'])
+                self.assertFalse(item['ConHang'])
+                self.assertIsNone(item['GiaBan'])
+                self.assertIsNone(item['ThanhTien'])
+                self.assertFalse(any(unit['ConHang'] for unit in item['DonViGia']))
+                self.assertNotIn('KhuyenMai', item)
+        self.remove.assert_not_called()
+        self.commit.assert_not_called()
+
+    def test_require_unit_locks_product_before_unit_at_checkout(self):
+        with self.app.app_context():
+            cart_service.require_unit(7, 8, for_update=True)
+        self.find_product.assert_called_once_with(7, for_update=True)
+        self.find_unit.assert_called_once_with(7, 8, for_update=True)
+
+    def test_discontinued_cart_cannot_update_but_can_be_removed(self):
+        self.login_session()
+        self.product.NgungSuDung = True
+        line = NS(MaThuoc=7, MaDonGia=8, SoLuong=1)
+        self.items.return_value = [line]
+        with self.app.test_request_context():
+            with self.assertRaises(cart_service.AuthError) as error:
+                cart_service.update_item(8, 8, 2, owner_id=12)
+            self.assertEqual(error.exception.code, 'PRODUCT_DISCONTINUED')
+            self.assertEqual(line.SoLuong, 1)
+            self.commit.assert_not_called()
+            cart_service.remove_item(8, owner_id=12)
+        self.remove.assert_called_once_with(line)
+        self.commit.assert_called_once()
+
+    def test_reactivated_cart_uses_current_stock_and_price(self):
+        product = self.details.return_value[(7, 8)][0]
+        with self.app.test_request_context():
+            product.NgungSuDung = True
+            self.assertFalse(cart_service.get_cart(entries=[(7, 8, 1)], guest=True)['items'][0]['ConHang'])
+            product.NgungSuDung = False
+            item = cart_service.get_cart(entries=[(7, 8, 1)], guest=True)['items'][0]
+            self.assertTrue(item['ConHang'])
+            self.assertEqual(item['GiaBan'], self.unit.GiaBan)
+            self.stock.return_value = {7: 0}
+            self.assertFalse(cart_service.get_cart(entries=[(7, 8, 1)], guest=True)['items'][0]['ConHang'])
 
     def test_consultation_product_blocks_direct_cart_add_guest_and_customer(self):
         self.details.return_value[(7, 8)][0].PhanLoai = True

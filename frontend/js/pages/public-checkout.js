@@ -365,7 +365,8 @@ $('checkout-complete').addEventListener('click', /** Callback: Xử lý sự ki�
         else location.assign(`order-detail.html?order=${encodeURIComponent(activeOrderId)}`);
     } catch (error) {
         if (disposed || account !== currentKey) return;
-        const messages = { PAYMENT_NOT_CONFIGURED: 'Thanh toán QR chưa được cấu hình. Vui lòng chọn thanh toán khi nhận hàng.',
+        const messages = { PRODUCT_DISCONTINUED: 'Có thuốc đã ngưng sử dụng. Hãy quay lại giỏ hàng hoặc danh sách mua lại để chọn sản phẩm còn khả dụng.',
+            PAYMENT_NOT_CONFIGURED: 'Thanh toán QR chưa được cấu hình. Vui lòng chọn thanh toán khi nhận hàng.',
             GATEWAY_NOT_CONFIGURED: paymentMessage(error), GATEWAY_CONFIG_INVALID: paymentMessage(error),
             GATEWAY_PRODUCTION_DISABLED: paymentMessage(error),
             GATEWAY_ENVIRONMENT_COLLISION: paymentMessage(error),
@@ -381,7 +382,7 @@ $('checkout-complete').addEventListener('click', /** Callback: Xử lý sự ki�
             CONSULTATION_REQUIRED: 'Sản phẩm cần dược sĩ tư vấn. Hãy mở Nhắn tin để được hỗ trợ.',
             CONNECTION_FAILED: 'Mất kết nối khi tạo đơn; đơn có thể đã được lưu. Không tự động gửi lại. Hãy kiểm tra trước khi đặt lại.' };
         $('checkout-complete-note').textContent = messages[error.code] || authMessage(error);
-        if (['CONNECTION_FAILED', 'CART_CHANGED', 'QUOTE_CHANGED', 'OUT_OF_STOCK', 'POINTS_UNAVAILABLE'].includes(error.code)) ready = false;
+        if (['CONNECTION_FAILED', 'CART_CHANGED', 'QUOTE_CHANGED', 'OUT_OF_STOCK', 'PRODUCT_DISCONTINUED', 'POINTS_UNAVAILABLE'].includes(error.code)) ready = false;
     } finally { submitting = false; updateComplete(); }
 });
 for (const input of document.querySelectorAll('input[name="receipt"]')) input.addEventListener('change', showReceipt);

@@ -73,7 +73,7 @@ def list_public_products(filters, *, extended_search=False):
     """Lấy danh sách thuốc công khai cùng dữ liệu hiển thị."""
     if 'category_id' in filters:
         require_category(filters['category_id'])
-    options = dict(filters, sort_by='TenThuoc')
+    options = dict(filters, sort_by='TenThuoc', active_only=True)
     if extended_search:
         options['extended_search'] = True
     items, total = products.list_products(**options)
@@ -85,13 +85,14 @@ def list_public_products(filters, *, extended_search=False):
 def serialize_public_products(items, unit_records=None, stock_totals=None):
     """Đóng gói thuốc công khai cùng đơn vị bán và thông tin liên quan."""
     serialized = PublicProductSchema(many=True).dump(items)
+    discontinued = {item.MaThuoc for item in items if getattr(item, 'NgungSuDung', False)}
     grouped = {item['MaThuoc']: [] for item in serialized}
     from app.services.inventory_service import usable_stock
     stock = usable_stock(list(grouped)) if stock_totals is None else stock_totals
     for unit in units.public_units(list(grouped)) if unit_records is None else unit_records:
         grouped[unit.MaThuoc].append({'MaDonGia': unit.MaDonGia,
                                      'DonViTinh': unit.DonViTinh, 'GiaBan': unit.GiaBan,
-                                     'ConHang': unit.SoLuongQuyDoi > 0 and
+                                     'ConHang': unit.MaThuoc not in discontinued and unit.SoLuongQuyDoi > 0 and
                                      stock.get(unit.MaThuoc, 0) >= unit.SoLuongQuyDoi})
     for item in serialized:
         item['DonViGia'] = grouped[item['MaThuoc']]
@@ -157,6 +158,26 @@ def update_product(product_id, data):
     if data['HinhAnh'] != product.HinhAnh:
         validate_product_image_url(data['HinhAnh'])
     result = ProductSchema().dump(products.update(product, data))
+    products.commit()
+    return result
+
+
+@database_operation
+def discontinue_product(product_id):
+    """Ngưng sử dụng thuốc; gọi lại vẫn giữ trạng thái ngưng, không xóa dữ liệu."""
+    product = require_product(product_id, for_update=True)
+    products.update(product, {'NgungSuDung': True})
+    result = ProductSchema().dump(product)
+    products.commit()
+    return result
+
+
+@database_operation
+def reactivate_product(product_id):
+    """Kích hoạt lại hồ sơ thuốc, giữ nguyên giá, tồn kho và lịch sử."""
+    product = require_product(product_id, for_update=True)
+    products.update(product, {'NgungSuDung': False})
+    result = ProductSchema().dump(product)
     products.commit()
     return result
 

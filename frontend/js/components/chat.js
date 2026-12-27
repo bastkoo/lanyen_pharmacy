@@ -47,7 +47,7 @@ function image(url, alt, className) {
 }
 
 /** renderChatMessage: Dựng nội dung tin nhắn theo loại chữ, ảnh hoặc thẻ thuốc. */
-export function renderChatMessage(value, { customer = false, getOwner, onError = /** onError: Chuyển lỗi về thành phần gọi để xử lý trạng thái liên quan. */ () => {} } = {}) {
+export function renderChatMessage(value, { customer = false, getOwner, onError = /** onError: Chuyển lỗi về thành phần gọi để xử lý trạng thái liên quan. */ () => {}, onReplyProduct } = {}) {
     const line = node('article', undefined, 'chat-message'); line.dataset.messageId = value.id;
     const own = customer ? value.role === 0 : value.role === 1;
     line.classList.toggle('is-own', own);
@@ -65,6 +65,12 @@ export function renderChatMessage(value, { customer = false, getOwner, onError =
             if (item.ThanhTien !== undefined) description.append(node('strong', `Thành tiền: ${money(item.ThanhTien)}`));
             if (item.SoLuongKhuyenMai > 0 && item.SoLuongKhuyenMai < quantity) description.append(node('p', `Khuyến mãi áp dụng ${item.SoLuongKhuyenMai}/${quantity} ${item.DonViTinh}.`));
             card.append(image(item.HinhAnh, '', 'chat-product-image'), description); content.append(card);
+        }
+        if (!customer && value.role === 0 && value.kind === 'product' && typeof onReplyProduct === 'function') {
+            const actions = node('div', undefined, 'chat-card-actions chat-product-reply-actions');
+            const reply = node('button', 'Gửi sản phẩm', 'button button-outline'); reply.type = 'button';
+            reply.addEventListener('click', /** Callback: Mở bộ chọn sản phẩm theo sản phẩm khách đã gửi. */ () => onReplyProduct(value.items[0]?.TenThuoc || ''));
+            actions.append(reply); content.append(actions);
         }
         if (customer && value.kind === 'offer' && value.role === 1) {
             const actions = node('div', undefined, 'chat-card-actions chat-purchase-actions'), state = node('p'); state.setAttribute('role', 'status');

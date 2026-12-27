@@ -110,13 +110,16 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
       context: context,
       builder: (context) => AlertDialog(
         key: const ValueKey('orders-cancel-dialog'),
+        // Bề mặt từng đơn và bảng mua lại.
         backgroundColor: AppColors.resolve(
           context,
+          // Bề mặt từng đơn và bảng mua lại.
           CustomerOrdersColors.surface,
         ),
         title: Text(
           'Hủy đơn hàng?',
           style: TextStyle(
+            // Tiêu đề, tên thuốc và nội dung chính.
             color: AppColors.resolve(context, CustomerOrdersColors.text),
           ),
         ),
@@ -124,6 +127,7 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
           'Bạn có muốn hủy đơn #${order.id} không?'
           '${order.paymentStatus == 1 ? '\n\nLưu ý: Vui lòng liên hệ nhà thuốc để được hỗ trợ hoàn tiền.' : ''}',
           style: TextStyle(
+            // Ngày đặt, số lượng, hình thức nhận và mô tả phụ.
             color: AppColors.resolve(context, CustomerOrdersColors.secondary),
           ),
         ),
@@ -149,6 +153,7 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      // Bề mặt từng đơn và bảng mua lại.
       backgroundColor: AppColors.resolve(context, CustomerOrdersColors.surface),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -177,17 +182,23 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
     listenable: controller,
     builder: (context, _) => Scaffold(
       key: const ValueKey('customer-orders'),
+      // Nền giữa các đơn hàng.
       backgroundColor: AppColors.resolve(
         context,
+        // Nền giữa các đơn hàng.
         CustomerOrdersColors.background,
       ),
       appBar: AppBar(
+        // Thanh tiêu đề trang Đơn của tôi.
         backgroundColor: AppColors.resolveHeader(
           context,
+          // Thanh tiêu đề trang Đơn của tôi.
           CustomerOrdersColors.header,
         ),
+        // Chữ và nút quay lại của thanh tiêu đề.
         foregroundColor: AppColors.resolveHeader(
           context,
+          // Chữ và nút quay lại của thanh tiêu đề.
           CustomerOrdersColors.headerText,
         ),
         title: const Text('Đơn của tôi'),
@@ -195,6 +206,7 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
       body: Column(
         children: [
           Material(
+            // Bề mặt từng đơn và bảng mua lại.
             color: AppColors.resolve(context, CustomerOrdersColors.surface),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -223,12 +235,16 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
                               bottom: BorderSide(
                                 width: 3,
                                 color: controller.status == filter.$1
+                                    // Tiền hàng, liên kết và lựa chọn đang chọn.
                                     ? AppColors.resolve(
                                         context,
+                                        // Tiền hàng, liên kết và lựa chọn đang chọn.
                                         CustomerOrdersColors.primary,
                                       )
+                                    // Bề mặt từng đơn và bảng mua lại.
                                     : AppColors.resolve(
                                         context,
+                                        // Bề mặt từng đơn và bảng mua lại.
                                         CustomerOrdersColors.surface,
                                       ),
                               ),
@@ -241,12 +257,16 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
                                 filter.$2,
                                 style: TextStyle(
                                   color: controller.status == filter.$1
+                                      // Tiền hàng, liên kết và lựa chọn đang chọn.
                                       ? AppColors.resolve(
                                           context,
+                                          // Tiền hàng, liên kết và lựa chọn đang chọn.
                                           CustomerOrdersColors.primary,
                                         )
+                                      // Ngày đặt, số lượng, hình thức nhận và mô tả phụ.
                                       : AppColors.resolve(
                                           context,
+                                          // Ngày đặt, số lượng, hình thức nhận và mô tả phụ.
                                           CustomerOrdersColors.secondary,
                                         ),
                                   fontWeight: FontWeight.w600,
@@ -266,8 +286,10 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
                                   padding: const EdgeInsets.all(5),
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
+                                    // Huy hiệu đếm đơn đang xử lý và nội dung lỗi.
                                     color: AppColors.resolve(
                                       context,
+                                      // Huy hiệu đếm đơn đang xử lý và nội dung lỗi.
                                       CustomerOrdersColors.error,
                                     ),
                                   ),
@@ -275,8 +297,10 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
                                     '${controller.processing}',
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
+                                      // Chữ trên huy hiệu đỏ và nút chính.
                                       color: AppColors.resolve(
                                         context,
+                                        // Chữ trên huy hiệu đỏ và nút chính.
                                         CustomerOrdersColors.onAccent,
                                       ),
                                       fontSize: 12,
@@ -296,6 +320,7 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
           Expanded(
             child: RefreshIndicator(
               onRefresh: () => controller.load(reset: true),
+              // Tiền hàng, liên kết và lựa chọn đang chọn.
               color: AppColors.resolve(context, CustomerOrdersColors.primary),
               child: ListView(
                 key: const ValueKey('orders-list'),
@@ -310,8 +335,10 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
                           Text(
                             controller.error!,
                             style: TextStyle(
+                              // Huy hiệu đếm đơn đang xử lý và nội dung lỗi.
                               color: AppColors.resolve(
                                 context,
+                                // Huy hiệu đếm đơn đang xử lý và nội dung lỗi.
                                 CustomerOrdersColors.error,
                               ),
                             ),
@@ -345,8 +372,10 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
                       padding: EdgeInsets.all(24),
                       child: Center(
                         child: CircularProgressIndicator(
+                          // Tiền hàng, liên kết và lựa chọn đang chọn.
                           color: AppColors.resolve(
                             context,
+                            // Tiền hàng, liên kết và lựa chọn đang chọn.
                             CustomerOrdersColors.primary,
                           ),
                         ),
@@ -361,8 +390,10 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
                         'Chưa có đơn hàng trong mục này.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
+                          // Ngày đặt, số lượng, hình thức nhận và mô tả phụ.
                           color: AppColors.resolve(
                             context,
+                            // Ngày đặt, số lượng, hình thức nhận và mô tả phụ.
                             CustomerOrdersColors.secondary,
                           ),
                         ),
@@ -414,13 +445,17 @@ class _OrderCard extends StatelessWidget {
         ? '#${order.id}'
         : '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
     final statusColor = order.status <= 1
+        // Trạng thái đang xử lý và lời nhắc tư vấn.
         ? AppColors.resolve(context, CustomerOrdersColors.warning)
         : order.status == 4
+        // Huy hiệu đếm đơn đang xử lý và nội dung lỗi.
         ? AppColors.resolve(context, CustomerOrdersColors.error)
+        // Tiền hàng, liên kết và lựa chọn đang chọn.
         : AppColors.resolve(context, CustomerOrdersColors.primary);
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(20),
+      // Bề mặt từng đơn và bảng mua lại.
       color: AppColors.resolve(context, CustomerOrdersColors.surface),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -433,6 +468,7 @@ class _OrderCard extends StatelessWidget {
               Text(
                 'Đơn hàng $dateLabel',
                 style: TextStyle(
+                  // Tiêu đề, tên thuốc và nội dung chính.
                   color: AppColors.resolve(context, CustomerOrdersColors.text),
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
@@ -463,6 +499,7 @@ class _OrderCard extends StatelessWidget {
                 ? 'Nhận tại nhà thuốc · '
                 : ''}#${order.id}',
             style: TextStyle(
+              // Ngày đặt, số lượng, hình thức nhận và mô tả phụ.
               color: AppColors.resolve(context, CustomerOrdersColors.secondary),
               fontSize: 12,
             ),
@@ -483,8 +520,10 @@ class _OrderCard extends StatelessWidget {
                         Text(
                           item.title,
                           style: TextStyle(
+                            // Tiêu đề, tên thuốc và nội dung chính.
                             color: AppColors.resolve(
                               context,
+                              // Tiêu đề, tên thuốc và nội dung chính.
                               CustomerOrdersColors.text,
                             ),
                             fontWeight: FontWeight.w600,
@@ -496,8 +535,10 @@ class _OrderCard extends StatelessWidget {
                         Text(
                           '${item.quantity} ${item.unit}',
                           style: TextStyle(
+                            // Ngày đặt, số lượng, hình thức nhận và mô tả phụ.
                             color: AppColors.resolve(
                               context,
+                              // Ngày đặt, số lượng, hình thức nhận và mô tả phụ.
                               CustomerOrdersColors.secondary,
                             ),
                             fontSize: 12,
@@ -523,8 +564,10 @@ class _OrderCard extends StatelessWidget {
                 TextSpan(
                   text: 'Thành tiền: ',
                   style: TextStyle(
+                    // Ngày đặt, số lượng, hình thức nhận và mô tả phụ.
                     color: AppColors.resolve(
                       context,
+                      // Ngày đặt, số lượng, hình thức nhận và mô tả phụ.
                       CustomerOrdersColors.secondary,
                     ),
                     fontSize: 13,
@@ -533,8 +576,10 @@ class _OrderCard extends StatelessWidget {
                     TextSpan(
                       text: formatVnd(order.total),
                       style: TextStyle(
+                        // Tiền hàng, liên kết và lựa chọn đang chọn.
                         color: AppColors.resolve(
                           context,
+                          // Tiền hàng, liên kết và lựa chọn đang chọn.
                           CustomerOrdersColors.primary,
                         ),
                         fontSize: 16,
@@ -548,6 +593,7 @@ class _OrderCard extends StatelessWidget {
           ),
           if (order.pendingPayment || order.canCancel || order.canReorder) ...[
             Divider(
+              // Đường phân cách nội dung.
               color: AppColors.resolve(context, CustomerOrdersColors.border),
               height: 24,
             ),
@@ -743,6 +789,7 @@ class _OrderImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final fallback = Icon(
       Icons.medication_outlined,
+      // Ngày đặt, số lượng, hình thức nhận và mô tả phụ.
       color: AppColors.resolve(context, CustomerOrdersColors.secondary),
     );
     final uri = Uri.tryParse(item.image);
@@ -752,9 +799,11 @@ class _OrderImage extends StatelessWidget {
       height: 64,
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
+        // Ảnh sản phẩm chưa tải được.
         color: AppColors.resolve(context, CustomerOrdersColors.imageBackground),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
+          // Đường phân cách nội dung.
           color: AppColors.resolve(context, CustomerOrdersColors.border),
         ),
       ),
@@ -846,8 +895,10 @@ class _ReorderSheetState extends State<_ReorderSheet> {
                       child: Text(
                         'Mua lại đơn #${widget.order.id}',
                         style: TextStyle(
+                          // Tiêu đề, tên thuốc và nội dung chính.
                           color: AppColors.resolve(
                             context,
+                            // Tiêu đề, tên thuốc và nội dung chính.
                             CustomerOrdersColors.text,
                           ),
                           fontSize: 18,
@@ -862,8 +913,10 @@ class _ReorderSheetState extends State<_ReorderSheet> {
                           : () => Navigator.pop(context),
                       icon: Icon(
                         Icons.close,
+                        // Ngày đặt, số lượng, hình thức nhận và mô tả phụ.
                         color: AppColors.resolve(
                           context,
+                          // Ngày đặt, số lượng, hình thức nhận và mô tả phụ.
                           CustomerOrdersColors.secondary,
                         ),
                       ),
@@ -873,14 +926,17 @@ class _ReorderSheetState extends State<_ReorderSheet> {
               ),
               Divider(
                 height: 1,
+                // Đường phân cách nội dung.
                 color: AppColors.resolve(context, CustomerOrdersColors.border),
               ),
               Expanded(
                 child: controller.loading
                     ? Center(
                         child: CircularProgressIndicator(
+                          // Tiền hàng, liên kết và lựa chọn đang chọn.
                           color: AppColors.resolve(
                             context,
+                            // Tiền hàng, liên kết và lựa chọn đang chọn.
                             CustomerOrdersColors.primary,
                           ),
                         ),
@@ -894,8 +950,10 @@ class _ReorderSheetState extends State<_ReorderSheet> {
                               child: Text(
                                 'Chưa có sản phẩm có thể mua lại.',
                                 style: TextStyle(
+                                  // Ngày đặt, số lượng, hình thức nhận và mô tả phụ.
                                   color: AppColors.resolve(
                                     context,
+                                    // Ngày đặt, số lượng, hình thức nhận và mô tả phụ.
                                     CustomerOrdersColors.secondary,
                                   ),
                                 ),
@@ -906,12 +964,16 @@ class _ReorderSheetState extends State<_ReorderSheet> {
                               checked: controller.selected.contains(item.id),
                               child: Material(
                                 color: controller.selected.contains(item.id)
+                                    // Nền lựa chọn sản phẩm mua lại đang chọn.
                                     ? AppColors.resolve(
                                         context,
+                                        // Nền lựa chọn sản phẩm mua lại đang chọn.
                                         CustomerOrdersColors.selected,
                                       )
+                                    // Bề mặt từng đơn và bảng mua lại.
                                     : AppColors.resolve(
                                         context,
+                                        // Bề mặt từng đơn và bảng mua lại.
                                         CustomerOrdersColors.surface,
                                       ),
                                 child: InkWell(
@@ -942,6 +1004,7 @@ class _ReorderSheetState extends State<_ReorderSheet> {
                                                 controller.selected.contains(
                                                   item.id,
                                                 )
+                                                // Màu này thể hiện thành phần giao diện này.
                                                 ? AppColors.resolve(
                                                     context,
                                                     CustomerOrdersColors
@@ -962,8 +1025,10 @@ class _ReorderSheetState extends State<_ReorderSheet> {
                                               Text(
                                                 item.title,
                                                 style: TextStyle(
+                                                  // Tiêu đề, tên thuốc và nội dung chính.
                                                   color: AppColors.resolve(
                                                     context,
+                                                    // Tiêu đề, tên thuốc và nội dung chính.
                                                     CustomerOrdersColors.text,
                                                   ),
                                                   fontSize: 14,
@@ -1008,8 +1073,10 @@ class _ReorderSheetState extends State<_ReorderSheet> {
                               child: Text(
                                 controller.error!,
                                 style: TextStyle(
+                                  // Huy hiệu đếm đơn đang xử lý và nội dung lỗi.
                                   color: AppColors.resolve(
                                     context,
+                                    // Huy hiệu đếm đơn đang xử lý và nội dung lỗi.
                                     CustomerOrdersColors.error,
                                   ),
                                 ),
@@ -1039,8 +1106,10 @@ class _ReorderSheetState extends State<_ReorderSheet> {
                           child: Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
+                              // Nền lời nhắc tư vấn.
                               color: AppColors.resolve(
                                 context,
+                                // Nền lời nhắc tư vấn.
                                 CustomerOrdersColors.warningBackground,
                               ),
                               borderRadius: BorderRadius.circular(12),
@@ -1048,8 +1117,10 @@ class _ReorderSheetState extends State<_ReorderSheet> {
                             child: Text(
                               'Đơn hàng cần dược sĩ tư vấn vì có sản phẩm hết hàng hoặc chỉ bán khi có chỉ định.',
                               style: TextStyle(
+                                // Trạng thái đang xử lý và lời nhắc tư vấn.
                                 color: AppColors.resolve(
                                   context,
+                                  // Trạng thái đang xử lý và lời nhắc tư vấn.
                                   CustomerOrdersColors.warning,
                                 ),
                                 fontSize: 13,

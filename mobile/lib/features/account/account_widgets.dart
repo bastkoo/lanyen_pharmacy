@@ -46,6 +46,7 @@ class AccountAvatar extends StatelessWidget {
     final fallback = Icon(
       Icons.person_rounded,
       size: size * .6,
+      // Biểu tượng người dùng mặc định.
       color: AppColors.resolve(context, AccountWidgetColors.avatarIcon),
     );
     final uri = Uri.tryParse(url ?? '');
@@ -59,15 +60,20 @@ class AccountAvatar extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
+            // Nền avatar mặc định.
             color: AppColors.resolve(
               context,
+              // Nền avatar mặc định.
               AccountWidgetColors.avatarBackground,
             ),
             border: Border.all(
               color: onHeader
+                  // Viền ảnh trên nền Appbar.
                   ? AppColors.resolve(context, AccountWidgetColors.headerBorder)
+                  // Viền ảnh trên nền sáng.
                   : AppColors.resolve(
                       context,
+                      // Viền ảnh trên nền sáng.
                       AccountWidgetColors.avatarBorder,
                     ),
               width: 2,
@@ -106,8 +112,10 @@ class AccountCoin extends StatelessWidget {
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
+        // Nền vàng và viền đồng xu theo giỏ hàng.
         color: AppColors.resolve(context, AccountWidgetColors.coinBackground),
         border: Border.all(
+          // Viền và ký hiệu xu.
           color: AppColors.resolve(context, AccountWidgetColors.coinEdge),
           width: 1.2,
         ),
@@ -117,6 +125,7 @@ class AccountCoin extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           border: Border.all(
+            // Viền và ký hiệu xu.
             color: AppColors.resolve(context, AccountWidgetColors.coinEdge),
             width: .7,
           ),
@@ -125,6 +134,7 @@ class AccountCoin extends StatelessWidget {
           '₫',
           textScaler: TextScaler.noScaling,
           style: TextStyle(
+            // Viền và ký hiệu xu.
             color: AppColors.resolve(context, AccountWidgetColors.coinEdge),
             fontSize: 13,
             fontWeight: FontWeight.w600,

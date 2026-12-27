@@ -138,8 +138,10 @@ class CustomerNavigationState extends State<CustomerNavigation> {
         Padding(
           padding: const EdgeInsets.only(top: 14),
           child: Material(
+            // Màu nền của thanh điều hướng cố định dưới cùng.
             color: AppColors.resolve(
               context,
+              // Màu nền của thanh điều hướng cố định dưới cùng.
               CustomerNavigationColors.navigationBackground,
             ),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
@@ -171,12 +173,16 @@ class CustomerNavigationState extends State<CustomerNavigation> {
           child: Badge(
             key: const ValueKey('customer-chat-unread-badge'),
             isLabelVisible: (widget.messageCount ?? 0) > 0,
+            // Nền huy hiệu tin tư vấn chưa đọc.
             backgroundColor: AppColors.resolve(
               context,
+              // Nền huy hiệu tin tư vấn chưa đọc.
               CustomerNavigationColors.consultBadgeBackground,
             ),
+            // Chữ số tin tư vấn chưa đọc.
             textColor: AppColors.resolve(
               context,
+              // Chữ số tin tư vấn chưa đọc.
               CustomerNavigationColors.consultBadgeText,
             ),
             label: Text(
@@ -185,24 +191,32 @@ class CustomerNavigationState extends State<CustomerNavigation> {
                   : '${widget.messageCount ?? 0}',
             ),
             child: Material(
+              // Màu nền của nút tư vấn tròn nhô lên giữa thanh dưới.
               color: AppColors.resolve(
                 context,
+                // Màu nền của nút tư vấn tròn nhô lên giữa thanh dưới.
                 CustomerNavigationColors.navigationConsultBackground,
               ),
               shape: CircleBorder(
                 side: BorderSide(
+                  // Màu đường viền của nút tư vấn tròn nhô lên giữa thanh dưới.
                   color: AppColors.resolve(
                     context,
+                    // Màu đường viền của nút tư vấn tròn nhô lên giữa thanh dưới.
                     CustomerNavigationColors.navigationConsultBorder,
                   ),
                   width: 5,
                 ),
               ),
               child: InkWell(
+                // Màu này thể hiện lớp phủ khi người dùng nhấn mục.
                 splashColor: CustomerNavigationColors.navigationConsultPressed,
+                // Màu này thể hiện viền nhấn khi mục được chọn bằng bàn phím.
                 focusColor: CustomerNavigationColors.navigationConsultFocus,
+                // Màu này thể hiện lớp phủ khi con trỏ trỏ lên mục.
                 hoverColor: CustomerNavigationColors.navigationConsultHover,
                 highlightColor:
+                    // Màu này thể hiện màu làm nổi mục đang tương tác.
                     CustomerNavigationColors.navigationConsultHighlight,
                 key: const ValueKey('customer-tab-2'),
                 customBorder: const CircleBorder(),
@@ -217,8 +231,10 @@ class CustomerNavigationState extends State<CustomerNavigation> {
                       child: Icon(
                         consultIcons[consultIcon],
                         key: ValueKey(consultIcon),
+                        // Màu biểu tượng của nút tư vấn tròn nhô lên giữa thanh dưới.
                         color: AppColors.resolve(
                           context,
+                          // Màu biểu tượng của nút tư vấn tròn nhô lên giữa thanh dưới.
                           CustomerNavigationColors.navigationConsultIcon,
                         ),
                         size: 26,
@@ -268,21 +284,29 @@ class _NavigationItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = selected == index || index == 2
+        // Màu biểu tượng của mục đang được chọn trên thanh dưới.
         ? AppColors.resolve(
             context,
+            // Màu biểu tượng của mục đang được chọn trên thanh dưới.
             CustomerNavigationColors.navigationSelectedIcon,
           )
+        // Màu biểu tượng của mục chưa được chọn trên thanh dưới.
         : AppColors.resolve(
             context,
+            // Màu biểu tượng của mục chưa được chọn trên thanh dưới.
             CustomerNavigationColors.navigationUnselectedIcon,
           );
     final labelColor = selected == index || index == 2
+        // Màu nhãn của mục đang được chọn trên thanh dưới.
         ? AppColors.resolve(
             context,
+            // Màu nhãn của mục đang được chọn trên thanh dưới.
             CustomerNavigationColors.navigationSelectedLabel,
           )
+        // Màu nhãn của mục chưa được chọn trên thanh dưới.
         : AppColors.resolve(
             context,
+            // Màu nhãn của mục chưa được chọn trên thanh dưới.
             CustomerNavigationColors.navigationUnselectedLabel,
           );
     final content = Padding(
@@ -296,12 +320,16 @@ class _NavigationItem extends StatelessWidget {
                 ? null
                 : Center(
                     child: Badge(
+                      // Màu nền của huy hiệu số sản phẩm trên Giỏ hàng.
                       backgroundColor: AppColors.resolve(
                         context,
+                        // Màu nền của huy hiệu số sản phẩm trên Giỏ hàng.
                         CustomerNavigationColors.navigationBadgeBackground,
                       ),
+                      // Màu chữ của huy hiệu số sản phẩm trên Giỏ hàng.
                       textColor: AppColors.resolve(
                         context,
+                        // Màu chữ của huy hiệu số sản phẩm trên Giỏ hàng.
                         CustomerNavigationColors.navigationBadgeText,
                       ),
                       isLabelVisible: index == 3 && (cartCount ?? 0) > 0,
@@ -332,9 +360,13 @@ class _NavigationItem extends StatelessWidget {
           : labels[index],
       excludeSemantics: true,
       child: InkWell(
+        // Màu này thể hiện viền nhấn khi mục được chọn bằng bàn phím.
         focusColor: CustomerNavigationColors.navigationFocus,
+        // Màu này thể hiện lớp phủ khi con trỏ trỏ lên mục.
         hoverColor: CustomerNavigationColors.navigationHover,
+        // Màu này thể hiện màu làm nổi mục đang tương tác.
         highlightColor: CustomerNavigationColors.navigationHighlight,
+        // Màu này thể hiện lớp phủ khi người dùng nhấn mục.
         splashColor: CustomerNavigationColors.navigationPressed,
         key: ValueKey('customer-tab-$index'),
         onTap: () => onSelect(index),

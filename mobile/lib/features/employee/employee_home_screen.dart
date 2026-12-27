@@ -107,6 +107,7 @@ class EmployeeHomeScreen extends StatelessWidget {
   /// build: Dựng giao diện Tổng quan công việc, chỉ số và đơn chờ xử lý của nhân viên.
   @override
   Widget build(BuildContext context) => RefreshIndicator(
+    // Chỉ báo tải tổng quan và kéo làm mới.
     color: AppColors.resolve(context, EmployeeHomeColors.readProgress),
     onRefresh: onRefresh ?? () async {},
     child: ListView(
@@ -122,8 +123,10 @@ class EmployeeHomeScreen extends StatelessWidget {
               children: [
                 if (loading)
                   LinearProgressIndicator(
+                    // Chỉ báo tải tổng quan và kéo làm mới.
                     color: AppColors.resolve(
                       context,
+                      // Chỉ báo tải tổng quan và kéo làm mới.
                       EmployeeHomeColors.readProgress,
                     ),
                   ),
@@ -135,8 +138,10 @@ class EmployeeHomeScreen extends StatelessWidget {
                           ? error!
                           : 'Chưa thể cập nhật. Đang hiển thị dữ liệu lần tải trước. $error',
                       style: TextStyle(
+                        // Lỗi tải dữ liệu tổng quan nhân viên.
                         color: AppColors.resolve(
                           context,
+                          // Lỗi tải dữ liệu tổng quan nhân viên.
                           EmployeeHomeColors.readError,
                         ),
                       ),
@@ -154,8 +159,10 @@ class EmployeeHomeScreen extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
+                    // Nhãn vai trò và liên kết xem tất cả.
                     color: AppColors.resolve(
                       context,
+                      // Nhãn vai trò và liên kết xem tất cả.
                       EmployeeHomeColors.accent,
                     ),
                   ),
@@ -169,8 +176,10 @@ class EmployeeHomeScreen extends StatelessWidget {
                       fontSize: 24,
                       height: 1.35,
                       fontWeight: FontWeight.w600,
+                      // Lời chào và tiêu đề khu vực.
                       color: AppColors.resolve(
                         context,
+                        // Lời chào và tiêu đề khu vực.
                         EmployeeHomeColors.heading,
                       ),
                     ),
@@ -181,8 +190,10 @@ class EmployeeHomeScreen extends StatelessWidget {
                   'Cùng Lan Yến chăm sóc từng yêu cầu.',
                   style: TextStyle(
                     fontSize: 14,
+                    // Mô tả, thời điểm đặt đơn và trạng thái chưa có dữ liệu.
                     color: AppColors.resolve(
                       context,
+                      // Mô tả, thời điểm đặt đơn và trạng thái chưa có dữ liệu.
                       EmployeeHomeColors.supporting,
                     ),
                   ),
@@ -236,8 +247,10 @@ class EmployeeHomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
                 Material(
+                  // Nền lời nhắc mở hộp thư.
                   color: AppColors.resolve(
                     context,
+                    // Nền lời nhắc mở hộp thư.
                     EmployeeHomeColors.inboxBackground,
                   ),
                   borderRadius: BorderRadius.circular(12),
@@ -248,8 +261,10 @@ class EmployeeHomeScreen extends StatelessWidget {
                     ),
                     leading: Icon(
                       Icons.forum_outlined,
+                      // Biểu tượng lời nhắc mở hộp thư.
                       color: AppColors.resolve(
                         context,
+                        // Biểu tượng lời nhắc mở hộp thư.
                         EmployeeHomeColors.inboxIcon,
                       ),
                     ),
@@ -257,8 +272,10 @@ class EmployeeHomeScreen extends StatelessWidget {
                       'Mở hộp thư',
                       style: TextStyle(
                         fontWeight: FontWeight.w500,
+                        // Lời chào và tiêu đề khu vực.
                         color: AppColors.resolve(
                           context,
+                          // Lời chào và tiêu đề khu vực.
                           EmployeeHomeColors.heading,
                         ),
                       ),
@@ -267,16 +284,20 @@ class EmployeeHomeScreen extends StatelessWidget {
                       'Theo dõi trao đổi với khách hàng',
                       style: TextStyle(
                         fontSize: 12,
+                        // Mô tả, thời điểm đặt đơn và trạng thái chưa có dữ liệu.
                         color: AppColors.resolve(
                           context,
+                          // Mô tả, thời điểm đặt đơn và trạng thái chưa có dữ liệu.
                           EmployeeHomeColors.supporting,
                         ),
                       ),
                     ),
                     trailing: Icon(
                       Icons.chevron_right,
+                      // Biểu tượng lời nhắc mở hộp thư.
                       color: AppColors.resolve(
                         context,
+                        // Biểu tượng lời nhắc mở hộp thư.
                         EmployeeHomeColors.inboxIcon,
                       ),
                     ),
@@ -312,10 +333,13 @@ class _WorkMetric extends StatelessWidget {
   /// build: Dựng giao diện Tổng quan công việc, chỉ số và đơn chờ xử lý của nhân viên.
   @override
   Widget build(BuildContext context) => Material(
+    // Nền số liệu đơn chờ xử lý.
     color: AppColors.resolve(
       context,
       isOrders
+          // Nền số liệu đơn chờ xử lý.
           ? EmployeeHomeColors.ordersBackground
+          // Nền số liệu tin nhắn đến.
           : EmployeeHomeColors.messagesBackground,
     ),
     shape: RoundedRectangleBorder(
@@ -323,8 +347,10 @@ class _WorkMetric extends StatelessWidget {
       side: isOrders
           ? BorderSide.none
           : BorderSide(
+              // Viền vùng số liệu tin nhắn.
               color: AppColors.resolve(
                 context,
+                // Viền vùng số liệu tin nhắn.
                 EmployeeHomeColors.metricBorder,
               ),
             ),
@@ -340,10 +366,13 @@ class _WorkMetric extends StatelessWidget {
             Icon(
               icon,
               size: 24,
+              // Biểu tượng đơn chờ xử lý.
               color: AppColors.resolve(
                 context,
                 isOrders
+                    // Biểu tượng đơn chờ xử lý.
                     ? EmployeeHomeColors.ordersIcon
+                    // Biểu tượng tin nhắn đến.
                     : EmployeeHomeColors.messagesIcon,
               ),
             ),
@@ -358,10 +387,13 @@ class _WorkMetric extends StatelessWidget {
                 fontSize: 32,
                 height: 1.2,
                 fontWeight: FontWeight.w600,
+                // Số lượng đơn chờ xử lý.
                 color: AppColors.resolve(
                   context,
                   isOrders
+                      // Số lượng đơn chờ xử lý.
                       ? EmployeeHomeColors.ordersCount
+                      // Số lượng tin nhắn đến.
                       : EmployeeHomeColors.messagesCount,
                 ),
               ),
@@ -372,8 +404,10 @@ class _WorkMetric extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
+                // Nhãn dưới mỗi số liệu.
                 color: AppColors.resolve(
                   context,
+                  // Nhãn dưới mỗi số liệu.
                   EmployeeHomeColors.metricLabel,
                 ),
               ),
@@ -420,6 +454,7 @@ class EmployeePendingOrders extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
+                  // Lời chào và tiêu đề khu vực.
                   color: AppColors.resolve(context, EmployeeHomeColors.heading),
                 ),
               ),
@@ -431,8 +466,10 @@ class EmployeePendingOrders extends StatelessWidget {
                 child: Text(
                   'Xem tất cả',
                   style: TextStyle(
+                    // Nhãn vai trò và liên kết xem tất cả.
                     color: AppColors.resolve(
                       context,
+                      // Nhãn vai trò và liên kết xem tất cả.
                       EmployeeHomeColors.accent,
                     ),
                   ),
@@ -443,12 +480,15 @@ class EmployeePendingOrders extends StatelessWidget {
         const SizedBox(height: 12),
         Container(
           decoration: BoxDecoration(
+            // Nền danh sách đơn hàng.
             color: AppColors.resolve(
               context,
+              // Nền danh sách đơn hàng.
               EmployeeHomeColors.listBackground,
             ),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
+              // Viền và đường phân cách đơn hàng.
               color: AppColors.resolve(context, EmployeeHomeColors.listBorder),
             ),
           ),
@@ -460,8 +500,10 @@ class EmployeePendingOrders extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
+                          // Nền biểu tượng danh sách chưa có dữ liệu.
                           color: AppColors.resolve(
                             context,
+                            // Nền biểu tượng danh sách chưa có dữ liệu.
                             EmployeeHomeColors.emptyIconBackground,
                           ),
                           shape: BoxShape.circle,
@@ -469,8 +511,10 @@ class EmployeePendingOrders extends StatelessWidget {
                         child: Icon(
                           Icons.receipt_long_outlined,
                           size: 28,
+                          // Biểu tượng danh sách chưa có dữ liệu.
                           color: AppColors.resolve(
                             context,
+                            // Biểu tượng danh sách chưa có dữ liệu.
                             EmployeeHomeColors.emptyIcon,
                           ),
                         ),
@@ -483,8 +527,10 @@ class EmployeePendingOrders extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontWeight: FontWeight.w500,
+                          // Lời chào và tiêu đề khu vực.
                           color: AppColors.resolve(
                             context,
+                            // Lời chào và tiêu đề khu vực.
                             EmployeeHomeColors.heading,
                           ),
                         ),
@@ -498,8 +544,10 @@ class EmployeePendingOrders extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 13,
                           height: 1.6,
+                          // Mô tả, thời điểm đặt đơn và trạng thái chưa có dữ liệu.
                           color: AppColors.resolve(
                             context,
+                            // Mô tả, thời điểm đặt đơn và trạng thái chưa có dữ liệu.
                             EmployeeHomeColors.supporting,
                           ),
                         ),
@@ -516,8 +564,10 @@ class EmployeePendingOrders extends StatelessWidget {
                           height: 1,
                           indent: 16,
                           endIndent: 16,
+                          // Viền và đường phân cách đơn hàng.
                           color: AppColors.resolve(
                             context,
+                            // Viền và đường phân cách đơn hàng.
                             EmployeeHomeColors.listBorder,
                           ),
                         ),
@@ -557,8 +607,10 @@ class _WaitingOrderRow extends StatelessWidget {
                 order.reference,
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
+                  // Mã đơn trong danh sách.
                   color: AppColors.resolve(
                     context,
+                    // Mã đơn trong danh sách.
                     EmployeeHomeColors.orderReference,
                   ),
                 ),
@@ -567,8 +619,10 @@ class _WaitingOrderRow extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(6),
+                  // Nền nhãn chờ xử lý.
                   color: AppColors.resolve(
                     context,
+                    // Nền nhãn chờ xử lý.
                     EmployeeHomeColors.orderStatusBackground,
                   ),
                 ),
@@ -577,8 +631,10 @@ class _WaitingOrderRow extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
+                    // Nội dung nhãn chờ xử lý.
                     color: AppColors.resolve(
                       context,
+                      // Nội dung nhãn chờ xử lý.
                       EmployeeHomeColors.orderStatusText,
                     ),
                   ),
@@ -593,8 +649,10 @@ class _WaitingOrderRow extends StatelessWidget {
                 : order.customerName,
             style: TextStyle(
               fontSize: 14,
+              // Tên khách trên đơn.
               color: AppColors.resolve(
                 context,
+                // Tên khách trên đơn.
                 EmployeeHomeColors.orderCustomer,
               ),
             ),
@@ -604,6 +662,7 @@ class _WaitingOrderRow extends StatelessWidget {
             order.placedAtLabel,
             style: TextStyle(
               fontSize: 12,
+              // Mô tả, thời điểm đặt đơn và trạng thái chưa có dữ liệu.
               color: AppColors.resolve(context, EmployeeHomeColors.supporting),
             ),
           ),

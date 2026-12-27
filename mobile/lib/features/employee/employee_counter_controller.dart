@@ -31,6 +31,7 @@ class EmployeeCounterController extends ChangeNotifier {
   List<EmployeeOrderPreview> pending = [];
   final List<CounterSelection> cart = [];
   bool busy = false, redeem = false, disposed = false;
+  bool syncingOrder = false;
   bool verifyRequired = false;
   int step = 0, method = 0, page = 0, total = 0, epoch = 0;
   final List<int> stepHistory = [];
@@ -242,10 +243,29 @@ class EmployeeCounterController extends ChangeNotifier {
     final result = await api.counterRead(order!.id!);
     if (active) {
       order = result;
-      paymentInfo = null;
       verifyRequired = false;
     }
   });
+
+  /// syncOrderSilently: Đồng bộ trạng thái đơn nền mà không bật trạng thái tải của giao diện.
+  Future<void> syncOrderSilently() async {
+    final current = order;
+    final orderId = current?.id;
+    if (!active || syncingOrder || orderId == null) return;
+    syncingOrder = true;
+    try {
+      final result = await api.counterRead(orderId);
+      if (!active || order?.id != orderId) return;
+      final changed = order!.status != result.status ||
+          order!.paymentStatus != result.paymentStatus;
+      order = result;
+      if (changed) emit();
+    } on ApiException {
+      // Giữ nguyên trạng thái đang hiển thị; lần polling tiếp theo sẽ thử lại.
+    } finally {
+      syncingOrder = false;
+    }
+  }
 
   /// cancel: Hủy đơn hoặc tác vụ được chọn sau khi kiểm tra điều kiện.
   Future<void> cancel() => run(() async {
@@ -262,8 +282,8 @@ class EmployeeCounterController extends ChangeNotifier {
   });
 
   /// preparePayment: Lấy liên kết và dữ liệu QR thanh toán cho đơn tại quầy.
-  Future<void> preparePayment() => run(() async {
-    if (verifyRequired) return;
+  Future<void> preparePayment({bool reload = false}) => run(() async {
+    if (verifyRequired || (paymentInfo != null && !reload)) return;
     final result = await api.counterPaymentInfo(order!.id!);
     if (active) paymentInfo = result;
   });

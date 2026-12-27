@@ -85,6 +85,8 @@ def create(user, data, reorder_id=None, *, counter=None, entries=None, offer_id=
                  if reorder_id is not None else get_cart(set(data['MaDonGia']), lock_promotions=True,
                      **({'entries': entries} if counter is not None else {}),
                      **({'owner_id': user.MaNguoiDung} if mobile_request is not None else {})))
+    if any(item.get('NgungSuDung') for item in quote['items']):
+        raise AuthError('PRODUCT_DISCONTINUED', 409)
     if not quote['items'] or any(item['GiaBan'] is None or not item['ConHang'] for item in quote['items']):
         raise AuthError('OUT_OF_STOCK', 409)
     if counter is None:
@@ -362,6 +364,8 @@ def reorder_quote(user_id, order_id, selected_ids, lock=False, *, mobile=False):
             continue
         if product is None or unit is None:
             raise AuthError('UNIT_NOT_FOUND', 404)
+        if getattr(product, 'NgungSuDung', False):
+            raise AuthError('PRODUCT_DISCONTINUED', 409)
         if mobile and getattr(product, 'PhanLoai', False):
             raise AuthError('CONSULTATION_REQUIRED', 409)
         key = (detail.MaThuoc, detail.MaDonGia)
@@ -390,7 +394,9 @@ def reorder_options(user_id, order_id, *, mobile=False):
     result = []
     for detail, product, unit in lines:
         item = serialize_item(detail, product, unit)
-        available = bool(product and unit and unit.GiaBan >= 0 and unit.SoLuongQuyDoi > 0
+        discontinued = bool(getattr(product, 'NgungSuDung', False))
+        item['NgungSuDung'] = discontinued
+        available = bool(product and not discontinued and unit and unit.GiaBan >= 0 and unit.SoLuongQuyDoi > 0
                          and detail.SoLuong * unit.SoLuongQuyDoi <= stock.get(detail.MaThuoc, 0))
         item.update(GiaBan=str(unit.GiaBan) if unit and unit.GiaBan >= 0 else None, ConHang=available)
         if mobile:
@@ -418,6 +424,8 @@ def reorder(user_id, order_id, selected_ids, *, mobile=False):
             continue
         if product is None or unit is None:
             raise AuthError('UNIT_NOT_FOUND', 404)
+        if getattr(product, 'NgungSuDung', False):
+            raise AuthError('PRODUCT_DISCONTINUED', 409)
         if mobile and getattr(product, 'PhanLoai', False):
             raise AuthError('CONSULTATION_REQUIRED', 409)
         key = (detail.MaThuoc, detail.MaDonGia)

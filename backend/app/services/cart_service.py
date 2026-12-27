@@ -7,6 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.extensions import db
 from app.repositories import gio_thuoc_repository as carts
 from app.repositories import don_vi_gia_thuoc_repository as units
+from app.repositories import thuoc_repository as products
 from app.services.auth_service import AuthError, current_user
 from app.services.inventory_service import usable_stock
 from app.services.inventory_service import current_date
@@ -53,6 +54,12 @@ def check_quantity(quantity):
 
 def require_unit(product_id, unit_id, check_stock=False, for_update=False):
     """Tìm và kiểm tra đơn vị bán thuộc thuốc được chỉ định."""
+    # Khóa và đọc lại thuốc khi đặt hàng, tuần tự với thao tác ngưng sử dụng.
+    product = products.find_by_id(product_id, for_update=for_update)
+    if product is None:
+        raise AuthError('PRODUCT_NOT_FOUND', 404)
+    if getattr(product, 'NgungSuDung', False):
+        raise AuthError('PRODUCT_DISCONTINUED', 409)
     unit = (units.find_by_id(product_id, unit_id, for_update=True) if for_update
             else units.find_by_id(product_id, unit_id))
     if unit is None:
@@ -142,8 +149,10 @@ def get_cart(selected_ids=None, lock_promotions=False, entries=None, *, owner_id
     items = []
     for (product_id, unit_id, quantity), pricing in zip(entries, prices):
         product, unit = details.get((product_id, unit_id), (None, None))
-        available = unit is not None and unit.GiaBan >= 0
+        discontinued = bool(getattr(product, 'NgungSuDung', False))
+        available = product is not None and not discontinued and unit is not None and unit.GiaBan >= 0
         items.append({'MaThuoc': product_id, 'MaDonGia': unit_id, 'SoLuong': quantity,
+                      'NgungSuDung': discontinued,
                       'TenThuoc': product.TenThuoc if product else 'Sản phẩm không còn khả dụng',
                       'DonViTinh': unit.DonViTinh if unit else '',
                       'GiaBan': unit.GiaBan if available else None,
@@ -151,11 +160,11 @@ def get_cart(selected_ids=None, lock_promotions=False, entries=None, *, owner_id
                       'ConHang': bool(available and unit.SoLuongQuyDoi > 0 and quantity * unit.SoLuongQuyDoi <= stock.get(product_id, 0)),
                       'DonViGia': [{'MaDonGia': option.MaDonGia, 'DonViTinh': option.DonViTinh,
                                     'GiaBan': option.GiaBan,
-                                    'ConHang': option.SoLuongQuyDoi > 0 and option.SoLuongQuyDoi <= stock.get(product_id, 0)}
+                                    'ConHang': not discontinued and option.SoLuongQuyDoi > 0 and option.SoLuongQuyDoi <= stock.get(product_id, 0)}
                                    for option in all_units if option.MaThuoc == product_id and option.GiaBan >= 0],
                       'QuyCachDongGoi': product.QuyCachDongGoi if product else '',
                       'ThanhTien': quantity * unit.GiaBan if available else None})
-        if pricing and pricing['KhuyenMai']:
+        if available and pricing and pricing['KhuyenMai']:
             items[-1].update(pricing, GiaGoc=unit.GiaBan)
         if mobile:
             items[-1]['PhanLoai'] = bool(product and product.PhanLoai)

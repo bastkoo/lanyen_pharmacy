@@ -648,6 +648,54 @@ class OrderTests(unittest.TestCase):
         self.commit.assert_not_called()
         self.deduct.assert_not_called()
 
+    def test_discontinued_reorder_cannot_be_selected_quoted_or_submitted(self):
+        detail, unit = self.reorder_fixture()
+        self.mock('app.services.order_service.orders.detail_items', return_value=[
+            (detail, NS(TenThuoc='Vitamin', HinhAnh=None, NgungSuDung=True, PhanLoai=False), unit)])
+        response = self.client.get('/api/orders/45/reorder')
+        self.assertFalse(response.json['items'][0]['ConHang'])
+        self.assertTrue(response.json['items'][0]['NgungSuDung'])
+        for suffix in ('', '/quote', '/checkout'):
+            body = {'MaChiTiet': [str(detail.MaChiTiet)]}
+            if suffix == '/checkout':
+                body.update({k: v for k, v in self.values.items() if k != 'MaDonGia'})
+            response = self.client.post('/api/orders/45/reorder' + suffix, json=body,
+                                        headers={'X-CSRF-Token': 'test-csrf'})
+            self.assertEqual((response.status_code, response.json['code']), (409, 'PRODUCT_DISCONTINUED'))
+        with self.app.app_context():
+            self.assertFalse(order_service.reorder_options(12, 45, mobile=True)['items'][0]['ConHang'])
+            for action in (order_service.reorder, order_service.reorder_quote):
+                with self.assertRaises(AuthError) as error:
+                    action(12, 45, [str(detail.MaChiTiet)], mobile=True)
+                self.assertEqual(error.exception.code, 'PRODUCT_DISCONTINUED')
+        self.create.assert_not_called()
+        self.deduct.assert_not_called()
+        self.commit.assert_not_called()
+
+    def test_checkout_rejects_discontinued_cart_and_stale_quote(self):
+        self.quote.return_value['items'][0]['NgungSuDung'] = True
+        response = self.post()
+        self.assertEqual((response.status_code, response.json['code']), (409, 'PRODUCT_DISCONTINUED'))
+        self.quote.return_value['items'][0]['NgungSuDung'] = False
+        # Báo giá cũ còn khả dụng; kiểm tra có khóa tại bước tạo đơn phát hiện thuốc đã ngưng.
+        self.mock('app.services.order_service.require_unit', side_effect=AuthError('PRODUCT_DISCONTINUED', 409))
+        response = self.post()
+        self.assertEqual((response.status_code, response.json['code']), (409, 'PRODUCT_DISCONTINUED'))
+        self.create.assert_not_called()
+        self.deduct.assert_not_called()
+        self.points_debit.assert_not_called()
+        self.commit.assert_not_called()
+
+    def test_reactivated_reorder_available_only_with_current_stock(self):
+        detail, unit = self.reorder_fixture()
+        product = NS(TenThuoc='Vitamin', HinhAnh=None, NgungSuDung=True, PhanLoai=False)
+        self.mock('app.services.order_service.orders.detail_items', return_value=[(detail, product, unit)])
+        self.assertFalse(self.client.get('/api/orders/45/reorder').json['items'][0]['ConHang'])
+        product.NgungSuDung = False
+        self.assertTrue(self.client.get('/api/orders/45/reorder').json['items'][0]['ConHang'])
+        self.stock.return_value = {7: 0}
+        self.assertFalse(self.client.get('/api/orders/45/reorder').json['items'][0]['ConHang'])
+
     def test_reorder_rejects_entire_order_with_consultation_product(self):
         detail, unit = self.reorder_fixture()
         self.mock('app.services.order_service.orders.detail_items', return_value=[

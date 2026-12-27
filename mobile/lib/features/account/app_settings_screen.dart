@@ -93,15 +93,20 @@ class AppSettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final preferences = AppPreferencesScope.of(context);
     return Scaffold(
+      // Nền trang cài đặt.
       backgroundColor: AppColors.resolve(context, AppSettingsColors.background),
       appBar: AppBar(
         title: const Text('Cài đặt ứng dụng'),
+        // Nền thanh tiêu đề.
         backgroundColor: AppColors.resolveHeader(
           context,
+          // Nền thanh tiêu đề.
           AppSettingsColors.headerBackground,
         ),
+        // Chữ và nút trở về của thanh tiêu đề.
         foregroundColor: AppColors.resolveHeader(
           context,
+          // Chữ và nút trở về của thanh tiêu đề.
           AppSettingsColors.headerForeground,
         ),
       ),
@@ -122,8 +127,10 @@ class AppSettingsScreen extends StatelessWidget {
                     'Chọn mức chữ dễ đọc với bạn.',
                     style: TextStyle(
                       fontSize: 14,
+                      // Hướng dẫn chọn cỡ chữ.
                       color: AppColors.resolve(
                         context,
+                        // Hướng dẫn chọn cỡ chữ.
                         AppSettingsColors.sectionBody,
                       ),
                     ),
@@ -135,8 +142,10 @@ class AppSettingsScreen extends StatelessWidget {
                     'Vừa là cỡ chữ mặc định của ứng dụng.',
                     style: TextStyle(
                       fontSize: 12,
+                      // Hướng dẫn chọn cỡ chữ.
                       color: AppColors.resolve(
                         context,
+                        // Hướng dẫn chọn cỡ chữ.
                         AppSettingsColors.sectionBody,
                       ),
                     ),
@@ -156,8 +165,10 @@ class AppSettingsScreen extends StatelessWidget {
                       Icon(
                         Icons.devices_outlined,
                         size: 18,
+                        // Biểu tượng lưu cài đặt trên thiết bị.
                         color: AppColors.resolve(
                           context,
+                          // Biểu tượng lưu cài đặt trên thiết bị.
                           AppSettingsColors.footerIcon,
                         ),
                       ),
@@ -168,8 +179,10 @@ class AppSettingsScreen extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12,
                             height: 1.6,
+                            // Ghi chú phạm vi áp dụng cài đặt.
                             color: AppColors.resolve(
                               context,
+                              // Ghi chú phạm vi áp dụng cài đặt.
                               AppSettingsColors.footerText,
                             ),
                           ),
@@ -185,8 +198,10 @@ class AppSettingsScreen extends StatelessWidget {
                         child: Text(
                           'Đang lưu lựa chọn…',
                           style: TextStyle(
+                            // Ghi chú phạm vi áp dụng cài đặt.
                             color: AppColors.resolve(
                               context,
+                              // Ghi chú phạm vi áp dụng cài đặt.
                               AppSettingsColors.footerText,
                             ),
                           ),
@@ -201,8 +216,10 @@ class AppSettingsScreen extends StatelessWidget {
                         child: Text(
                           preferences.error!,
                           style: TextStyle(
+                            // Thông báo lỗi lưu cài đặt.
                             color: AppColors.resolve(
                               context,
+                              // Thông báo lỗi lưu cài đặt.
                               AppSettingsColors.error,
                             ),
                           ),
@@ -232,8 +249,10 @@ class _SettingsIntroduction extends StatelessWidget {
       Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
+          // Nền biểu tượng hiển thị.
           color: AppColors.resolve(
             context,
+            // Nền biểu tượng hiển thị.
             AppSettingsColors.introIconBackground,
           ),
           borderRadius: BorderRadius.circular(12),
@@ -241,6 +260,7 @@ class _SettingsIntroduction extends StatelessWidget {
         child: Icon(
           Icons.tune_rounded,
           size: 24,
+          // Biểu tượng hiển thị phía trên lời dẫn.
           color: AppColors.resolve(context, AppSettingsColors.introIcon),
         ),
       ),
@@ -251,6 +271,7 @@ class _SettingsIntroduction extends StatelessWidget {
           fontSize: 24,
           height: 1.35,
           fontWeight: FontWeight.w600,
+          // Tiêu đề lời dẫn đầu trang.
           color: AppColors.resolve(context, AppSettingsColors.introTitle),
         ),
       ),
@@ -260,6 +281,7 @@ class _SettingsIntroduction extends StatelessWidget {
         style: TextStyle(
           fontSize: 14,
           height: 1.6,
+          // Mô tả ngắn đầu trang.
           color: AppColors.resolve(context, AppSettingsColors.introBody),
         ),
       ),
@@ -283,6 +305,7 @@ class _SettingsHeading extends StatelessWidget {
       style: TextStyle(
         fontSize: 18,
         fontWeight: FontWeight.w600,
+        // Tiêu đề từng nhóm lựa chọn.
         color: AppColors.resolve(context, AppSettingsColors.sectionTitle),
       ),
     ),
@@ -354,7 +377,9 @@ class _TextSizeOption extends StatelessWidget {
           height: 1.4,
           fontWeight: FontWeight.w600,
           color: enabled
+              // Mẫu Aa trong từng ô cỡ chữ.
               ? AppColors.resolve(context, AppSettingsColors.choiceExample)
+              // Màu này thể hiện thành phần giao diện này.
               : AppSettingsColors.disabled(context),
         ),
       ),
@@ -366,12 +391,16 @@ class _TextSizeOption extends StatelessWidget {
         fontSize: 14,
         fontWeight: FontWeight.w500,
         color: enabled
+            // Nhãn cỡ chữ đang chọn.
             ? AppColors.resolve(
                 context,
                 selected
+                    // Nhãn cỡ chữ đang chọn.
                     ? AppSettingsColors.choiceSelectedText
+                    // Nhãn cỡ chữ chưa chọn.
                     : AppSettingsColors.choiceText,
               )
+            // Màu này thể hiện thành phần giao diện này.
             : AppSettingsColors.disabled(context),
       ),
     );
@@ -381,20 +410,27 @@ class _TextSizeOption extends StatelessWidget {
         selected: selected,
         showCheckmark: false,
         onSelected: enabled ? (_) => onSelected() : null,
+        // Nền ô cỡ chữ chưa chọn.
         backgroundColor: AppColors.resolve(
           context,
+          // Nền ô cỡ chữ chưa chọn.
           AppSettingsColors.choiceBackground,
         ),
+        // Nền ô cỡ chữ đang chọn.
         selectedColor: AppColors.resolve(
           context,
+          // Nền ô cỡ chữ đang chọn.
           AppSettingsColors.choiceSelectedBackground,
         ),
         side: BorderSide(
           width: selected ? 1.5 : 1,
+          // Viền và dấu xác nhận cỡ chữ đang chọn.
           color: AppColors.resolve(
             context,
             selected
+                // Viền và dấu xác nhận cỡ chữ đang chọn.
                 ? AppSettingsColors.choiceSelectedBorder
+                // Viền ô cỡ chữ chưa chọn.
                 : AppSettingsColors.choiceBorder,
           ),
         ),
@@ -417,8 +453,10 @@ class _TextSizeOption extends StatelessWidget {
                         child: Icon(
                           Icons.check_circle_outline,
                           size: 22,
+                          // Viền và dấu xác nhận cỡ chữ đang chọn.
                           color: AppColors.resolve(
                             context,
+                            // Viền và dấu xác nhận cỡ chữ đang chọn.
                             AppSettingsColors.choiceSelectedBorder,
                           ),
                         ),
@@ -452,10 +490,12 @@ class _DarkModeChoice extends StatelessWidget {
   /// build: Dựng giao diện tùy chỉnh cỡ chữ và chế độ giao diện.
   @override
   Widget build(BuildContext context) => Material(
+    // Nền nhóm chọn chế độ tối.
     color: AppColors.resolve(context, AppSettingsColors.modeBackground),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(12),
       side: BorderSide(
+        // Viền nhóm chọn chế độ tối.
         color: AppColors.resolve(context, AppSettingsColors.modeBorder),
       ),
     ),
@@ -467,8 +507,10 @@ class _DarkModeChoice extends StatelessWidget {
           : Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
+                // Nền biểu tượng mặt trăng hoặc mặt trời.
                 color: AppColors.resolve(
                   context,
+                  // Nền biểu tượng mặt trăng hoặc mặt trời.
                   AppSettingsColors.modeIconBackground,
                 ),
                 borderRadius: BorderRadius.circular(12),
@@ -477,6 +519,7 @@ class _DarkModeChoice extends StatelessWidget {
                 preferences.dark
                     ? Icons.dark_mode_outlined
                     : Icons.light_mode_outlined,
+                // Biểu tượng chế độ hiển thị.
                 color: AppColors.resolve(context, AppSettingsColors.modeIcon),
               ),
             ),
@@ -485,6 +528,7 @@ class _DarkModeChoice extends StatelessWidget {
         style: TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w500,
+          // Tên chế độ tối.
           color: AppColors.resolve(context, AppSettingsColors.modeTitle),
         ),
       ),
@@ -495,10 +539,13 @@ class _DarkModeChoice extends StatelessWidget {
         style: TextStyle(
           fontSize: 12,
           height: 1.6,
+          // Trạng thái hiện tại của chế độ tối.
           color: AppColors.resolve(context, AppSettingsColors.modeBody),
         ),
       ),
+      // Màu này thể hiện nút trượt.
       thumbColor: AppSettingsColors.switchThumb(context),
+      // Màu này thể hiện rãnh điều khiển.
       trackColor: AppSettingsColors.switchTrack(context),
       value: preferences.dark,
       onChanged: preferences.saving
@@ -518,9 +565,11 @@ class _AppearancePreview extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
+      // Nền mẫu xem trước.
       color: AppColors.resolve(context, AppSettingsColors.previewBackground),
       borderRadius: BorderRadius.circular(16),
       border: Border.all(
+        // Viền mẫu xem trước.
         color: AppColors.resolve(context, AppSettingsColors.previewBorder),
       ),
     ),
@@ -533,6 +582,7 @@ class _AppearancePreview extends StatelessWidget {
             fontSize: 10,
             letterSpacing: 1.2,
             fontWeight: FontWeight.w600,
+            // Tên nhà thuốc trên mẫu xem trước.
             color: AppColors.resolve(context, AppSettingsColors.previewBrand),
           ),
         ),
@@ -543,6 +593,7 @@ class _AppearancePreview extends StatelessWidget {
             fontSize: 20,
             height: 1.4,
             fontWeight: FontWeight.w600,
+            // Thông điệp chính trên mẫu xem trước.
             color: AppColors.resolve(context, AppSettingsColors.previewTitle),
           ),
         ),
@@ -552,6 +603,7 @@ class _AppearancePreview extends StatelessWidget {
           style: TextStyle(
             fontSize: 14,
             height: 1.6,
+            // Nội dung đọc thử trên mẫu xem trước.
             color: AppColors.resolve(context, AppSettingsColors.previewBody),
           ),
         ),

@@ -389,8 +389,10 @@ class _CustomerShellState extends State<CustomerShell>
       },
       child: Scaffold(
         key: const ValueKey('shell-customer'),
+        // Nền sau các trang và phía trên nút tư vấn nổi của khung khách hàng.
         backgroundColor: AppColors.resolve(
           context,
+          // Nền sau các trang và phía trên nút tư vấn nổi của khung khách hàng.
           CustomerShellColors.background,
         ),
         body: SafeArea(
@@ -495,26 +497,34 @@ class _LoginRoute extends StatelessWidget {
         return const SizedBox.shrink();
       }
       return Scaffold(
+        // Nền trang mở biểu mẫu đăng nhập từ hộp thoại thành viên.
         backgroundColor: AppColors.resolve(
           context,
+          // Nền trang mở biểu mẫu đăng nhập từ hộp thoại thành viên.
           CustomerShellColors.loginBackground,
         ),
         appBar: AppBar(
+          // Nền thanh tiêu đề Đăng nhập.
           backgroundColor: AppColors.resolveHeader(
             context,
+            // Nền thanh tiêu đề Đăng nhập.
             CustomerShellColors.loginHeaderBackground,
           ),
           iconTheme: IconThemeData(
+            // Mũi tên quay lại trang đang xem trước khi đăng nhập.
             color: AppColors.resolveHeader(
               context,
+              // Mũi tên quay lại trang đang xem trước khi đăng nhập.
               CustomerShellColors.loginBackIcon,
             ),
           ),
           title: Text(
             'Đăng nhập',
             style: TextStyle(
+              // Chữ Đăng nhập trên thanh tiêu đề.
               color: AppColors.resolveHeader(
                 context,
+                // Chữ Đăng nhập trên thanh tiêu đề.
                 CustomerShellColors.loginHeaderTitle,
               ),
             ),

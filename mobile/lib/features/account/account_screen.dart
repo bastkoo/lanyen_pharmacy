@@ -276,15 +276,20 @@ class _AccountScreenState extends State<AccountScreen> {
           math.max(80.0, MediaQuery.textScalerOf(context).scale(16) * 4.5),
         );
         return Scaffold(
+          // Nền chung trang Tài khoản.
           backgroundColor: AppColors.resolve(context, AccountColors.background),
           appBar: AppBar(
             automaticallyImplyLeading: widget.onHome == null,
+            // Nền Appbar chứa ảnh và thông tin tài khoản.
             backgroundColor: AppColors.resolveHeader(
               context,
+              // Nền Appbar chứa ảnh và thông tin tài khoản.
               AccountColors.header,
             ),
+            // Tên, số điện thoại và xu trên Appbar.
             foregroundColor: AppColors.resolveHeader(
               context,
+              // Tên, số điện thoại và xu trên Appbar.
               AccountColors.headerText,
             ),
             toolbarHeight: headerHeight,
@@ -307,8 +312,10 @@ class _AccountScreenState extends State<AccountScreen> {
                             user.name,
                             key: const ValueKey('account-header-name'),
                             style: TextStyle(
+                              // Tên, số điện thoại và xu trên Appbar.
                               color: AppColors.resolveHeader(
                                 context,
+                                // Tên, số điện thoại và xu trên Appbar.
                                 AccountColors.headerText,
                               ),
                               fontSize: 16,
@@ -321,8 +328,10 @@ class _AccountScreenState extends State<AccountScreen> {
                             user.displayPhone,
                             key: const ValueKey('account-header-phone'),
                             style: TextStyle(
+                              // Tên, số điện thoại và xu trên Appbar.
                               color: AppColors.resolveHeader(
                                 context,
+                                // Tên, số điện thoại và xu trên Appbar.
                                 AccountColors.headerText,
                               ),
                               fontSize: 14,
@@ -369,8 +378,10 @@ class _AccountScreenState extends State<AccountScreen> {
                                         : '${controller.balance}',
                                     key: const ValueKey('account-balance'),
                                     style: TextStyle(
+                                      // Tên, số điện thoại và xu trên Appbar.
                                       color: AppColors.resolveHeader(
                                         context,
+                                        // Tên, số điện thoại và xu trên Appbar.
                                         AccountColors.headerText,
                                       ),
                                       fontSize: 14,
@@ -391,6 +402,7 @@ class _AccountScreenState extends State<AccountScreen> {
           ),
           body: RefreshIndicator(
             onRefresh: controller.load,
+            // Biểu tượng và liên kết xem tất cả.
             color: AppColors.resolve(context, AccountColors.primary),
             child: ListView(
               key: const ValueKey('customer-account'),
@@ -401,6 +413,7 @@ class _AccountScreenState extends State<AccountScreen> {
                   Text(
                     controller.error!,
                     style: TextStyle(
+                      // Lỗi tải xu/hồ sơ hoặc đăng xuất.
                       color: AppColors.resolve(context, AccountColors.error),
                     ),
                   ),
@@ -427,6 +440,7 @@ class _AccountScreenState extends State<AccountScreen> {
                     vertical: 16,
                   ),
                   decoration: BoxDecoration(
+                    // Bề mặt các nhóm tài khoản và chính sách.
                     color: AppColors.resolve(context, AccountColors.surface),
                     borderRadius: BorderRadius.circular(16),
                   ),
@@ -466,8 +480,10 @@ class _AccountScreenState extends State<AccountScreen> {
                                   Icon(
                                     entry.$3,
                                     size: 28,
+                                    // Biểu tượng và liên kết xem tất cả.
                                     color: AppColors.resolve(
                                       context,
+                                      // Biểu tượng và liên kết xem tất cả.
                                       AccountColors.primary,
                                     ),
                                   ),
@@ -476,8 +492,10 @@ class _AccountScreenState extends State<AccountScreen> {
                                     entry.$2,
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
+                                      // Tiêu đề mục và nội dung chính.
                                       color: AppColors.resolve(
                                         context,
+                                        // Tiêu đề mục và nội dung chính.
                                         AccountColors.text,
                                       ),
                                       fontSize: 12,
@@ -555,6 +573,7 @@ class _AccountScreenState extends State<AccountScreen> {
                   Text(
                     widget.auth.error!,
                     style: TextStyle(
+                      // Lỗi tải xu/hồ sơ hoặc đăng xuất.
                       color: AppColors.resolve(context, AccountColors.error),
                     ),
                   ),
@@ -589,6 +608,7 @@ class _AccountHeading extends StatelessWidget {
     child: Text(
       text,
       style: TextStyle(
+        // Tên nhóm, mô tả và nút mũi tên.
         color: AppColors.resolve(context, AccountColors.secondary),
         fontSize: 16,
         fontWeight: FontWeight.w600,
@@ -607,6 +627,7 @@ class _AccountGroup extends StatelessWidget {
   /// build: Dựng giao diện tài khoản dùng chung, điều hướng hồ sơ, đơn hàng và thông tin nhà thuốc.
   @override
   Widget build(BuildContext context) => Material(
+    // Bề mặt các nhóm tài khoản và chính sách.
     color: AppColors.resolve(context, AccountColors.surface),
     borderRadius: BorderRadius.circular(16),
     child: Column(
@@ -616,6 +637,7 @@ class _AccountGroup extends StatelessWidget {
           if (i < children.length - 1)
             Divider(
               height: 1,
+              // Đường ngăn cách giữa các mục.
               color: AppColors.resolve(context, AccountColors.divider),
               indent: 56,
               endIndent: 16,
@@ -646,11 +668,13 @@ class _AccountMenu extends StatelessWidget {
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
     leading: Icon(
       icon,
+      // Biểu tượng và liên kết xem tất cả.
       color: AppColors.resolve(context, AccountColors.primary),
     ),
     title: Text(
       title,
       style: TextStyle(
+        // Tiêu đề mục và nội dung chính.
         color: AppColors.resolve(context, AccountColors.text),
         fontSize: 15,
         height: 1.5,
@@ -658,6 +682,7 @@ class _AccountMenu extends StatelessWidget {
     ),
     trailing: Icon(
       Icons.chevron_right,
+      // Tên nhóm, mô tả và nút mũi tên.
       color: AppColors.resolve(context, AccountColors.secondary),
     ),
     onTap: onTap,
@@ -674,12 +699,16 @@ class _AccountInformationScreen extends StatelessWidget {
   /// build: Dựng giao diện tài khoản dùng chung, điều hướng hồ sơ, đơn hàng và thông tin nhà thuốc.
   @override
   Widget build(BuildContext context) => Scaffold(
+    // Nền chung trang Tài khoản.
     backgroundColor: AppColors.resolve(context, AccountColors.background),
     appBar: AppBar(
       title: Text(title),
+      // Nền Appbar chứa ảnh và thông tin tài khoản.
       backgroundColor: AppColors.resolveHeader(context, AccountColors.header),
+      // Tên, số điện thoại và xu trên Appbar.
       foregroundColor: AppColors.resolveHeader(
         context,
+        // Tên, số điện thoại và xu trên Appbar.
         AccountColors.headerText,
       ),
     ),
@@ -689,6 +718,7 @@ class _AccountInformationScreen extends StatelessWidget {
         Text(
           content,
           style: TextStyle(
+            // Tên nhóm, mô tả và nút mũi tên.
             color: AppColors.resolve(context, AccountColors.secondary),
             fontSize: 16,
             height: 1.6,

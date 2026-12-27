@@ -98,7 +98,9 @@ class _BrowserAvatarPickerState extends State<BrowserAvatarPicker> {
       borderRadius: BorderRadius.circular(8),
       border: Border.all(
         color: focused
+            // Viền chọn ảnh khi điều hướng bằng bàn phím.
             ? AppColors.resolve(context, BrowserAvatarPickerColors.focus)
+            // Viền trong suốt khi chưa AppColors.resolve(context, focus).
             : AppColors.resolve(context, BrowserAvatarPickerColors.idleBorder),
         width: 2,
       ),
@@ -114,12 +116,16 @@ class _BrowserAvatarPickerState extends State<BrowserAvatarPicker> {
                 Icons.add_a_photo_outlined,
                 size: 20,
                 color: widget.disabled
+                    // Chữ khi đang lưu hoặc kiểm tra ảnh.
                     ? AppColors.resolve(
                         context,
+                        // Chữ khi đang lưu hoặc kiểm tra ảnh.
                         BrowserAvatarPickerColors.disabled,
                       )
+                    // Chữ và biểu tượng chọn ảnh.
                     : AppColors.resolve(
                         context,
+                        // Chữ và biểu tượng chọn ảnh.
                         BrowserAvatarPickerColors.foreground,
                       ),
               ),
@@ -129,12 +135,16 @@ class _BrowserAvatarPickerState extends State<BrowserAvatarPicker> {
                   'Chọn ảnh',
                   style: TextStyle(
                     color: widget.disabled
+                        // Chữ khi đang lưu hoặc kiểm tra ảnh.
                         ? AppColors.resolve(
                             context,
+                            // Chữ khi đang lưu hoặc kiểm tra ảnh.
                             BrowserAvatarPickerColors.disabled,
                           )
+                        // Chữ và biểu tượng chọn ảnh.
                         : AppColors.resolve(
                             context,
+                            // Chữ và biểu tượng chọn ảnh.
                             BrowserAvatarPickerColors.foreground,
                           ),
                   ),

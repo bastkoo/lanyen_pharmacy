@@ -115,7 +115,7 @@ export function setupEmployeeChat({ getUser, onSessionError }) {
             for (const value of data.items) history.set(value.id, value);
             if (before || history.size <= 50) older.hidden = !data.has_more;
             const items = [...history.values()].sort(/** Callback: So sánh hai phần tử để sắp xếp danh sách. */ (a, b) => BigInt(a.id) < BigInt(b.id) ? -1 : 1);
-            log.replaceChildren(...items.map(/** Callback: Chuyển từng phần tử thành dữ liệu dùng cho bước xử lý tiếp theo. */ value => renderChatMessage(value)));
+            log.replaceChildren(...items.map(/** Callback: Chuyển từng phần tử thành dữ liệu dùng cho bước xử lý tiếp theo. */ value => renderChatMessage(value, { onReplyProduct: name => openProductPicker(name) })));
             log.scrollTop = before ? top + log.scrollHeight - height : nearBottom ? log.scrollHeight : top;
             state.textContent = selected.status === 0 ? 'Tiếp nhận để trả lời. Các nhân viên khác sẽ không còn truy cập hội thoại này.' : 'Bạn đang tư vấn cho khách hàng.';
             if (items.length && data.items.some(/** Callback: Kiểm tra có phần tử đáp ứng điều kiện. */ item => item.role === 0 && !item.read) && document.hasFocus() && !document.hidden) await writeChat(`/threads/${id}/read`, { last_id: items.at(-1).id }, owner());
@@ -197,6 +197,14 @@ export function setupEmployeeChat({ getUser, onSessionError }) {
         } catch (error) { if (attempt === productVersion) { productState.textContent = chatError(error); if (sessionFailed(error)) onSessionError(); } }
         finally { if (attempt === productVersion) products.setAttribute('aria-busy', 'false'); }
     }
+    /** openProductPicker: Mở bộ chọn sản phẩm, điền sẵn tên sản phẩm khách vừa gửi nếu có. */
+    function openProductPicker(name = '') {
+        if (!allowed() || busy || selected?.status !== 1) return;
+        productSearch.value = name;
+        productPage = 1;
+        pickerDialog.open(pickerTitle);
+        loadProducts();
+    }
     sendOffer.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ async () => {
         if (!selected || busy || !offerItems.size || !allowed()) return;
         const attempt = selectionVersion, id = selected.id; busy = true;
@@ -211,7 +219,7 @@ export function setupEmployeeChat({ getUser, onSessionError }) {
     retry.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { loadQueue(); loadMessages(); });
     older.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => loadMessages([...history.keys()].sort(/** Callback: So sánh hai phần tử để sắp xếp danh sách. */ (a, b) => BigInt(a) < BigInt(b) ? -1 : 1)[0]));
     prev.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { if (page > 1) { page--; loadQueue(); } }); next.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { page++; loadQueue(); });
-    offerButton.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { if (!allowed() || busy || selected?.status !== 1) return; pickerDialog.open(pickerTitle); loadProducts(); });
+    offerButton.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => openProductPicker());
     productPrev.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { if (productPage > 1) { productPage--; loadProducts(); } }); productNext.addEventListener('click', /** Callback: Xử lý sự kiện «click» của phần tử. */ () => { productPage++; loadProducts(); });
     const cancelSearch = setupLiveSearch({ input: search, isActive: allowed, /** onSearch: Áp từ khóa mới và tải lại danh sách tương ứng. */ onSearch: () => { page = 1; loadQueue(); } });
     const cancelProductSearch = setupLiveSearch({ input: productSearch, isActive: allowed, /** onSearch: Áp từ khóa mới và tải lại danh sách tương ứng. */ onSearch: () => { productPage = 1; loadProducts(); } });
