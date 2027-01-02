@@ -103,8 +103,8 @@ return value
 def request_otp(phone, ip):
     """Dùng chung giới hạn gửi và xác minh OTP cho web và mobile."""
     config = current_app.config
-    simulate = config["APP_ENV"] == "development" and config["OTP_DEV_ENABLED"]
-    if not simulate and not config["TEXTBEE_API_KEY"]:
+    dev_output = config["APP_ENV"] == "development" and config["OTP_DEV_ENABLED"]
+    if not dev_output and not config["TEXTBEE_API_KEY"]:
         raise AuthError("AUTH_UNAVAILABLE", 503)
     rate_limit("request-ip", ip, 30)
     rate_limit("request-phone", phone, 5)
@@ -114,12 +114,17 @@ def request_otp(phone, ip):
     code_hash = digest(phone + ":" + code)
     if not evaluate(ISSUE, keys, [code_hash, config["OTP_TTL_SECONDS"], 60]):
         raise AuthError("RATE_LIMITED", 429)
-    if not simulate and not textbee_service.send_otp(phone, code):
-        evaluate(REVOKE_FAILED, keys, [code_hash])
-        raise AuthError("AUTH_UNAVAILABLE", 503)
-    if simulate or (config["APP_ENV"] == "development" and config["OTP_DEV_TERMINAL"]
-                    and sys.stdout and sys.stdout.isatty()):
+    if dev_output:
         print(f"[DEV OTP] {phone[-4:]}: {code}", flush=True)
+    if not dev_output or config["OTP_DEV_SEND_SMS"]:
+        if not config["TEXTBEE_API_KEY"] or not textbee_service.send_otp(phone, code):
+            if not dev_output:
+                evaluate(REVOKE_FAILED, keys, [code_hash])
+                raise AuthError("AUTH_UNAVAILABLE", 503)
+            current_app.logger.warning("Development SMS unavailable. Use the terminal code.")
+        elif (not dev_output and config["APP_ENV"] == "development" and config["OTP_DEV_TERMINAL"]
+              and sys.stdout and sys.stdout.isatty()):
+            print(f"[DEV OTP] {phone[-4:]}: {code}", flush=True)
     return {"code": "OTP_SENT", "expires_in": config["OTP_TTL_SECONDS"], "retry_after": 60}
 
 

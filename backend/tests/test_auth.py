@@ -331,6 +331,22 @@ class AuthTests(unittest.TestCase):
         self.assertEqual(self.issue().status_code, 429)
         self.output.assert_not_called()
 
+    def test_dev_output_with_optional_sms(self):
+        self.app.config.update(OTP_DEV_SEND_SMS=True, TEXTBEE_API_KEY='test-only')
+        self.start_patch('app.services.otp_service.sys.stdout.isatty', return_value=False)
+        send = self.start_patch('app.services.textbee_service.send_otp', return_value=True)
+        self.assertEqual(self.issue().status_code, 200)
+        self.output.assert_called_once_with('[DEV OTP] 4567: 123456', flush=True)
+        send.assert_called_once_with(PHONE, '123456')
+        self.assertEqual(self.verify().json['code'], 'AUTHENTICATED')
+
+    def test_dev_sms_failure_preserves_terminal_code(self):
+        self.app.config.update(OTP_DEV_SEND_SMS=True, TEXTBEE_API_KEY='test-only')
+        self.start_patch('app.services.textbee_service.send_otp', return_value=False)
+        self.assertEqual(self.issue().status_code, 200)
+        self.output.assert_called_once_with('[DEV OTP] 4567: 123456', flush=True)
+        self.assertEqual(self.verify().json['code'], 'AUTHENTICATED')
+
     def test_terminal_only_skips_configured_textbee(self):
         self.app.config.update(OTP_DEV_ENABLED=True, TEXTBEE_API_KEY='test-only')
         send = self.start_patch('app.services.textbee_service.send_otp')
