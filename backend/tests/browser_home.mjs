@@ -313,11 +313,7 @@ export async function checkHomepage({ evaluate: run, waitFor, key, command, root
     await waitFor(`document.querySelector('#public-categories-state-title').textContent==='Chưa có danh mục sản phẩm'`);
     catalogMode = 'normal'; await navigate('/pages/customer/home.html'); await guest(); await categoriesReady();
     for (const feature of ['shopping', 'privacy', 'terms']) {
-        await run(`document.querySelector('[data-coming="${feature}"]').click()`);
-        assert.equal(await run(`document.querySelector('#feature-dialog').open`), true);
-        await key('Tab', 9); assert.equal(await run(`document.querySelector('#feature-dialog').contains(document.activeElement)`), true);
-        await key('Escape', 27); await waitFor(`!document.querySelector('#feature-dialog').open`);
-        assert.equal(await run(`document.activeElement.dataset.coming`), feature);
+        assert.equal(await run(`document.querySelector('.site-footer a[href="${feature}.html"]')?.tagName`), "A");
     }
     for (const width of [1440, 1280, 1024, 768, 375, 320]) {
         await command('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: width<768 });

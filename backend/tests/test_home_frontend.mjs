@@ -8,6 +8,8 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const homePath = path.join(root, 'frontend/pages/customer/home.html');
 const html = readFileSync(homePath, 'utf8');
 const read = file => readFileSync(path.join(root, file), 'utf8');
+const phoneContact = 'tel:0981635875';
+const privacyContact = 'mailto:vntrung981@gmail.com';
 
 test('public homepage uses real local links, assets, labels and unique accessible landmarks', () => {
     assert.match(html, /<html lang="vi">/);
@@ -15,6 +17,7 @@ test('public homepage uses real local links, assets, labels and unique accessibl
     const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
     assert.equal(ids.length, new Set(ids).size);
     for (const match of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
+        if (match[0] === `href="${privacyContact}"` || match[0] === `href="${phoneContact}"`) continue;
         const [file, fragment] = match[1].split('#');
         if (!file) { assert.ok(ids.includes(fragment), match[1]); continue; }
         const resolved = path.resolve(path.dirname(homePath), file);
@@ -36,12 +39,13 @@ test('public data states are honest and no manager client, invented contacts or 
     const ui = read('frontend/js/pages/public-home.js');
     const catalog = read('frontend/js/components/public-catalog.js');
     assert.doesNotMatch(ui + catalog, /\/manager\/|localStorage|sessionStorage|innerHTML|insertAdjacentHTML|eval\(/);
-    assert.doesNotMatch(html, /href="(?:tel:|mailto:|javascript:|#")|data-product-id|data-cart-count/);
+    assert.ok(html.includes(`href="${phoneContact}">0981 635 875</a>`));
+    assert.doesNotMatch(html.replace(`href="${phoneContact}"`, '').replace(`href="${privacyContact}"`, ''), /href="(?:tel:|mailto:|javascript:|#")|data-product-id|data-cart-count/);
     assert.equal([...html.matchAll(/data-public-state="unavailable"/g)].length, 0);
     assert.match(html, /id="public-categories-grid"/);
     assert.doesNotMatch(html, /id="catalog-products-grid"/);
     assert.match(html, /Trao sự tận tâm, gửi trọn an tâm/);
-    assert.match(html, /Thông tin liên hệ đang được cập nhật/);
+    assert.ok(html.includes(`href="${privacyContact}">vntrung981@gmail.com</a>`));
     assert.match(html, /alt="Minh họa/);
     assert.ok(html.includes('id="auth-dialog"'));
     assert.ok(html.includes('id="login-button"'));
@@ -54,6 +58,7 @@ test('separate product page has accessible filters, local assets and header sear
     assert.equal(new Set(ids).size, ids.length);
     assert.equal([...productHtml.matchAll(/<h1\b/g)].length, 1);
     for (const match of productHtml.matchAll(/(?:href|src)="([^"]+)"/g)) {
+        if (match[0] === `href="${privacyContact}"` || match[0] === `href="${phoneContact}"`) continue;
         const [target, fragment] = match[1].split('#');
         if (!target) assert.ok(ids.includes(fragment), fragment);
         else assert.ok(existsSync(path.resolve(path.dirname(file), target)), target);

@@ -4,6 +4,26 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 
+test('public support pages have working navigation and a deletion request independent of login', () => {
+    const pages = new URL('../../frontend/pages/customer/', import.meta.url);
+    const read = name => readFileSync(new URL(name, pages), 'utf8');
+    for (const page of ['privacy', 'shopping', 'terms']) {
+        const html = read(page + '.html');
+        assert.match(html, /<h1>.+<\/h1>/);
+        assert.doesNotMatch(html, /<script/i);
+        for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) {
+            assert.ok(html.includes(`id="${id}"`), id);
+        }
+        for (const file of readdirSync(pages).filter(name => name.endsWith('.html'))) {
+            const source = read(file);
+            if (source.includes('class="site-footer"')) {
+                assert.ok(source.includes(`href="${page}.html"`), file);
+            }
+        }
+    }
+    assert.match(read('privacy.html'), /id="xoa-tai-khoan"[\s\S]*href="mailto:vntrung981@gmail\.com\?subject=/);
+});
+
 test('customer footers link to Android download with a manual fallback', () => {
     const pages = new URL('../../frontend/pages/customer/', import.meta.url);
     for (const name of readdirSync(pages).filter(name => name.endsWith('.html'))) {

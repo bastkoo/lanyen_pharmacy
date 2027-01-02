@@ -1,5 +1,6 @@
 // pharmacy_information_screen.dart — Các trang thông tin, hướng dẫn và chính sách nhà thuốc.
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_colors.dart';
 
@@ -68,35 +69,47 @@ enum PharmacyDocument {
   privacy(
     'Chính sách bảo mật',
     Icons.privacy_tip_outlined,
-    'Thông tin rõ ràng về dữ liệu cá nhân khi sử dụng Lan Yến Pharmacy.',
+    'Lan Yen Pharmacy · Quyền riêng tư và cách yêu cầu xóa tài khoản.',
     [
       (
-        '1. Phạm vi áp dụng',
-        'Chính sách này giải thích việc sử dụng dữ liệu cá nhân trong ứng dụng Lan Yến Pharmacy cho đăng nhập, mua hàng và quản lý tài khoản. Việc xử lý dữ liệu phải phù hợp với mục đích được thông báo và quy định pháp luật Việt Nam về bảo vệ dữ liệu cá nhân.',
+        '1. Phạm vi và đơn vị phụ trách',
+        'Lan Yen Pharmacy (Nhà thuốc Lan Yến) phát hành ứng dụng Android Lan Yến và vận hành website Lan Yến Pharmacy. Chính sách này áp dụng khi bạn duyệt sản phẩm, tạo tài khoản, đặt hàng, trao đổi với nhà thuốc hoặc dùng tài khoản được cấp để xử lý công việc. Bạn có thể đọc chính sách và gửi yêu cầu về dữ liệu mà không cần đăng nhập.',
       ),
       (
-        '2. Dữ liệu được sử dụng',
-        'Dữ liệu gồm số điện thoại đăng nhập, họ tên, ảnh đại diện do bạn chọn, địa chỉ nhận hàng, giỏ hàng, nội dung đơn, phương thức và trạng thái thanh toán, lịch sử điểm thưởng. Chỉ cung cấp thông tin cần thiết cho giao dịch; không gửi mã OTP, mật khẩu, thông tin thẻ hoặc tài khoản ngân hàng qua ảnh đại diện hay ghi chú đơn.',
+        '2. Tài khoản và xác thực',
+        'Khi đăng nhập, hệ thống dùng số điện thoại, mã xác thực một lần (OTP), mã tài khoản và thông tin phiên để xác minh người dùng, hạn chế yêu cầu lặp và kiểm soát quyền truy cập. Họ tên giúp nhận diện bạn khi phục vụ. Ảnh đại diện là tùy chọn. Với nhân viên và quản lý, vai trò và trạng thái tài khoản quyết định nghiệp vụ được phép thực hiện.',
       ),
       (
-        '3. Mục đích xử lý',
-        'Nhà thuốc sử dụng dữ liệu để xác thực tài khoản, lưu hồ sơ và địa chỉ, xử lý và theo dõi đơn, đối soát thanh toán, tính ưu đãi/điểm thưởng và giải quyết yêu cầu liên quan giao dịch. Không sử dụng dữ liệu cho mục đích khác khi chưa có căn cứ xử lý phù hợp hoặc sự đồng ý cần thiết.',
+        '3. Mua hàng và giao nhận',
+        'Giỏ hàng, sản phẩm, đơn vị bán, số lượng, giá, ưu đãi, lịch sử điểm và đơn hàng giúp nhà thuốc tính tiền, chuẩn bị hàng, hỗ trợ mua lại và giải quyết sai lệch. Phương thức, mã và trạng thái giao dịch được dùng để đối soát thanh toán, hủy hoặc hoàn tiền khi đủ điều kiện.\n\nKhi giao hàng, nhà thuốc cần tên và số điện thoại người nhận, địa chỉ và ghi chú liên quan. Nếu đặt cho người khác, hãy bảo đảm bạn có quyền cung cấp thông tin của họ. Xóa địa chỉ đã lưu không thay đổi thông tin trên đơn đã lập.',
       ),
       (
-        '4. Dịch vụ liên quan',
-        'Ảnh bạn chọn được gửi qua Backend để kiểm tra và lưu trên Cloudinary khi lưu hồ sơ. Thanh toán QR được thực hiện qua SePay theo luồng thanh toán của đơn. Province Open API cung cấp danh mục tỉnh/phường/xã công khai; truy vấn danh mục không gửi token tài khoản, họ tên, số điện thoại hay địa chỉ cụ thể của bạn. Các nhà cung cấp có chính sách riêng cho phần dịch vụ do họ vận hành.',
+        '4. Thông tin sức khỏe và tư vấn',
+        'Tên thuốc, lịch sử mua, câu hỏi, ảnh và ghi chú có thể tiết lộ tình trạng sức khỏe của bạn hoặc người khác. Nhà thuốc dùng thông tin bạn gửi để tiếp nhận yêu cầu, hỗ trợ tư vấn và theo dõi cuộc trao đổi. Chỉ chia sẻ phần cần thiết với người phụ trách. Hãy che thông tin của người khác và các chi tiết không liên quan trên ảnh.\n\nKhi dùng trợ lý AI, hệ thống có thể gửi câu hỏi, một phần hội thoại gần đây và dữ liệu sản phẩm liên quan tới Groq để tạo câu trả lời. Nếu bạn nhập thông tin cá nhân hoặc sức khỏe, phần đó cũng có thể được gửi đi. Bạn có thể bỏ qua AI và trao đổi với nhân viên. Không gửi hồ sơ bệnh án, giấy tờ tùy thân, OTP hay thông tin ngân hàng cho AI.',
       ),
       (
-        '5. Lưu trữ và quyền truy cập',
-        'Dữ liệu tài khoản và giao dịch được lưu tại hệ thống Backend. Giỏ khách có thể được giữ trên thiết bị trước khi đăng nhập. Quyền truy cập dữ liệu cá nhân được kiểm tra trên máy chủ; việc lưu giữ dữ liệu gắn với mục đích xử lý, nghĩa vụ giao dịch và thời hạn pháp luật yêu cầu. Các chứng từ thuộc nghĩa vụ lưu trữ được giữ trong thời hạn quy định ngay cả khi có yêu cầu xóa dữ liệu.',
+        '5. Quyền Android và lưu trên thiết bị',
+        'Ứng dụng dùng Internet để kết nối với hệ thống. Khi bạn chọn ảnh đại diện hoặc ảnh trò chuyện, ứng dụng nhận tệp bạn chọn qua trình chọn tệp của thiết bị. Bạn có thể bỏ qua thao tác này. Ứng dụng không yêu cầu quyền đọc danh bạ, SMS hoặc vị trí GPS để đặt hàng.\n\nỨng dụng dùng kho lưu trữ bảo mật của thiết bị cho thông tin xác thực. Website sử dụng cookie để duy trì phiên và bảo vệ thao tác. Giỏ khách có thể được lưu trước khi đăng nhập và đồng bộ khi bạn đăng nhập. Gỡ ứng dụng hoặc xóa dữ liệu trình duyệt không xóa tài khoản trên máy chủ.',
       ),
       (
-        '6. Quyền đối với dữ liệu',
-        'Bạn có thể xem và sửa tên, ảnh đại diện, thêm/sửa/xóa địa chỉ trong Tài khoản. Với yêu cầu truy cập, cung cấp, chỉnh sửa, xóa, hạn chế hoặc phản đối xử lý, rút lại sự đồng ý hay phản ánh về dữ liệu, liên hệ trực tiếp nhà thuốc để xác minh và xử lý theo pháp luật. Một số yêu cầu có thể ảnh hưởng khả năng tiếp tục thực hiện đơn; dữ liệu phải lưu theo nghĩa vụ pháp lý được xử lý theo quy định tương ứng.',
+        '6. Ai có thể nhận dữ liệu?',
+        'Nhân viên được phân quyền xử lý đơn, tư vấn và hỗ trợ khách hàng. Người thực hiện giao hàng cần thông tin liên hệ và địa chỉ để giao đúng nơi. Nhà thuốc có thể cung cấp dữ liệu cho cơ quan có thẩm quyền khi có yêu cầu hợp pháp.\n\nCloudinary lưu ảnh tải lên. Với thanh toán QR, SePay nhận mã khách hàng, mã đơn, mô tả giao dịch, số tiền, loại tiền và phương thức thanh toán. Danh mục địa giới do Province Open API cung cấp theo mã khu vực, không cần gửi tên, số điện thoại hoặc địa chỉ nhà cụ thể.\n\nDịch vụ lưu trữ máy chủ, cơ sở dữ liệu và các nhà cung cấp nêu trên, kể cả Groq khi dùng AI, có thể xử lý dữ liệu ở ngoài Việt Nam. Dịch vụ mạng có thể nhận địa chỉ IP và thông tin kỹ thuật khi thiết bị kết nối trực tiếp. Khi mở trang bên ngoài, chẳng hạn GitHub để tải APK, hãy xem chính sách của dịch vụ đó.',
       ),
       (
-        '7. Bảo vệ tài khoản và cập nhật',
-        'Không chia sẻ OTP; đăng xuất khi dùng thiết bị chung và kiểm tra thông tin trước khi xác nhận. Nếu nghi ngờ tài khoản bị sử dụng trái phép, liên hệ nhà thuốc sớm và chỉ cung cấp dữ liệu cần cho việc xác minh. Thay đổi chính sách được công bố tại trang này để bạn xem lại.',
+        '7. Thời gian lưu và bảo vệ dữ liệu',
+        'Mã OTP có hiệu lực tối đa 5 phút. Mã truy cập ứng dụng có hiệu lực tối đa 15 phút mỗi lần cấp và có thể được làm mới trong phiên. Hệ thống kiểm tra quyền truy cập trên máy chủ. Khi sử dụng dịch vụ công khai, chỉ kết nối qua HTTPS và đăng xuất khỏi thiết bị dùng chung.\n\nHồ sơ và sổ địa chỉ phục vụ việc sử dụng tài khoản. Hội thoại và ảnh liên quan được lưu để tiếp tục hỗ trợ hoặc giải quyết phản ánh. Thời gian giữ đơn hàng, chứng từ và giao dịch phụ thuộc nghĩa vụ lưu trữ, đối soát và tranh chấp liên quan. Bạn có thể hỏi về thời hạn áp dụng cho từng hồ sơ qua email bên dưới.',
+      ),
+      (
+        '8. Quyền và lựa chọn của bạn',
+        'Trong Tài khoản, bạn có thể xem, sửa hồ sơ và quản lý địa chỉ. Để yêu cầu bản sao, đính chính, xóa dữ liệu cụ thể, hạn chế hoặc phản đối xử lý, rút lại sự đồng ý hoặc khiếu nại, hãy gửi email nêu rõ yêu cầu. Nhà thuốc có thể cần xác minh danh tính trước khi cung cấp hoặc thay đổi dữ liệu.\n\nBạn có thể duyệt danh mục mà không tạo tài khoản. Thiếu số điện thoại có thể khiến bạn không thể đăng nhập. Thiếu địa chỉ sẽ ảnh hưởng đến giao tận nơi. Nếu là cha mẹ hoặc người giám hộ và cho rằng trẻ đã chia sẻ thông tin không phù hợp, hãy liên hệ để yêu cầu kiểm tra và xử lý.',
+      ),
+      (
+        '9. Yêu cầu xóa tài khoản và dữ liệu',
+        'Gửi email đến vntrung981@gmail.com với tiêu đề “Xóa tài khoản Lan Yen Pharmacy”. Nêu số điện thoại đăng ký và yêu cầu xóa tài khoản cùng dữ liệu liên quan. Bạn có thể gửi từ bên ngoài ứng dụng, kể cả khi đã gỡ cài đặt. Không gửi OTP, mật khẩu hoặc ảnh giấy tờ trong thư đầu tiên.\n\nNhà thuốc cần xác minh chủ tài khoản và kiểm tra các đơn hàng hoặc khoản hoàn tiền đang xử lý. Hãy yêu cầu xác nhận kết quả qua email. Việc gửi thư không tự động xóa tài khoản.\n\nPhạm vi yêu cầu gồm hồ sơ, ảnh, địa chỉ, giỏ hàng, hội thoại và dữ liệu gắn với tài khoản. Sau khi tài khoản bị xóa, bạn không thể dùng tài khoản đó để truy cập lịch sử và điểm thưởng. Một số chứng từ, giao dịch và hồ sơ tranh chấp có thể phải giữ đến hết thời hạn bắt buộc hoặc khi giải quyết xong vụ việc.',
+      ),
+      (
+        '10. Liên hệ và cập nhật',
+        'Nếu nghi ngờ có truy cập trái phép, hãy báo ngay cho Lan Yen Pharmacy qua vntrung981@gmail.com, kèm thời điểm và mô tả sự việc. Chính sách cập nhật được công bố tại trang này với ngày sửa đổi để bạn đối chiếu.',
       ),
     ],
   ),
@@ -230,13 +243,40 @@ class PharmacyInformationScreen extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Cập nhật ngày 29/11/2026 · Lan Yến Pharmacy',
+            document == PharmacyDocument.privacy
+                ? 'Cập nhật ngày 02/01/2027 · Lan Yen Pharmacy'
+                : 'Cập nhật ngày 29/11/2026 · Lan Yến Pharmacy',
             style: TextStyle(
               // Nội dung và ngày cập nhật.
               color: AppColors.resolve(context, PharmacyInformationColors.body),
               fontSize: 12,
             ),
           ),
+          if (document == PharmacyDocument.privacy)
+            OutlinedButton(
+              onPressed: () async {
+                final email = Uri(
+                  scheme: 'mailto',
+                  path: 'vntrung981@gmail.com',
+                  query:
+                      'subject=${Uri.encodeComponent("Xóa tài khoản Lan Yen Pharmacy")}',
+                );
+                try {
+                  if (await launchUrl(email)) return;
+                } on Exception {
+                  // Hiển thị địa chỉ nếu thiết bị không mở được email.
+                }
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Vui lòng gửi yêu cầu đến vntrung981@gmail.com',
+                    ),
+                  ),
+                );
+              },
+              child: const Text('Yêu cầu xóa tài khoản qua email'),
+            ),
           const SizedBox(height: 24),
           Container(
             padding: const EdgeInsets.all(20),

@@ -34,7 +34,8 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.txt
       # fakeredis 2.40.0 fails to inspect the redis 8.2.1 constructor.
-      - run: python -m pip install -r requirements.txt redis==8.1.0 fakeredis==2.40.0
+      # OTP tests execute Redis EVAL scripts and need Lua support.
+      - run: python -m pip install -r requirements.txt redis==8.1.0 "fakeredis[lua]==2.40.0"
       - run: python -m compileall -q app migrations/versions run.py
       - run: python -m unittest discover -s tests -p 'test_*.py'
 
