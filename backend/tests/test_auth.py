@@ -1,4 +1,5 @@
 """API + actual Lua scripts against isolated Redis emulation; no database writes."""
+import json
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
@@ -275,6 +276,86 @@ class AuthTests(unittest.TestCase):
             with self.subTest(same_site=same_site, secure=secure), self.assertRaises(RuntimeError):
                 create_app({'SECRET_KEY': 'x' * 32, 'SESSION_COOKIE_SAMESITE': same_site,
                             'SESSION_COOKIE_SECURE': secure})
+
+    def test_textbee_sms(self):
+        self.app.config.update(APP_ENV='production', OTP_DEV_ENABLED=False,
+                               TEXTBEE_API_KEY='test-only', TEXTBEE_DEVICE_ID='test-device',
+                               TEXTBEE_SIM='1', OTP_DEV_TERMINAL=True)
+        self.start_patch('app.services.otp_service.sys.stdout.isatty', return_value=True)
+        https = self.start_patch('app.services.textbee_service.HTTPSConnection')
+        connection = https.return_value
+        response = connection.getresponse.return_value
+        response.status = 200
+        response.read.return_value = b'{"data":{"success":true,"smsBatchId":"batch","recipientCount":1}}'
+        result = self.issue()
+        self.assertEqual(result.status_code, 200)
+        self.assertNotIn('123456', result.get_data(as_text=True))
+        https.assert_called_once_with('api.textbee.dev', timeout=8)
+        method, path, body, headers = connection.request.call_args.args
+        self.assertEqual((method, path), ('POST', '/api/v1/gateway/send-sms'))
+        self.assertEqual(headers['x-api-key'], 'test-only')
+        payload = json.loads(body)
+        self.assertEqual(payload['recipients'], ['+84901234567'])
+        self.assertEqual(payload['deviceId'], 'test-device')
+        self.assertEqual(payload['sim'], 1)
+        self.assertEqual(payload['message'], 'Ma OTP cua ban la 123456. Ma co hieu luc trong 5 phut. '
+                         'Vui long khong chia se ma nay cho bat ky ai.')
+        self.assertEqual(self.issue().status_code, 429)
+        connection.request.assert_called_once()
+        self.assertEqual(self.verify().status_code, 200)
+        self.output.assert_not_called()
+
+    def test_textbee_local_terminal(self):
+        self.app.config.update(OTP_DEV_ENABLED=False, TEXTBEE_API_KEY='test-only',
+                               OTP_DEV_TERMINAL=True)
+        send = self.start_patch('app.services.textbee_service.send_otp', return_value=True)
+        tty = self.start_patch('app.services.otp_service.sys.stdout.isatty', return_value=True)
+        self.assertEqual(self.issue().status_code, 200)
+        send.assert_called_once_with(PHONE, '123456')
+        self.output.assert_called_once_with('[DEV OTP] 4567: 123456', flush=True)
+        tty.return_value = False
+        self.assertEqual(self.post('otp/request', {'phone': '0901234568'}).status_code, 200)
+        self.output.assert_called_once()
+
+    def test_textbee_failure_revokes_code(self):
+        self.app.config.update(OTP_DEV_ENABLED=False, TEXTBEE_API_KEY='test-only')
+        connection = self.start_patch('app.services.textbee_service.HTTPSConnection').return_value
+        response = connection.getresponse.return_value
+        for status, body in [(401, b''), (200, b'{}'), (200, b'invalid'), (200, b'{"data":{"success":false}}')]:
+            response.status, response.read.return_value = status, body
+            self.assertEqual(self.issue().status_code, 503)
+            self.assertEqual(self.verify().json['code'], 'OTP_EXPIRED')
+        connection.request.side_effect = TimeoutError()
+        self.assertEqual(self.issue().status_code, 503)
+        self.assertNotIn('deviceId', json.loads(connection.request.call_args.args[2]))
+        self.assertEqual(self.issue().status_code, 429)
+        self.output.assert_not_called()
+
+    def test_dev_output_with_optional_sms(self):
+        self.app.config.update(OTP_DEV_SEND_SMS=True, TEXTBEE_API_KEY='test-only')
+        self.start_patch('app.services.otp_service.sys.stdout.isatty', return_value=False)
+        send = self.start_patch('app.services.textbee_service.send_otp', return_value=True)
+        self.assertEqual(self.issue().status_code, 200)
+        self.output.assert_called_once_with('[DEV OTP] 4567: 123456', flush=True)
+        send.assert_called_once_with(PHONE, '123456')
+        self.assertEqual(self.verify().json['code'], 'AUTHENTICATED')
+
+    def test_dev_sms_failure_preserves_terminal_code(self):
+        self.app.config.update(OTP_DEV_SEND_SMS=True, TEXTBEE_API_KEY='test-only')
+        self.start_patch('app.services.textbee_service.send_otp', return_value=False)
+        self.assertEqual(self.issue().status_code, 200)
+        self.output.assert_called_once_with('[DEV OTP] 4567: 123456', flush=True)
+        self.assertEqual(self.verify().json['code'], 'AUTHENTICATED')
+
+    def test_terminal_only_skips_configured_textbee(self):
+        self.app.config.update(OTP_DEV_ENABLED=True, TEXTBEE_API_KEY='test-only')
+        send = self.start_patch('app.services.textbee_service.send_otp')
+        result = self.issue()
+        self.assertEqual(result.status_code, 200)
+        self.assertNotIn('123456', result.get_data(as_text=True))
+        self.output.assert_called_once_with('[DEV OTP] 4567: 123456', flush=True)
+        send.assert_not_called()
+        self.assertEqual(self.verify().json['code'], 'AUTHENTICATED')
 
     def test_dev_gates_no_output(self):
         for env, enabled in (('production', False), ('development', False)):

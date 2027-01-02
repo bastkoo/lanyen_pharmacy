@@ -5,9 +5,12 @@ import hashlib
 import hmac
 import re
 import secrets
+import sys
 
 from flask import current_app
 from redis import Redis, RedisError
+
+from app.services import textbee_service
 
 
 class AuthError(Exception):
@@ -73,6 +76,12 @@ redis.call('HSET', KEYS[1], 'hash', ARGV[1], 'attempts', 0)
 redis.call('EXPIRE', KEYS[1], ARGV[2])
 return 1
 """
+REVOKE_FAILED = """
+if redis.call('HGET', KEYS[1], 'hash') == ARGV[1] then
+  return redis.call('DEL', KEYS[1], KEYS[2])
+end
+return 0
+"""
 VERIFY = """
 if redis.call('EXISTS', KEYS[1]) == 0 then return -1 end
 if redis.call('HGET', KEYS[1], 'hash') ~= ARGV[1] then
@@ -92,19 +101,30 @@ return value
 
 
 def request_otp(phone, ip):
-    """Tạo OTP trong chế độ phát triển được bật; áp giới hạn IP, số điện thoại, thời gian chờ và thời hạn mã."""
+    """Dùng chung giới hạn gửi và xác minh OTP cho web và mobile."""
     config = current_app.config
-    if config["APP_ENV"] != "development" or not config["OTP_DEV_ENABLED"]:
+    dev_output = config["APP_ENV"] == "development" and config["OTP_DEV_ENABLED"]
+    if not dev_output and not config["TEXTBEE_API_KEY"]:
         raise AuthError("AUTH_UNAVAILABLE", 503)
     rate_limit("request-ip", ip, 30)
     rate_limit("request-phone", phone, 5)
     code = f"{secrets.randbelow(1000000):06d}"
     key = "lanyen:otp:" + digest(phone)
-    if not evaluate(ISSUE, [key, key + ":cooldown"],
-                    [digest(phone + ":" + code), config["OTP_TTL_SECONDS"], 60]):
+    keys = [key, key + ":cooldown"]
+    code_hash = digest(phone + ":" + code)
+    if not evaluate(ISSUE, keys, [code_hash, config["OTP_TTL_SECONDS"], 60]):
         raise AuthError("RATE_LIMITED", 429)
-    # Explicitly opted-in local development only. Never return the code via HTTP.
-    print(f"[DEV OTP] {phone[-4:]}: {code}", flush=True)
+    if dev_output:
+        print(f"[DEV OTP] {phone[-4:]}: {code}", flush=True)
+    if not dev_output or config["OTP_DEV_SEND_SMS"]:
+        if not config["TEXTBEE_API_KEY"] or not textbee_service.send_otp(phone, code):
+            if not dev_output:
+                evaluate(REVOKE_FAILED, keys, [code_hash])
+                raise AuthError("AUTH_UNAVAILABLE", 503)
+            current_app.logger.warning("Development SMS unavailable. Use the terminal code.")
+        elif (not dev_output and config["APP_ENV"] == "development" and config["OTP_DEV_TERMINAL"]
+              and sys.stdout and sys.stdout.isatty()):
+            print(f"[DEV OTP] {phone[-4:]}: {code}", flush=True)
     return {"code": "OTP_SENT", "expires_in": config["OTP_TTL_SECONDS"], "retry_after": 60}
 
 

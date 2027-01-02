@@ -44,6 +44,11 @@ class Config:
     CLOUDINARY_API_SECRET = os.getenv('CLOUDINARY_API_SECRET', '')
     APP_ENV = os.getenv('APP_ENV', 'production')
     OTP_DEV_ENABLED = os.getenv('OTP_DEV_ENABLED', 'false').lower() == 'true'
+    OTP_DEV_SEND_SMS = os.getenv('OTP_DEV_SEND_SMS', 'false').lower() == 'true'
+    OTP_DEV_TERMINAL = os.getenv('OTP_DEV_TERMINAL', 'false').lower() == 'true'
+    TEXTBEE_API_KEY = os.getenv('TEXTBEE_API_KEY', '').strip()
+    TEXTBEE_DEVICE_ID = os.getenv('TEXTBEE_DEVICE_ID', '').strip()
+    TEXTBEE_SIM = os.getenv('TEXTBEE_SIM', '1').strip()
     REDIS_URL = os.getenv('REDIS_URL', 'redis://127.0.0.1:6379/0')
     OTP_TTL_SECONDS = 300
     SECRET_KEY = os.getenv("SECRET_KEY")

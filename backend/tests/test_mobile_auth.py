@@ -195,6 +195,18 @@ class MobileAuthTests(unittest.TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertNotIn("private-secret", response.get_data(as_text=True))
 
+    def test_textbee_mobile_challenge(self):
+        self.app.config.update(OTP_DEV_ENABLED=False, TEXTBEE_API_KEY="test-only")
+        send = self.start_patch("app.services.textbee_service.send_otp", return_value=True)
+        self.assertTrue(self.issue())
+        send.assert_called_once_with("+84901234567", "123456")
+
+    def test_mobile_terminal_only_skips_configured_textbee(self):
+        self.app.config.update(OTP_DEV_ENABLED=True, TEXTBEE_API_KEY="test-only")
+        send = self.start_patch("app.services.textbee_service.send_otp")
+        self.assertEqual(self.login().status_code, 200)
+        send.assert_not_called()
+
     def test_development_otp_gate_is_preserved(self):
         self.app.config["OTP_DEV_ENABLED"] = False
         self.assertEqual(self.post("otp/request", {"phone": PHONE}).status_code, 503)

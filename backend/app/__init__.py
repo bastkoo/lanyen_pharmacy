@@ -12,6 +12,9 @@ def create_app(test_config=None):
 
     # Load configuration
     app.config.from_object(Config)
+    if test_config and test_config.get('TESTING'):
+        # Never inherit real SMS credentials in isolated tests.
+        app.config.update(TEXTBEE_API_KEY='', TEXTBEE_DEVICE_ID='', OTP_DEV_SEND_SMS=False)
     if test_config:
         app.config.update(test_config)
     if not app.config.get("SECRET_KEY") or len(app.config["SECRET_KEY"]) < 32:
