@@ -6,7 +6,7 @@ const messages = {
     CONNECTION_FAILED: 'Không thể kết nối máy chủ. Kiểm tra kết nối rồi thử lại.',
     ACCOUNT_LOCKED: 'Tài khoản đã bị khóa. Bạn không thể đăng nhập bằng số này.',
     CSRF_FAILED: 'Phiên bảo mật đã thay đổi. Vui lòng thử lại.',
-    AUTH_UNAVAILABLE: 'Dịch vụ OTP chưa sẵn sàng. Kiểm tra Redis và cấu hình máy chủ.',
+    AUTH_UNAVAILABLE: 'Dịch vụ xác thực chưa sẵn sàng. Vui lòng thử lại sau.',
     DATABASE_UNAVAILABLE: 'Chưa thể truy cập tài khoản. Vui lòng xác thực lại sau.',
     UNIT_NOT_FOUND: 'Một đơn vị trong giỏ khách không còn tồn tại. Đóng hộp thoại, xóa sản phẩm không khả dụng trong giỏ rồi đăng nhập lại. Giỏ khách vẫn được giữ.',
     UNIT_UNAVAILABLE: 'Một đơn vị trong giỏ khách chưa có giá hợp lệ. Xóa sản phẩm đó trong giỏ rồi đăng nhập lại. Giỏ khách vẫn được giữ.',
@@ -110,7 +110,7 @@ export function setupAuthDialog(onAuthenticated, { notice = /** notice: Thông b
     window.addEventListener("pagehide", /** Callback: Xử lý sự kiện «pagehide» của phần tử. */ () => clearInterval(timer), { once: true });
 
     /** run: Thực hiện tác vụ khi các điều kiện hiện tại cho phép. */
-    async function run(task, loading) {
+    async function run(task, loading, sendingOtp = false) {
         if (busy) return;
         const attempt = generation;
         setBusy(true);
@@ -118,7 +118,9 @@ export function setupAuthDialog(onAuthenticated, { notice = /** notice: Thông b
         try { await task(/** Callback: Cung cấp bước xử lý cho task trong luồng hiện tại. */ () => attempt === generation && dialog.open); }
         catch (error) {
             if (attempt !== generation) return;
-            status(authMessage(error), true);
+            status(sendingOtp && error.code === 'AUTH_UNAVAILABLE'
+                ? 'Hiện tại không thể gửi mã OTP. Vui lòng thử lại sau ít phút.'
+                : authMessage(error), true);
             if (error.code === "CSRF_FAILED") {
                 try { await getSession(); } catch (sessionError) {
                     if (sessionError.code !== "UNAUTHENTICATED") status(authMessage(sessionError), true);
@@ -167,7 +169,7 @@ export function setupAuthDialog(onAuthenticated, { notice = /** notice: Thông b
             showStep("otp");
             status("Mã OTP đã được tạo. Mã có hiệu lực trong 5 phút.");
             notice('Mã OTP đã được tạo. Mã có hiệu lực trong 5 phút.');
-        }, "Đang xác minh và gửi mã OTP…");
+        }, "Đang xác minh và gửi mã OTP…", true);
     });
     forms.otp.addEventListener("submit", /** Callback: Xử lý sự kiện «submit» của phần tử. */ event => {
         event.preventDefault();
@@ -200,7 +202,7 @@ export function setupAuthDialog(onAuthenticated, { notice = /** notice: Thông b
             resendAt = Date.now() + result.retry_after * 1000;
             status("Mã OTP đã được tạo. Mã có hiệu lực trong 5 phút.");
             notice('Mã OTP đã được tạo. Mã có hiệu lực trong 5 phút.');
-        }, "Đang gửi lại mã OTP…");
+        }, "Đang gửi lại mã OTP…", true);
     });
     $("change-phone").addEventListener("click", /** Callback: Xử lý sự kiện «click» của phần tử. */ async () => {
         resetOtp(); status(); showStep("phone");
